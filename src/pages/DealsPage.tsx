@@ -115,14 +115,6 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
     setVisibleCount(PAGE_SIZE);
   }, [category, searchParams]);
 
-  const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: allCatalog.length };
-    for (const item of allCatalog) {
-      counts[item.category] = (counts[item.category] ?? 0) + 1;
-    }
-    return counts;
-  }, [allCatalog]);
-
   const availableTags = useMemo(
     () => getCategoryTags(activeCategory?.id),
     [activeCategory?.id],
@@ -265,45 +257,9 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
             : 'Discover hundreds of verified student discounts categorized and tagged across fashion, food, entertainment, health, and travel.'}
         </p>
 
-        {/* Category Filter Tabs */}
-        <div className="mt-5 flex flex-wrap items-center gap-2" role="navigation" aria-label="Filter by category">
-          <Link
-            to="/discounts"
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-              !activeCategory
-                ? 'bg-[#741FA2] text-white shadow-xs'
-                : 'border border-slate-200 bg-white text-[#181818] hover:border-[#741FA2] hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-200'
-            }`}
-          >
-            All Categories
-            <span className={!activeCategory ? 'text-white/80' : 'text-slate-400'}>
-              ({categoryCounts.all})
-            </span>
-          </Link>
-          {CATEGORIES.map((cat) => {
-            const isActive = activeCategory?.id === cat.id;
-            return (
-              <Link
-                key={cat.id}
-                to={`/discounts/${cat.id}`}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                  isActive
-                    ? 'bg-[#741FA2] text-white shadow-xs'
-                    : 'border border-slate-200 bg-white text-[#181818] hover:border-[#741FA2] hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-200'
-                }`}
-              >
-                {cat.name}
-                <span className={isActive ? 'text-white/80' : 'text-slate-400'}>
-                  ({categoryCounts[cat.id] ?? 0})
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-
         {/* Tag Filter Chips */}
         {availableTags.length > 0 && (
-          <div className="mt-3.5 flex flex-wrap items-center gap-2">
+          <div className="mt-5 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#3F3F3F] dark:text-slate-400">
               <Tag className="h-3.5 w-3.5 text-[#741FA2]" />
               Tags:
