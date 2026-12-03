@@ -1,0 +1,16 @@
+{
+  "name": "StudentWowDeals",
+  "short_name": "StudentWowDeals",
+  "description": "Verified student discounts, promo codes, and stackable cashback rewards.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
