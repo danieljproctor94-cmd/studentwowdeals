@@ -188,6 +188,50 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
   const visibleCatalog = filteredCatalog.slice(0, visibleCount);
   const hasMoreCatalog = filteredCatalog.length > visibleCount;
 
+  // Match "More Brands" cards strictly to the active category on category pages
+  const moreBrandsItems = useMemo(() => {
+    if (!activeCategory) {
+      return MORE_BRANDS.map((name) => {
+        const path = MORE_BRAND_PATHS[name];
+        const catalogEntry = path ? allCatalog.find((c) => c.path === path) : undefined;
+        return {
+          key: name,
+          name,
+          path,
+          logoUrl: resolveBrandLogo(name, catalogEntry?.logoUrl),
+        };
+      });
+    }
+
+    const featuredSlugs = new Set(filteredDeals.map((d) => d.slug));
+    const categoryPool = allCatalog.filter(
+      (item) => item.category === activeCategory.id && !featuredSlugs.has(item.slug),
+    );
+
+    // Prefer online brands with official logos first, then remaining category brands, deduplicated by brand name
+    const sorted = [...categoryPool].sort((a, b) => {
+      const aScore = (a.logoUrl ? 2 : 0) + (a.kind === 'online' ? 1 : 0);
+      const bScore = (b.logoUrl ? 2 : 0) + (b.kind === 'online' ? 1 : 0);
+      return bScore - aScore;
+    });
+
+    const seenNames = new Set<string>();
+    const picked: { key: string; name: string; path: string; logoUrl?: string }[] = [];
+    for (const item of sorted) {
+      const norm = item.brand.trim().toLowerCase();
+      if (seenNames.has(norm)) continue;
+      seenNames.add(norm);
+      picked.push({
+        key: item.path,
+        name: item.brand,
+        path: item.path,
+        logoUrl: resolveBrandLogo(item.brand, item.logoUrl),
+      });
+      if (picked.length >= 18) break;
+    }
+    return picked;
+  }, [activeCategory, allCatalog, filteredDeals]);
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       {/* Header matching studentwowdeals.com/discounts */}
@@ -504,51 +548,64 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
         )}
       </section>
 
-      {/* More Brands Section */}
-      <section className="mt-16 py-2">
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="text-xl font-bold text-black dark:text-white">More Brands</h2>
-          <Link
-            to="/brands"
-            className="inline-flex items-center gap-0.5 text-sm font-medium text-[#741FA2] hover:underline dark:text-purple-300"
-          >
-            View Brands A–Z
-            <ChevronRight className="h-4 w-4" />
-          </Link>
-        </div>
-        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-          {MORE_BRANDS.map((brand) => {
-            const targetPath = MORE_BRAND_PATHS[brand];
-            return targetPath ? (
-              <Link
-                key={brand}
-                to={targetPath}
-                className="swd-card-shadow group flex flex-col items-center justify-center gap-3 rounded-[9px] border border-white bg-white px-4 py-5 text-center transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
-              >
-                <PartnerLogo name={brand} sizeClass="h-12 w-12" paddingClass="p-1.5" />
-                <span className="text-sm font-semibold leading-tight text-[#181818] group-hover:text-[#741FA2] dark:text-slate-200 dark:group-hover:text-purple-300">
-                  {brand}
-                </span>
-              </Link>
-            ) : (
-              <button
-                key={brand}
-                type="button"
-                onClick={() => {
-                  handleQueryChange(brand);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="swd-card-shadow group flex flex-col items-center justify-center gap-3 rounded-[9px] border border-white bg-white px-4 py-5 text-center transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 cursor-pointer dark:border-purple-900/50 dark:bg-[#1B1226]"
-              >
-                <PartnerLogo name={brand} sizeClass="h-12 w-12" paddingClass="p-1.5" />
-                <span className="text-sm font-semibold leading-tight text-[#181818] group-hover:text-[#741FA2] dark:text-slate-200 dark:group-hover:text-purple-300">
-                  {brand}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      {/* More Brands Section — strictly matched to the active category */}
+      {moreBrandsItems.length > 0 && (
+        <section className="mt-16 py-2">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-xl font-bold text-black dark:text-white">
+              {activeCategory ? `More ${activeCategory.name} Brands` : 'More Brands'}
+            </h2>
+            <Link
+              to={activeCategory ? `/brands?category=${activeCategory.id}` : '/brands'}
+              className="inline-flex items-center gap-0.5 text-sm font-medium text-[#741FA2] hover:underline dark:text-purple-300"
+            >
+              {activeCategory ? `View All ${activeCategory.name}` : 'View Brands A–Z'}
+              <ChevronRight className="h-4 w-4" />
+            </Link>
+          </div>
+          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            {moreBrandsItems.map((brand) =>
+              brand.path ? (
+                <Link
+                  key={brand.key}
+                  to={brand.path}
+                  className="swd-card-shadow group flex flex-col items-center justify-center gap-3 rounded-[9px] border border-white bg-white px-4 py-5 text-center transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
+                >
+                  <PartnerLogo
+                    name={brand.name}
+                    logoUrl={brand.logoUrl}
+                    sizeClass="h-12 w-12"
+                    paddingClass="p-1.5"
+                  />
+                  <span className="line-clamp-2 text-sm font-semibold leading-tight text-[#181818] group-hover:text-[#741FA2] dark:text-slate-200 dark:group-hover:text-purple-300">
+                    {brand.name}
+                  </span>
+                </Link>
+              ) : (
+                <button
+                  key={brand.key}
+                  type="button"
+                  onClick={() => {
+                    handleQueryChange(brand.name);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="swd-card-shadow group flex flex-col items-center justify-center gap-3 rounded-[9px] border border-white bg-white px-4 py-5 text-center transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 cursor-pointer dark:border-purple-900/50 dark:bg-[#1B1226]"
+                >
+                  <PartnerLogo
+                    name={brand.name}
+                    logoUrl={brand.logoUrl}
+                    sizeClass="h-12 w-12"
+                    paddingClass="p-1.5"
+                  />
+                  <span className="line-clamp-2 text-sm font-semibold leading-tight text-[#181818] group-hover:text-[#741FA2] dark:text-slate-200 dark:group-hover:text-purple-300">
+                    {brand.name}
+                  </span>
+                </button>
+              ),
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Student Discount FAQs */}
       <section className="mt-16 py-2">
