@@ -146,13 +146,31 @@ function mapBlogArticle(row: BlogArticleRow): BlogArticle {
   };
 }
 
+const LOCAL_COUNTRY_IMAGES: Record<string, string> = {
+  au: '/images/country-au.jpg',
+  uk: '/images/country-uk.jpg',
+  es: '/images/country-es.jpg',
+  dk: '/images/country-dk.jpg',
+  nz: '/images/country-nz.jpg',
+  us: '/images/country-us.jpg',
+  ca: '/images/country-ca.jpg',
+  fr: '/images/country-fr.jpg',
+};
+
 function mapCountry(row: CountryRow): CountryItem {
+  const code = row.code.toLowerCase();
+  const isLegacyLocalPng = row.image?.startsWith('/images/country-') && row.image.endsWith('.png');
+  const resolvedImage =
+    !row.image || isLegacyLocalPng
+      ? LOCAL_COUNTRY_IMAGES[code] ?? undefined
+      : row.image;
+
   return {
     code: row.code,
     name: row.name,
     dealsCount: row.deals_count,
     flag: row.flag,
-    image: row.image ?? undefined,
+    image: resolvedImage,
     description: row.description,
   };
 }

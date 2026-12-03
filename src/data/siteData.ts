@@ -6,7 +6,7 @@ export const COUNTRIES: CountryItem[] = [
     name: 'Australia',
     dealsCount: '+400 Deals',
     flag: '🇦🇺',
-    image: '/images/country-au.png',
+    image: '/images/country-au.jpg',
     description: 'Home of Student Wow Deals since 2014 — local campus deals in Brisbane, Sydney, Melbourne, Sunshine Coast, Perth & Adelaide.',
   },
   {
@@ -14,7 +14,7 @@ export const COUNTRIES: CountryItem[] = [
     name: 'United Kingdom',
     dealsCount: '+200 Deals',
     flag: '🇬🇧',
-    image: '/images/country-uk.png',
+    image: '/images/country-uk.jpg',
     description: 'Verified student codes and campus discounts across London, Manchester, Edinburgh, Birmingham, and UK online retailers.',
   },
   {
@@ -22,7 +22,7 @@ export const COUNTRIES: CountryItem[] = [
     name: 'Spain',
     dealsCount: '+100 Deals',
     flag: '🇪🇸',
-    image: '/images/country-es.png',
+    image: '/images/country-es.jpg',
     description: 'Descuento estudiantes across Madrid, Barcelona, Valencia, and top European fashion, travel, and food brands.',
   },
   {
@@ -30,7 +30,7 @@ export const COUNTRIES: CountryItem[] = [
     name: 'Denmark',
     dealsCount: '+100 Deals',
     flag: '🇩🇰',
-    image: '/images/country-dk.png',
+    image: '/images/country-dk.jpg',
     description: 'Studierabatter on Wolt, Zalando, tech, transport, and local student spots across Copenhagen and Aarhus.',
   },
   {
@@ -38,6 +38,7 @@ export const COUNTRIES: CountryItem[] = [
     name: 'New Zealand',
     dealsCount: '+120 Deals',
     flag: '🇳🇿',
+    image: '/images/country-nz.jpg',
     description: 'Student discounts across Auckland, Wellington, Christchurch, and Dunedin plus online student codes.',
   },
   {
@@ -45,6 +46,7 @@ export const COUNTRIES: CountryItem[] = [
     name: 'United States',
     dealsCount: '+250 Deals',
     flag: '🇺🇸',
+    image: '/images/country-us.jpg',
     description: 'College student discounts on tech, fashion, streaming, food delivery, and travel nationwide.',
   },
   {
@@ -52,6 +54,7 @@ export const COUNTRIES: CountryItem[] = [
     name: 'Canada',
     dealsCount: '+140 Deals',
     flag: '🇨🇦',
+    image: '/images/country-ca.jpg',
     description: 'Student savings for university and college students across Toronto, Vancouver, Montreal, and online.',
   },
   {
@@ -59,6 +62,7 @@ export const COUNTRIES: CountryItem[] = [
     name: 'France',
     dealsCount: '+90 Deals',
     flag: '🇫🇷',
+    image: '/images/country-fr.jpg',
     description: 'Réductions étudiantes on fashion, culture, travel, and everyday essentials across France.',
   },
 ];
