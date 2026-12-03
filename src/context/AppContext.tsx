@@ -17,6 +17,7 @@ import {
   saveUserDeal,
   upsertUserProfile,
 } from '../lib/api';
+import { detectFallbackCountryFromBrowser } from '../components/CountryFlag';
 
 interface AppContextValue {
   user: User | null;
@@ -36,6 +37,8 @@ interface AppContextValue {
   sendPasswordReset: (email: string) => Promise<{ error?: string }>;
   verifyStudent: (email: string) => void;
   clearVerification: () => Promise<void>;
+  countryCode: string;
+  setCountryCode: (code: string) => void;
   theme: 'light' | 'dark';
   toggleTheme: () => void;
   activeDeal: Deal | null;
@@ -74,6 +77,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return null;
     }
   });
+  const [countryCode, setCountryCodeState] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem('swd-country');
+      if (saved) return saved.toUpperCase();
+    } catch {}
+    return detectFallbackCountryFromBrowser();
+  });
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof document !== 'undefined' && document.documentElement.classList.contains('dark')) {
       return 'dark';
@@ -84,6 +94,39 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const verifiedEmail = user?.email ?? localVerifiedEmail;
+
+  const setCountryCode = useCallback((code: string) => {
+    const normalized = code.trim().toUpperCase();
+    setCountryCodeState(normalized);
+    try {
+      localStorage.setItem('swd-country', normalized);
+    } catch {}
+  }, []);
+
+  // Auto-detect browsing country from Cloudflare's /cdn-cgi/trace if user hasn't manually overridden
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('swd-country')) return;
+    } catch {}
+
+    let active = true;
+    fetch('/cdn-cgi/trace')
+      .then((res) => (res.ok ? res.text() : ''))
+      .then((text) => {
+        if (!active || !text) return;
+        const match = text.match(/^loc=([A-Z]{2})$/m);
+        if (match && match[1] && match[1] !== 'XX' && match[1] !== 'T1') {
+          setCountryCodeState(match[1]);
+        }
+      })
+      .catch(() => {
+        // Local dev fallback already initialized from browser timezone/locale
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Hydrate Supabase Auth session & sync cloud saved_deals
   useEffect(() => {
@@ -375,6 +418,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       sendPasswordReset,
       verifyStudent,
       clearVerification,
+      countryCode,
+      setCountryCode,
       theme,
       toggleTheme,
       activeDeal,
@@ -398,6 +443,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       sendPasswordReset,
       verifyStudent,
       clearVerification,
+      countryCode,
+      setCountryCode,
       theme,
       toggleTheme,
       activeDeal,

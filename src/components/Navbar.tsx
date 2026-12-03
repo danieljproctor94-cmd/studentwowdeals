@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowDownAZ,
   Bookmark,
@@ -8,12 +8,10 @@ import {
   Globe,
   HeartPulse,
   Menu,
-  Moon,
   Navigation,
   Plane,
   ShieldCheck,
   Shirt,
-  Sun,
   Ticket,
   User,
   Utensils,
@@ -21,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { BrandLogo } from './BrandLogo';
+import { COUNTRY_META, CountryFlag } from './CountryFlag';
 
 const DISCOUNT_MENU = [
   { label: 'All Discounts', to: '/discounts' },
@@ -48,6 +47,17 @@ const MORE_MENU = [
   { label: 'Add a local deal', to: '/add-listing' },
   { label: 'Download the App', to: '/student-wow-deals-app' },
   { label: 'Contact Us', to: '/contact' },
+];
+
+const QUICK_COUNTRIES = [
+  { code: 'AU', label: 'Australia', to: '/country/au' },
+  { code: 'NZ', label: 'New Zealand', to: '/country/nz' },
+  { code: 'GB', label: 'United Kingdom', to: '/country/uk' },
+  { code: 'US', label: 'United States', to: '/country/us' },
+  { code: 'CA', label: 'Canada', to: '/country/ca' },
+  { code: 'DK', label: 'Denmark', to: '/country/dk' },
+  { code: 'ES', label: 'Spain', to: '/country/es' },
+  { code: 'FR', label: 'France', to: '/country/fr' },
 ];
 
 const SUBBAR_ITEMS = [
@@ -114,13 +124,23 @@ function DesktopDropdown({
 }
 
 export function Navbar() {
-  const { savedIds, verifiedEmail, theme, toggleTheme } = useApp();
+  const { savedIds, verifiedEmail, countryCode, setCountryCode } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [countryMenuOpen, setCountryMenuOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const currentCountryName = COUNTRY_META[countryCode]?.name ?? countryCode;
+
+  const handleSelectCountry = (code: string, to: string) => {
+    setCountryCode(code);
+    setCountryMenuOpen(false);
+    navigate(to);
+  };
 
   return (
     <header className="sticky top-0 z-40">
-      {/* Primary Royal Purple Bar (#741FA2) — exact Student Wow Deals top header */}
+      {/* Primary Royal Purple Bar (#741FA2) */}
       <div className="bg-[#741FA2] text-white">
         <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           {/* Official Logo */}
@@ -153,7 +173,7 @@ export function Navbar() {
             <DesktopDropdown label="More" items={MORE_MENU} />
           </nav>
 
-          {/* Desktop Right Actions: Saved, Theme, Login, Join now */}
+          {/* Desktop Right Actions: Saved, Current Country Flag, Login, Join now */}
           <div className="hidden items-center gap-2.5 lg:flex">
             <Link
               to="/saved"
@@ -168,14 +188,63 @@ export function Navbar() {
               )}
             </Link>
 
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white transition hover:bg-white/20 cursor-pointer"
-            >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
+            {/* Current Browsing Country Flag Button + Switcher Dropdown */}
+            <div className="group relative">
+              <button
+                type="button"
+                onClick={() => setCountryMenuOpen((prev) => !prev)}
+                title={`Browsing from ${currentCountryName}`}
+                aria-label={`Current country: ${currentCountryName}. Click to change country`}
+                aria-expanded={countryMenuOpen}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/40 bg-white/15 p-1 transition hover:bg-white/25 cursor-pointer"
+              >
+                <CountryFlag code={countryCode} className="h-6 w-6 shadow-xs" />
+              </button>
+
+              <div
+                className={`absolute right-0 top-full z-50 pt-2 transition duration-150 ${
+                  countryMenuOpen
+                    ? 'pointer-events-auto visible opacity-100'
+                    : 'pointer-events-none invisible opacity-0 group-hover:pointer-events-auto group-hover:visible group-hover:opacity-100'
+                }`}
+              >
+                <div className="swd-card-shadow w-56 rounded-[10px] border border-slate-100 bg-white py-2 text-[#181818] dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-100">
+                  <div className="border-b border-slate-100 px-4 py-2 dark:border-purple-900/50">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#741FA2] dark:text-purple-300">
+                      Browsing from
+                    </p>
+                    <div className="mt-1 flex items-center gap-2 text-sm font-semibold">
+                      <CountryFlag code={countryCode} className="h-4 w-4" />
+                      <span>{currentCountryName}</span>
+                    </div>
+                  </div>
+                  <div className="py-1">
+                    {QUICK_COUNTRIES.map((item) => (
+                      <button
+                        key={item.code}
+                        type="button"
+                        onClick={() => handleSelectCountry(item.code, item.to)}
+                        className={`flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm font-medium transition hover:bg-[#741FA2]/8 hover:text-[#741FA2] cursor-pointer ${
+                          countryCode === item.code ? 'bg-[#741FA2]/8 text-[#741FA2]' : ''
+                        }`}
+                      >
+                        <CountryFlag code={item.code} className="h-4 w-4" />
+                        <span>{item.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="border-t border-slate-100 pt-1 dark:border-purple-900/50">
+                    <Link
+                      to="/country-list"
+                      onClick={() => setCountryMenuOpen(false)}
+                      className="block px-4 py-2 text-xs font-bold text-[#741FA2] hover:underline dark:text-purple-300"
+                    >
+                      View All Countries &rarr;
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
 
             <Link
               to="/login"
@@ -198,7 +267,7 @@ export function Navbar() {
             </Link>
           </div>
 
-          {/* Mobile Actions */}
+          {/* Mobile Actions: Saved, Current Country Flag, Menu */}
           <div className="flex items-center gap-2 lg:hidden">
             <Link
               to="/saved"
@@ -212,14 +281,16 @@ export function Navbar() {
                 </span>
               )}
             </Link>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label="Toggle theme"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white cursor-pointer"
+
+            <Link
+              to="/country-list"
+              title={`Browsing from ${currentCountryName}`}
+              aria-label={`Current country: ${currentCountryName}`}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/40 bg-white/15 p-1"
             >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
+              <CountryFlag code={countryCode} className="h-6 w-6" />
+            </Link>
+
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
@@ -233,7 +304,7 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Secondary White Category Pill Bar — spacious, properly sized & evenly distributed */}
+      {/* Secondary White Category Pill Bar */}
       <nav
         aria-label="Deal categories"
         className="swd-subbar-shadow border-b border-slate-200/80 bg-white dark:border-purple-950/60 dark:bg-[#1B1226]"
