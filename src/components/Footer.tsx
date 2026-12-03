@@ -47,24 +47,33 @@ export function Footer() {
             <p className="mt-4 text-[15px] leading-[24px] text-white/95">
               Discover hundreds of exclusive student discounts, events and accommodation from your favorite brands online and in-store using the local deals locator.
             </p>
-            <div className="mt-5 text-[15px]">
-              <p className="font-semibold text-white">Find us on Facebook and Instagram</p>
-              <div className="mt-2.5 flex items-center gap-3">
+            <div className="mt-5">
+              <div className="flex items-center gap-3">
                 <a
                   href="https://www.facebook.com/studentwowdeals/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center rounded-full border border-white/40 px-3.5 py-1 text-xs font-medium text-white transition hover:bg-white hover:text-[#741FA2]"
+                  aria-label="Student Wow Deals on Facebook"
+                  title="Facebook"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/40 bg-white/10 text-white transition hover:bg-white hover:text-[#741FA2]"
                 >
-                  Facebook
+                  <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden="true">
+                    <path d="M13.5 22v-8.2h2.8l.4-3.2h-3.2V8.6c0-.9.3-1.6 1.6-1.6h1.7V4.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.4H7.5v3.2h2.7V22h3.3Z" />
+                  </svg>
                 </a>
                 <a
                   href="https://www.instagram.com/studentwowdeals/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center rounded-full border border-white/40 px-3.5 py-1 text-xs font-medium text-white transition hover:bg-white hover:text-[#741FA2]"
+                  aria-label="Student Wow Deals on Instagram"
+                  title="Instagram"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/40 bg-white/10 text-white transition hover:bg-white hover:text-[#741FA2]"
                 >
-                  Instagram
+                  <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="2.5" y="2.5" width="19" height="19" rx="5" />
+                    <circle cx="12" cy="12" r="4.2" />
+                    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                  </svg>
                 </a>
               </div>
             </div>
