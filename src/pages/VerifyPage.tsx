@@ -1,34 +1,73 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Lock, LogOut, Mail, ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { CountryFlag } from '../components/CountryFlag';
 
-const SIGNUP_COUNTRIES = [
-  'Australia',
-  'New Zealand',
-  'United Kingdom',
-  'United States of America',
-  'Canada',
-  'Denmark',
-  'Norway',
-  'Sweden',
-  'France',
-  'Spain',
-  'Italy',
-  'Germany',
-  'Other',
+const SIGNUP_COUNTRIES: { code: string; name: string }[] = [
+  { code: 'AU', name: 'Australia' },
+  { code: 'NZ', name: 'New Zealand' },
+  { code: 'GB', name: 'United Kingdom' },
+  { code: 'US', name: 'United States of America' },
+  { code: 'CA', name: 'Canada' },
+  { code: 'DK', name: 'Denmark' },
+  { code: 'NO', name: 'Norway' },
+  { code: 'SE', name: 'Sweden' },
+  { code: 'FR', name: 'France' },
+  { code: 'ES', name: 'Spain' },
+  { code: 'IT', name: 'Italy' },
+  { code: 'DE', name: 'Germany' },
+  { code: 'TH', name: 'Thailand' },
+  { code: 'SG', name: 'Singapore' },
+  { code: 'ID', name: 'Indonesia' },
 ];
 
+function resolveCountryName(code: string): string {
+  const upper = code.toUpperCase();
+  const normalized = upper === 'UK' ? 'GB' : upper;
+  const known = SIGNUP_COUNTRIES.find((c) => c.code === normalized);
+  if (known) return known.name;
+  try {
+    const display = new Intl.DisplayNames(['en'], { type: 'region' }).of(normalized);
+    if (display && display !== normalized) return display;
+  } catch {
+    // Ignore Intl errors
+  }
+  return 'Other';
+}
+
 export default function VerifyPage() {
-  const { verifiedEmail, signUpWithSupabase, clearVerification } = useApp();
+  const { verifiedEmail, signUpWithSupabase, clearVerification, countryCode } = useApp();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [country, setCountry] = useState('Australia');
+  const [country, setCountry] = useState(() => resolveCountryName(countryCode));
+  const [userEditedCountry, setUserEditedCountry] = useState(false);
   const [agreed, setAgreed] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // Keep country auto-selected if geo-detection resolves after initial mount
+  useEffect(() => {
+    if (!userEditedCountry) {
+      setCountry(resolveCountryName(countryCode));
+    }
+  }, [countryCode, userEditedCountry]);
+
+  const countryOptions = useMemo(() => {
+    const detectedName = resolveCountryName(countryCode);
+    const exists = SIGNUP_COUNTRIES.some((c) => c.name === detectedName);
+    const list = [...SIGNUP_COUNTRIES];
+    if (!exists && detectedName !== 'Other') {
+      list.unshift({ code: countryCode.toUpperCase(), name: detectedName });
+    }
+    list.push({ code: 'OTHER', name: 'Other' });
+    return list;
+  }, [countryCode]);
+
+  const selectedFlagCode =
+    countryOptions.find((c) => c.name === country)?.code ?? countryCode;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -199,18 +238,26 @@ export default function VerifyPage() {
                 >
                   Select your country
                 </label>
-                <select
-                  id="join-country"
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  className="mt-1.5 h-11 w-full rounded-[8px] border border-[#A2A2A2]/35 bg-[#FAFAFA] px-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
-                >
-                  {SIGNUP_COUNTRIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative mt-1.5">
+                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2">
+                    <CountryFlag code={selectedFlagCode} className="h-5 w-5" />
+                  </span>
+                  <select
+                    id="join-country"
+                    value={country}
+                    onChange={(e) => {
+                      setUserEditedCountry(true);
+                      setCountry(e.target.value);
+                    }}
+                    className="h-11 w-full rounded-[8px] border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-11 pr-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
+                  >
+                    {countryOptions.map((c) => (
+                      <option key={c.code} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <label className="flex items-start gap-2.5 text-sm text-[#3F3F3F] dark:text-slate-300">
