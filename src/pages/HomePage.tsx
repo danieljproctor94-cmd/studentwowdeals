@@ -119,10 +119,13 @@ export default function HomePage() {
           </div>
         </div>
 
-        <p className="mt-3 text-center text-xs text-[#3F3F3F] dark:text-slate-400">
-          When you buy through links on Student Wow Deals we may earn a commission.{' '}
-          <Link to="/terms-and-conditions" className="font-medium text-[#741FA2] underline dark:text-purple-300">
-            Learn more
+        <p className="mt-4 text-center text-sm text-[#3F3F3F] dark:text-slate-300">
+          When you buy through links on Student Wow Deals{' '}
+          <Link
+            to="/terms-and-conditions"
+            className="font-medium text-[#741FA2] underline underline-offset-2 transition hover:text-[#54366D] dark:text-purple-300"
+          >
+            we may earn a commission.
           </Link>
         </p>
       </section>
