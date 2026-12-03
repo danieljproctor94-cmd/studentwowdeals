@@ -20,6 +20,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { BrandLogo } from './BrandLogo';
 import { COUNTRY_META, CountryFlag } from './CountryFlag';
+import { BrandSearchInput } from './BrandSearchInput';
 
 const DISCOUNT_MENU = [
   { label: 'All Discounts', to: '/discounts' },
@@ -124,9 +125,10 @@ function DesktopDropdown({
 }
 
 export function Navbar() {
-  const { savedIds, verifiedEmail, countryCode, setCountryCode } = useApp();
+  const { savedIds, verifiedEmail, countryCode, setCountryCode, openDealModal } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [countryMenuOpen, setCountryMenuOpen] = useState(false);
+  const [headerQuery, setHeaderQuery] = useState('');
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -173,8 +175,30 @@ export function Navbar() {
             <DesktopDropdown label="More" items={MORE_MENU} />
           </nav>
 
-          {/* Desktop Right Actions: Saved, Current Country Flag, Login, Join now */}
+          {/* Desktop Right Actions: Search, Saved, Current Country Flag, Login, Join now */}
           <div className="hidden items-center gap-2.5 lg:flex">
+            <div className="w-48 xl:w-56">
+              <BrandSearchInput
+                variant="header"
+                inputHeightClass="h-9"
+                value={headerQuery}
+                onChange={setHeaderQuery}
+                placeholder="Search brands..."
+                ariaLabel="Search student discount brands"
+                onSubmitSearch={(q) => {
+                  navigate(q ? `/discounts?q=${encodeURIComponent(q)}` : '/discounts');
+                }}
+                onSelectBrand={(brandName, matchedDeal) => {
+                  setHeaderQuery('');
+                  if (matchedDeal) {
+                    openDealModal(matchedDeal);
+                  } else {
+                    navigate(`/discounts?q=${encodeURIComponent(brandName)}`);
+                  }
+                }}
+              />
+            </div>
+
             <Link
               to="/saved"
               aria-label={`Saved deals (${savedIds.length})`}
@@ -304,12 +328,12 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Secondary White Category Pill Bar */}
+      {/* Secondary White Category Pill Bar — single-line, spacious, zero clumping */}
       <nav
         aria-label="Deal categories"
         className="swd-subbar-shadow border-b border-slate-200/80 bg-white dark:border-purple-950/60 dark:bg-[#1B1226]"
       >
-        <div className="no-scrollbar mx-auto flex max-w-7xl items-center gap-2.5 overflow-x-auto px-4 py-3.5 sm:gap-3 sm:px-6 lg:justify-between lg:px-8">
+        <div className="no-scrollbar mx-auto flex max-w-7xl items-center gap-3 overflow-x-auto px-4 py-3.5 sm:px-6 lg:justify-between lg:px-8">
           {SUBBAR_ITEMS.map(({ label, to, icon: Icon, hasChevron }) => {
             const active =
               to === '/discounts'
@@ -319,7 +343,7 @@ export function Navbar() {
               <Link
                 key={label}
                 to={to}
-                className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-[10px] border px-4 py-2.5 text-sm font-medium shadow-2xs transition xl:flex-1 ${
+                className={`inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border px-4 py-2.5 text-sm font-medium shadow-2xs transition ${
                   active
                     ? 'border-[#741FA2] bg-[#741FA2]/10 text-[#741FA2] dark:border-purple-400 dark:bg-purple-500/20 dark:text-purple-200'
                     : 'border-[#A2A2A2]/30 bg-white text-black hover:border-[#741FA2]/50 hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-100 dark:hover:text-purple-300'
@@ -327,7 +351,7 @@ export function Navbar() {
               >
                 <Icon className="h-[18px] w-[18px] shrink-0 text-[#741FA2] dark:text-purple-300" />
                 <span>{label}</span>
-                {hasChevron && <ChevronDown className="h-3.5 w-3.5 opacity-70" />}
+                {hasChevron && <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />}
               </Link>
             );
           })}
@@ -337,6 +361,29 @@ export function Navbar() {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="max-h-[75vh] overflow-y-auto border-b border-purple-900/40 bg-[#54366D] px-5 py-5 text-white shadow-xl lg:hidden">
+          <div className="mb-4">
+            <BrandSearchInput
+              variant="header"
+              inputHeightClass="h-10"
+              value={headerQuery}
+              onChange={setHeaderQuery}
+              placeholder="Search brands..."
+              ariaLabel="Search student discount brands"
+              onSubmitSearch={(q) => {
+                setMobileOpen(false);
+                navigate(q ? `/discounts?q=${encodeURIComponent(q)}` : '/discounts');
+              }}
+              onSelectBrand={(brandName, matchedDeal) => {
+                setHeaderQuery('');
+                setMobileOpen(false);
+                if (matchedDeal) {
+                  openDealModal(matchedDeal);
+                } else {
+                  navigate(`/discounts?q=${encodeURIComponent(brandName)}`);
+                }
+              }}
+            />
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-[#00E5FF]">Explore</p>

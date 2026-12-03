@@ -117,6 +117,7 @@ interface BrandSearchInputProps {
   showSubmitButton?: boolean;
   submitLabel?: string;
   inputHeightClass?: string;
+  variant?: 'default' | 'header';
 }
 
 function HighlightMatch({ text, query }: { text: string; query: string }) {
@@ -146,6 +147,7 @@ export function BrandSearchInput({
   showSubmitButton = false,
   submitLabel = 'Search Deals',
   inputHeightClass = 'h-12',
+  variant = 'default',
 }: BrandSearchInputProps) {
   const { deals } = useDeals();
   const { brands } = useBrandsAZ();
@@ -279,7 +281,11 @@ export function BrandSearchInput({
         className={showSubmitButton ? 'flex flex-col gap-2.5 sm:flex-row' : 'block'}
       >
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3F3F3F] dark:text-slate-400" />
+          <Search
+            className={`pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 ${
+              variant === 'header' ? 'text-white/80' : 'text-[#3F3F3F] dark:text-slate-400'
+            }`}
+          />
           <input
             type="text"
             role="combobox"
@@ -297,7 +303,11 @@ export function BrandSearchInput({
             }}
             onKeyDown={handleKeyDown}
             placeholder={placeholder}
-            className={`${inputHeightClass} w-full rounded-full border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-11 pr-9 text-sm text-[#181818] placeholder:text-slate-500 transition focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white`}
+            className={
+              variant === 'header'
+                ? `${inputHeightClass} w-full rounded-full border border-white/30 bg-white/15 pl-10 pr-8 text-sm text-white placeholder:text-white/80 transition focus:border-white focus:bg-white/25 focus:outline-none`
+                : `${inputHeightClass} w-full rounded-full border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-11 pr-9 text-sm text-[#181818] placeholder:text-slate-500 transition focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white`
+            }
           />
           {value && (
             <button
@@ -308,7 +318,11 @@ export function BrandSearchInput({
                 setOpen(false);
               }}
               aria-label="Clear search"
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-200/70 hover:text-[#181818] cursor-pointer dark:hover:bg-purple-900/50 dark:hover:text-white"
+              className={`absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 cursor-pointer ${
+                variant === 'header'
+                  ? 'text-white/80 hover:bg-white/20 hover:text-white'
+                  : 'text-slate-400 hover:bg-slate-200/70 hover:text-[#181818] dark:hover:bg-purple-900/50 dark:hover:text-white'
+              }`}
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -330,7 +344,9 @@ export function BrandSearchInput({
         <div
           id="brand-search-listbox"
           role="listbox"
-          className="swd-hero-shadow absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-[12px] border border-slate-200/80 bg-white dark:border-purple-900/60 dark:bg-[#1B1226]"
+          className={`swd-hero-shadow absolute top-full z-50 mt-2 overflow-hidden rounded-[12px] border border-slate-200/80 bg-white dark:border-purple-900/60 dark:bg-[#1B1226] ${
+            variant === 'header' ? 'right-0 w-80 max-w-[90vw]' : 'left-0 right-0'
+          }`}
         >
           {predictions.length > 0 ? (
             <ul className="divide-y divide-slate-100 py-1 dark:divide-purple-900/40">
