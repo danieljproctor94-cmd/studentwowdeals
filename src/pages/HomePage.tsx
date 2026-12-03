@@ -1,31 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  ChevronRight,
-  MapPin,
-  Share2,
-  Tag,
-  Zap,
-} from 'lucide-react';
+import { ChevronRight, Zap } from 'lucide-react';
 import { TRENDING_SEARCHES } from '../data/deals';
 import { useDeals } from '../hooks/useCloudData';
 import { useApp } from '../context/AppContext';
 import { BrandSearchInput } from '../components/BrandSearchInput';
-
-function CyanHexIcon({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="relative mx-auto flex h-16 w-16 items-center justify-center">
-      <svg
-        viewBox="0 0 64 64"
-        className="absolute inset-0 h-full w-full text-[#00E5FF]/55 dark:text-[#00E5FF]/35"
-        aria-hidden="true"
-      >
-        <polygon points="32,3 58,17.5 58,46.5 32,61 6,46.5 6,17.5" fill="currentColor" />
-      </svg>
-      <div className="relative z-10 text-[#020202] dark:text-white">{children}</div>
-    </div>
-  );
-}
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -222,7 +201,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4. Save with Student Wow Deals (3 Cyan Hexagon Feature Columns) */}
+      {/* 4. Save with Student Wow Deals (Official 3 SVG Illustrations from studentwowdeals.com) */}
       <section className="cv-auto mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8">
         <div className="swd-card-shadow rounded-[9px] bg-white p-8 sm:p-10 dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
           <h2 className="text-center text-[24px] font-bold text-black dark:text-white">
@@ -231,9 +210,15 @@ export default function HomePage() {
 
           <div className="mt-9 grid gap-8 md:grid-cols-3">
             <div className="flex flex-col items-center text-center">
-              <CyanHexIcon>
-                <Tag className="h-7 w-7 stroke-[2]" />
-              </CyanHexIcon>
+              <img
+                src="/images/icon-huge-savings.svg"
+                alt="Huge savings"
+                width={96}
+                height={96}
+                loading="lazy"
+                decoding="async"
+                className="h-24 w-24 object-contain"
+              />
               <h3 className="mt-4 text-lg font-bold text-[#020202] dark:text-white">
                 Huge savings
               </h3>
@@ -249,9 +234,15 @@ export default function HomePage() {
             </div>
 
             <div className="flex flex-col items-center text-center">
-              <CyanHexIcon>
-                <MapPin className="h-7 w-7 stroke-[2]" />
-              </CyanHexIcon>
+              <img
+                src="/images/icon-instore-deals.svg"
+                alt="In-store deals"
+                width={96}
+                height={96}
+                loading="lazy"
+                decoding="async"
+                className="h-24 w-24 object-contain"
+              />
               <h3 className="mt-4 text-lg font-bold text-[#020202] dark:text-white">
                 In-store deals
               </h3>
@@ -267,9 +258,15 @@ export default function HomePage() {
             </div>
 
             <div className="flex flex-col items-center text-center">
-              <CyanHexIcon>
-                <Share2 className="h-7 w-7 stroke-[2]" />
-              </CyanHexIcon>
+              <img
+                src="/images/icon-share-friends.svg"
+                alt="Share with friends"
+                width={96}
+                height={96}
+                loading="lazy"
+                decoding="async"
+                className="h-24 w-24 object-contain"
+              />
               <h3 className="mt-4 text-lg font-bold text-[#020202] dark:text-white">
                 Share with friends
               </h3>
