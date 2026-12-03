@@ -39,13 +39,13 @@ export const CATEGORY_ROUTE_SLUGS = new Set([
   'entertainment',
   'health-fitness',
   'student-travel',
-  'tech',
-  'software',
-  'study',
 ]);
 
 export const LEGACY_CATEGORY_REDIRECTS: Record<string, string> = {
   food: '/discounts/food-drink',
   health: '/discounts/health-fitness',
   travel: '/discounts/student-travel',
+  tech: '/discounts/entertainment?tag=Tech+%26+Electronics',
+  software: '/discounts/entertainment?tag=Software+%26+Study',
+  study: '/discounts/entertainment?tag=Software+%26+Study',
 };

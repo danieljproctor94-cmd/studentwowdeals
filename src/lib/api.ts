@@ -86,8 +86,18 @@ const LEGACY_DEAL_SLUG_MAP: Record<string, string> = {
   'subway-student-discount': 'subway-australia',
 };
 
+const LEGACY_CATEGORY_MAP: Record<string, CategoryId> = {
+  tech: 'entertainment',
+  software: 'entertainment',
+  study: 'entertainment',
+  food: 'food-drink',
+  health: 'health-fitness',
+  travel: 'student-travel',
+};
+
 function mapDeal(row: DealRow): Deal {
   const normalizedSlug = LEGACY_DEAL_SLUG_MAP[row.slug] ?? row.slug;
+  const normalizedCategory = (LEGACY_CATEGORY_MAP[row.category] ?? row.category) as CategoryId;
   return {
     id: row.id,
     slug: normalizedSlug,
@@ -103,7 +113,7 @@ function mapDeal(row: DealRow): Deal {
     discountBadge: row.discount_badge,
     discountValue: row.discount_value,
     cashbackBonus: row.cashback_bonus ?? undefined,
-    category: row.category as CategoryId,
+    category: normalizedCategory,
     type: row.type as DealType,
     code: row.code ?? undefined,
     url: row.url,
