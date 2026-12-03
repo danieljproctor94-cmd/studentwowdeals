@@ -27,6 +27,7 @@ import {
 import { useDeals } from '../hooks/useCloudData';
 import { useApp } from '../context/AppContext';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
+import { ShareDealButton } from '../components/ShareDealButton';
 import { incrementDealVerified } from '../lib/api';
 import { resolveDealCover } from '../lib/media';
 import type { Deal } from '../types/deal';
@@ -344,9 +345,9 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
       </nav>
 
       {/* Main Deal Hero Card */}
-      <div className="swd-hero-shadow mt-5 overflow-hidden rounded-[12px] border border-white bg-white dark:border-purple-900/50 dark:bg-[#1B1226]">
+      <div className="swd-hero-shadow mt-5 rounded-[12px] border border-white bg-white dark:border-purple-900/50 dark:bg-[#1B1226]">
         {heroCoverUrl && (
-          <div className="relative h-52 w-full overflow-hidden sm:h-64">
+          <div className="relative h-52 w-full overflow-hidden rounded-t-[12px] sm:h-64">
             <img
               src={heroCoverUrl}
               alt={entry.title}
@@ -422,18 +423,25 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => toggleSaveDeal(saveableDeal)}
-              className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition cursor-pointer ${
-                saved
-                  ? 'border-[#741FA2] bg-[#741FA2]/10 text-[#741FA2] dark:text-purple-200'
-                  : 'border-slate-200 bg-white text-[#181818] hover:border-[#741FA2] hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-slate-200'
-              }`}
-            >
-              <Bookmark className={`h-4 w-4 ${saved ? 'fill-current' : ''}`} />
-              {saved ? 'Saved' : 'Save Deal'}
-            </button>
+            <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+              <ShareDealButton
+                title={entry.title}
+                brand={entry.brand}
+                discountBadge={entry.discountBadge}
+              />
+              <button
+                type="button"
+                onClick={() => toggleSaveDeal(saveableDeal)}
+                className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition cursor-pointer ${
+                  saved
+                    ? 'border-[#741FA2] bg-[#741FA2]/10 text-[#741FA2] dark:text-purple-200'
+                    : 'border-slate-200 bg-white text-[#181818] hover:border-[#741FA2] hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-slate-200'
+                }`}
+              >
+                <Bookmark className={`h-4 w-4 ${saved ? 'fill-current' : ''}`} />
+                {saved ? 'Saved' : 'Save Deal'}
+              </button>
+            </div>
           </div>
         </div>
       </div>
