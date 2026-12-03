@@ -3,39 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>StudentWowDeals — Verified Student Discounts, Promo Codes & Cashback</title>
+    <title>Student Wow Deals — Verified Student Discounts, Codes &amp; Local Deals</title>
     <meta
       name="description"
-      content="Unlock verified student discounts, instant promo codes, and stackable cashback rewards across tech, fashion, food, streaming, travel, and study software."
+      content="Hey student! Find the best local Student Discounts, Student Codes, Events &amp; Deals from your favourite brands around the world."
     />
-    <meta name="theme-color" content="#4f46e5" />
+    <meta name="theme-color" content="#741FA2" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="StudentWowDeals — Verified Student Discounts & Rewards" />
+    <meta property="og:title" content="Student Wow Deals — Student Discounts &amp; Deals" />
     <meta
       property="og:description"
-      content="Save up to 65% with verified student promo codes, exclusive brand offers, and stackable cashback."
+      content="Find the best local Student Discounts, Events &amp; Deals from your favourite brands around the world."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <script>
       (function () {
         try {
           var saved = localStorage.getItem('swd-theme');
-          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (saved === 'dark' || (!saved && prefersDark)) {
+          if (saved === 'dark') {
             document.documentElement.classList.add('dark');
           }
         } catch (e) {}
       })();
     </script>
   </head>
-  <body class="bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+  <body class="bg-[#FAFAFA] text-[#181818] antialiased dark:bg-[#120B1A] dark:text-slate-100">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

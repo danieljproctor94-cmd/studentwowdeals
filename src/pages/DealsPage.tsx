@@ -64,23 +64,23 @@ export default function DealsPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       {/* Header */}
-      <div className="flex flex-col gap-4 border-b border-slate-200 pb-6 dark:border-slate-800 md:flex-row md:items-end md:justify-between">
+      <div className="flex flex-col gap-4 border-b border-slate-200/80 pb-6 dark:border-purple-900/50 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-            Student Deals Directory
+          <p className="text-xs font-bold uppercase tracking-wider text-[#741FA2] dark:text-purple-300">
+            Student Wow Deals Directory
           </p>
-          <h1 className="mt-1 text-3xl font-extrabold text-slate-900 dark:text-white">
+          <h1 className="mt-1 text-3xl font-bold text-[#020202] dark:text-white">
             {activeCategory ? activeCategory.name : 'All Verified Student Deals'}
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#3F3F3F] dark:text-slate-300">
             {activeCategory
               ? activeCategory.description
               : 'Filter by brand, offer type, or highest discount — instant zero-lag search.'}
           </p>
         </div>
 
-        <div className="text-sm font-semibold text-slate-500 dark:text-slate-400">
-          Showing <span className="text-slate-900 dark:text-white">{filteredDeals.length}</span>{' '}
+        <div className="text-sm font-medium text-[#3F3F3F] dark:text-slate-400">
+          Showing <span className="font-bold text-[#741FA2] dark:text-purple-300">{filteredDeals.length}</span>{' '}
           {filteredDeals.length === 1 ? 'deal' : 'deals'}
         </div>
       </div>
@@ -89,10 +89,10 @@ export default function DealsPage() {
       <div className="no-scrollbar mt-5 flex items-center gap-2 overflow-x-auto pb-1">
         <Link
           to="/deals"
-          className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition ${
+          className={`shrink-0 rounded-[10px] border px-4 py-2 text-xs font-medium transition ${
             !activeCategory
-              ? 'bg-indigo-600 text-white shadow-xs'
-              : 'border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+              ? 'border-[#741FA2] bg-[#741FA2] text-white'
+              : 'border-[#A2A2A2]/25 bg-white text-black hover:border-[#741FA2]/40 hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-200'
           }`}
         >
           All Categories
@@ -101,10 +101,10 @@ export default function DealsPage() {
           <Link
             key={cat.id}
             to={`/deals/${cat.id}`}
-            className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition ${
+            className={`shrink-0 rounded-[10px] border px-4 py-2 text-xs font-medium transition ${
               activeCategory?.id === cat.id
-                ? 'bg-indigo-600 text-white shadow-xs'
-                : 'border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+                ? 'border-[#741FA2] bg-[#741FA2] text-white'
+                : 'border-[#A2A2A2]/25 bg-white text-black hover:border-[#741FA2]/40 hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-200'
             }`}
           >
             {cat.name}
@@ -113,42 +113,42 @@ export default function DealsPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="mt-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-800 dark:bg-slate-900">
+      <div className="swd-card-shadow mt-5 grid gap-3 rounded-[9px] bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
         <div className="relative sm:col-span-2">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3F3F3F] dark:text-slate-400" />
           <input
             type="search"
             value={query}
             onChange={(e) => handleQueryChange(e.target.value)}
             placeholder="Filter by brand, keyword, or promo code..."
             aria-label="Filter deals"
-            className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm text-slate-900 focus:border-indigo-400 focus:bg-white focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-white"
+            className="h-10 w-full rounded-full border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
           />
         </div>
 
         <div className="relative flex items-center">
-          <Filter className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400" />
+          <Filter className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#741FA2] dark:text-purple-300" />
           <select
             value={dealType}
             onChange={(e) => setDealType(e.target.value as DealType | 'all')}
             aria-label="Filter by deal type"
-            className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm font-medium text-slate-800 focus:border-indigo-400 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200"
+            className="h-10 w-full rounded-full border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-3 text-sm font-medium text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-slate-200"
           >
             <option value="all">All Offer Types</option>
-            <option value="code">Promo Codes</option>
-            <option value="cashback">Cashback Stack</option>
+            <option value="code">Student Codes</option>
+            <option value="cashback">Cashback Deals</option>
             <option value="free-trial">Free Trials</option>
             <option value="exclusive">Student Exclusives</option>
           </select>
         </div>
 
         <div className="relative flex items-center">
-          <SlidersHorizontal className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400" />
+          <SlidersHorizontal className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#741FA2] dark:text-purple-300" />
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortOption)}
             aria-label="Sort deals"
-            className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm font-medium text-slate-800 focus:border-indigo-400 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200"
+            className="h-10 w-full rounded-full border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-3 text-sm font-medium text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-slate-200"
           >
             <option value="popular">Most Verified</option>
             <option value="highest">Highest Discount</option>
@@ -165,17 +165,17 @@ export default function DealsPage() {
           ))}
         </div>
       ) : (
-        <div className="mt-10 rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-900">
-          <p className="text-lg font-bold text-slate-900 dark:text-white">
+        <div className="swd-card-shadow mt-10 rounded-[9px] bg-white p-12 text-center dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
+          <p className="text-lg font-bold text-[#020202] dark:text-white">
             No matching student deals found
           </p>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#3F3F3F] dark:text-slate-300">
             Try clearing your search filter or exploring all categories.
           </p>
           <button
             type="button"
             onClick={resetFilters}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 cursor-pointer"
+            className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-medium text-white hover:bg-[#54366D] cursor-pointer"
           >
             <RotateCcw className="h-4 w-4" />
             Reset Filters

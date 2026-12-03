@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bookmark,
-  GraduationCap,
+  Globe,
   Menu,
   Moon,
   Search,
@@ -11,12 +11,16 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { CATEGORIES } from '../data/deals';
+import { BrandLogo } from './BrandLogo';
+import { CategoryIcon } from './CategoryIcon';
 
 export function Navbar() {
   const { savedIds, verifiedEmail, theme, toggleTheme } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [quickQuery, setQuickQuery] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleQuickSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,138 +30,167 @@ export function Navbar() {
   };
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `rounded-lg px-3 py-2 text-sm font-semibold transition ${
+    `rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
       isActive
-        ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300'
-        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white'
+        ? 'bg-white/20 text-white'
+        : 'text-white/90 hover:bg-white/15 hover:text-white'
     }`;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-950/85">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        {/* Brand */}
-        <Link to="/" className="flex items-center gap-2.5 shrink-0">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm">
-            <GraduationCap className="h-5 w-5" />
-          </span>
-          <span className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Student<span className="text-indigo-600 dark:text-indigo-400">Wow</span>Deals
-          </span>
-        </Link>
-
-        {/* Desktop Nav */}
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
-          <NavLink to="/" end className={navLinkClass}>
-            Home
-          </NavLink>
-          <NavLink to="/deals" className={navLinkClass}>
-            All Deals
-          </NavLink>
-          <NavLink to="/deals/tech" className={navLinkClass}>
-            Tech
-          </NavLink>
-          <NavLink to="/deals/software" className={navLinkClass}>
-            Software
-          </NavLink>
-          <NavLink to="/deals/food" className={navLinkClass}>
-            Food
-          </NavLink>
-        </nav>
-
-        {/* Desktop Quick Search & Actions */}
-        <div className="hidden items-center gap-2.5 md:flex">
-          <form onSubmit={handleQuickSearch} className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              value={quickQuery}
-              onChange={(e) => setQuickQuery(e.target.value)}
-              placeholder="Search brands..."
-              aria-label="Search student deals"
-              className="w-44 rounded-xl border border-slate-200 bg-slate-100/80 py-1.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 transition focus:w-56 focus:border-indigo-400 focus:bg-white focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-white dark:focus:border-indigo-500"
-            />
-          </form>
-
-          <Link
-            to="/saved"
-            aria-label={`Saved deals (${savedIds.length})`}
-            className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-indigo-500/50"
-          >
-            <Bookmark className="h-4 w-4" />
-            {savedIds.length > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] font-bold text-white">
-                {savedIds.length}
-              </span>
-            )}
+    <header className="sticky top-0 z-40">
+      {/* Primary Royal Purple Bar (#741FA2) */}
+      <div className="bg-[#741FA2] text-white">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          {/* Logo */}
+          <Link to="/" className="flex items-center shrink-0 text-white hover:opacity-95 transition">
+            <BrandLogo />
           </Link>
 
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:border-indigo-300 hover:text-indigo-600 cursor-pointer dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-indigo-500/50"
-          >
-            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
+          {/* Desktop Nav */}
+          <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
+            <NavLink to="/" end className={navLinkClass}>
+              Home
+            </NavLink>
+            <NavLink to="/deals" className={navLinkClass}>
+              Discounts
+            </NavLink>
+            <NavLink to="/deals/tech" className={navLinkClass}>
+              Student Codes
+            </NavLink>
+            <NavLink to="/saved" className={navLinkClass}>
+              Saved
+            </NavLink>
+          </nav>
 
+          {/* Desktop Quick Search & Actions */}
+          <div className="hidden items-center gap-2.5 md:flex">
+            <form onSubmit={handleQuickSearch} className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/75" />
+              <input
+                type="search"
+                value={quickQuery}
+                onChange={(e) => setQuickQuery(e.target.value)}
+                placeholder="Search brands..."
+                aria-label="Search student deals"
+                className="w-44 rounded-full border border-white/30 bg-white/15 py-1.5 pl-9 pr-3 text-sm text-white placeholder:text-white/75 transition focus:w-56 focus:border-white focus:bg-white/20 focus:outline-none"
+              />
+            </form>
+
+            <Link
+              to="/saved"
+              aria-label={`Saved deals (${savedIds.length})`}
+              className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white transition hover:bg-white/20"
+            >
+              <Bookmark className="h-4 w-4" />
+              {savedIds.length > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#00E5FF] px-1 text-[10px] font-bold text-[#020202]">
+                  {savedIds.length}
+                </span>
+              )}
+            </Link>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white transition hover:bg-white/20 cursor-pointer"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+
+            <Link
+              to="/verify"
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium transition ${
+                verifiedEmail
+                  ? 'bg-white text-[#741FA2] hover:bg-white/90'
+                  : 'border-2 border-white bg-transparent text-white hover:bg-white hover:text-[#741FA2]'
+              }`}
+            >
+              {verifiedEmail && <ShieldCheck className="h-4 w-4" />}
+              {verifiedEmail ? 'Verified' : 'Join now'}
+            </Link>
+          </div>
+
+          {/* Mobile Actions */}
+          <div className="flex items-center gap-2 md:hidden">
+            <Link
+              to="/saved"
+              aria-label={`Saved deals (${savedIds.length})`}
+              className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white"
+            >
+              <Bookmark className="h-4 w-4" />
+              {savedIds.length > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#00E5FF] px-1 text-[10px] font-bold text-[#020202]">
+                  {savedIds.length}
+                </span>
+              )}
+            </Link>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white cursor-pointer"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-label="Toggle menu"
+              aria-expanded={mobileOpen}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white cursor-pointer"
+            >
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Secondary White Category Pill Bar */}
+      <div className="swd-subbar-shadow border-b border-slate-200/80 bg-white dark:border-purple-950/60 dark:bg-[#1B1226]">
+        <div className="no-scrollbar mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-4 py-2.5 sm:px-6 lg:px-8">
           <Link
-            to="/verify"
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
-              verifiedEmail
-                ? 'bg-emerald-500/10 text-emerald-700 ring-1 ring-inset ring-emerald-500/30 hover:bg-emerald-500/15 dark:text-emerald-300'
-                : 'bg-indigo-600 text-white shadow-xs hover:bg-indigo-500'
+            to="/deals"
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-[10px] border px-3.5 py-1.5 text-xs font-medium transition ${
+              location.pathname === '/deals'
+                ? 'border-[#741FA2] bg-[#741FA2]/8 text-[#741FA2] dark:border-purple-400 dark:bg-purple-500/20 dark:text-purple-200'
+                : 'border-[#A2A2A2]/25 bg-white text-black hover:border-[#741FA2]/40 hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200 dark:hover:text-purple-300'
             }`}
           >
-            <ShieldCheck className="h-4 w-4" />
-            {verifiedEmail ? 'Verified' : 'Verify Student ID'}
+            <Globe className="h-3.5 w-3.5" />
+            All Deals
           </Link>
-        </div>
-
-        {/* Mobile Actions */}
-        <div className="flex items-center gap-2 md:hidden">
-          <Link
-            to="/saved"
-            aria-label={`Saved deals (${savedIds.length})`}
-            className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-          >
-            <Bookmark className="h-4 w-4" />
-            {savedIds.length > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] font-bold text-white">
-                {savedIds.length}
-              </span>
-            )}
-          </Link>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 cursor-pointer dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-          >
-            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-label="Toggle menu"
-            aria-expanded={mobileOpen}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 cursor-pointer dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-          >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          {CATEGORIES.map((cat) => {
+            const active = location.pathname === `/deals/${cat.id}`;
+            return (
+              <Link
+                key={cat.id}
+                to={`/deals/${cat.id}`}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-[10px] border px-3.5 py-1.5 text-xs font-medium transition ${
+                  active
+                    ? 'border-[#741FA2] bg-[#741FA2]/8 text-[#741FA2] dark:border-purple-400 dark:bg-purple-500/20 dark:text-purple-200'
+                    : 'border-[#A2A2A2]/25 bg-white text-black hover:border-[#741FA2]/40 hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200 dark:hover:text-purple-300'
+                }`}
+              >
+                <CategoryIcon name={cat.iconName} className="h-3.5 w-3.5" />
+                {cat.shortName}
+              </Link>
+            );
+          })}
         </div>
       </div>
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 py-4 dark:border-slate-800 dark:bg-slate-950 md:hidden">
+        <div className="border-b border-purple-900/40 bg-[#54366D] px-4 py-4 text-white shadow-lg md:hidden">
           <form onSubmit={handleQuickSearch} className="relative mb-3">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/75" />
             <input
               type="search"
               value={quickQuery}
               onChange={(e) => setQuickQuery(e.target.value)}
               placeholder="Search brands, codes, categories..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-100 py-2 pl-9 pr-3 text-sm text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
+              className="w-full rounded-full border border-white/30 bg-white/15 py-2 pl-10 pr-4 text-sm text-white placeholder:text-white/75 focus:outline-none"
             />
           </form>
           <div className="flex flex-col gap-1">
@@ -165,13 +198,13 @@ export function Navbar() {
               Home
             </NavLink>
             <NavLink to="/deals" className={navLinkClass} onClick={() => setMobileOpen(false)}>
-              All Deals
+              All Discounts
             </NavLink>
             <NavLink to="/deals/tech" className={navLinkClass} onClick={() => setMobileOpen(false)}>
               Tech &amp; Laptops
             </NavLink>
-            <NavLink to="/deals/software" className={navLinkClass} onClick={() => setMobileOpen(false)}>
-              Software &amp; AI
+            <NavLink to="/deals/food" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+              Food &amp; Drink
             </NavLink>
             <NavLink to="/saved" className={navLinkClass} onClick={() => setMobileOpen(false)}>
               Saved Deals ({savedIds.length})
@@ -179,10 +212,10 @@ export function Navbar() {
             <Link
               to="/verify"
               onClick={() => setMobileOpen(false)}
-              className="mt-2 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white"
+              className="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#741FA2]"
             >
               <ShieldCheck className="h-4 w-4" />
-              {verifiedEmail ? `Verified (${verifiedEmail})` : 'Verify Student ID Free'}
+              {verifiedEmail ? `Verified (${verifiedEmail})` : 'Join Now, It’s Free!'}
             </Link>
           </div>
         </div>

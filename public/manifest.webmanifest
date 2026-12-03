@@ -1,11 +1,11 @@
 {
-  "name": "StudentWowDeals",
-  "short_name": "StudentWowDeals",
-  "description": "Verified student discounts, promo codes, and stackable cashback rewards.",
+  "name": "Student Wow Deals",
+  "short_name": "WowDeals",
+  "description": "Find the best local Student Discounts, Student Codes, Events & Deals from your favourite brands.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#4f46e5",
+  "background_color": "#FAFAFA",
+  "theme_color": "#741FA2",
   "icons": [
     {
       "src": "/favicon.svg",

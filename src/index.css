@@ -2,8 +2,25 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Poppins", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand: #741fa2;
+  --color-brand-dark: #54366d;
+  --color-brand-light: #9333c9;
+  --color-brand-cyan: #00e5ff;
+}
+
+:root {
+  --accent: #741fa2;
+  --accent-plum: #54366d;
+  --accent-cyan: #00e5ff;
+  --surface-page: #fafafa;
+  --surface-wrap: #f4f4f4;
+  --surface-card: #ffffff;
+  --ink-heading: #020202;
+  --ink-body: #181818;
+  --ink-muted: #3f3f3f;
 }
 
 @layer base {
@@ -14,7 +31,7 @@
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.015em;
   }
 
   button,
@@ -22,6 +39,27 @@
   a {
     touch-action: manipulation;
   }
+}
+
+.swd-card-shadow {
+  box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.14);
+}
+
+.swd-hero-shadow {
+  box-shadow: 0 1px 10px 0 rgba(0, 0, 0, 0.2);
+}
+
+.swd-subbar-shadow {
+  box-shadow: 0 8px 12px -8px rgba(0, 0, 0, 0.22) inset;
+}
+
+.swd-banner-pattern {
+  background-color: #741fa2;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.12) 1.5px, transparent 1.5px),
+    radial-gradient(rgba(0, 229, 255, 0.16) 1.5px, transparent 1.5px);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
 }
 
 .cv-auto {
