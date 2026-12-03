@@ -149,21 +149,22 @@ export function Navbar() {
       {/* Primary Royal Purple Bar (#741FA2) */}
       <div className="bg-[#741FA2] text-white">
         <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          {/* Left-aligned Logo + Primary Navigation */}
-          <div className="flex items-center gap-5 xl:gap-6">
-            <Link
-              to="/"
-              aria-label="Student Wow Deals Home"
-              className="flex shrink-0 items-center transition hover:opacity-95"
-            >
-              <BrandLogo className="h-9 w-auto" />
-            </Link>
+          {/* Official Logo (Left) */}
+          <Link
+            to="/"
+            aria-label="Student Wow Deals Home"
+            className="flex shrink-0 items-center transition hover:opacity-95"
+          >
+            <BrandLogo className="h-9 w-auto" />
+          </Link>
 
-            <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
+          {/* All Desktop Menu Items & Actions Right-Aligned */}
+          <div className="ml-auto hidden items-center gap-2.5 lg:flex">
+            <nav className="flex items-center gap-0.5" aria-label="Main navigation">
               <NavLink
                 to="/local-deals"
                 className={({ isActive }) =>
-                  `inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[15px] font-medium transition ${
+                  `inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[15px] font-medium transition ${
                     isActive
                       ? 'bg-white/20 text-white'
                       : 'text-white/95 hover:bg-white/15 hover:text-white'
@@ -178,11 +179,8 @@ export function Navbar() {
               <DesktopDropdown label="Blog" to="/blog" items={BLOG_MENU} />
               <DesktopDropdown label="More" items={MORE_MENU} />
             </nav>
-          </div>
 
-          {/* Desktop Right Actions: Search, Saved, Current Country Flag, Login, Join now */}
-          <div className="hidden items-center gap-2.5 lg:flex">
-            <div className="w-48 xl:w-56">
+            <div className="w-44 xl:w-52">
               <BrandSearchInput
                 variant="header"
                 inputHeightClass="h-9"
