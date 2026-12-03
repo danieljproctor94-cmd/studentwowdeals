@@ -44,7 +44,7 @@ export default function SavedPage() {
             Tap the bookmark icon on any deal card to keep it handy for checkout.
           </p>
           <Link
-            to="/deals"
+            to="/discounts"
             className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#54366D]"
           >
             Browse Deals

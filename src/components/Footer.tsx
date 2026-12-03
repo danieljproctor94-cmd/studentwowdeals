@@ -1,71 +1,133 @@
 import { Link } from 'react-router-dom';
-import { ShieldCheck } from 'lucide-react';
-import { CATEGORIES } from '../data/deals';
 import { BrandLogo } from './BrandLogo';
+
+const USEFUL_LINKS = [
+  { label: 'Local Deal Finder', to: '/local-deals' },
+  { label: 'All Discounts', to: '/discounts' },
+  { label: 'Food & Drink', to: '/discounts/food-drink' },
+  { label: 'Entertainment', to: '/discounts/entertainment' },
+  { label: 'Health & Fitness', to: '/discounts/health-fitness' },
+  { label: 'Beauty & Fashion', to: '/discounts/fashion' },
+  { label: 'Student Blog', to: '/blog' },
+];
+
+const ABOUT_LINKS = [
+  { label: 'How It Works', to: '/how-it-works' },
+  { label: 'About Us', to: '/about-us' },
+  { label: 'Advertise', to: '/advertise' },
+  { label: 'Contact Us', to: '/contact' },
+  { label: 'Ad Disclosure', to: '/terms-and-conditions#ad-disclosure' },
+  { label: 'Terms & Conditions', to: '/terms-and-conditions' },
+  { label: 'Privacy Policy', to: '/privacy-policy' },
+  { label: 'Our Sitemap', to: '/sitemap' },
+];
+
+const COUNTRY_LINKS = [
+  { label: 'Australia', to: '/country/au' },
+  { label: 'New Zealand', to: '/country/nz' },
+  { label: 'United Kingdom', to: '/country/uk' },
+  { label: 'United States', to: '/country/us' },
+  { label: 'Canada', to: '/country/ca' },
+  { label: 'Denmark', to: '/country/dk' },
+  { label: 'Spain', to: '/country/es' },
+  { label: 'France', to: '/country/fr' },
+  { label: 'All Countries', to: '/country-list' },
+];
 
 export function Footer() {
   return (
     <footer className="cv-auto bg-[#741FA2] text-white">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid gap-8 md:grid-cols-4">
-          <div className="md:col-span-2">
-            <Link to="/" className="inline-flex items-center text-white">
-              <BrandLogo />
+      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
+          {/* Brand Column */}
+          <div>
+            <Link to="/" className="inline-flex items-center" aria-label="Student Wow Deals">
+              <BrandLogo className="h-9 w-auto" />
             </Link>
-            <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/90">
-              Find the best local Student Discounts, Student Codes, Events &amp; Deals from your favourite brands around the world.
+            <p className="mt-4 text-[15px] leading-[24px] text-white/95">
+              Discover hundreds of exclusive student discounts, events and accommodation from your favorite brands online and in-store using the local deals locator.
             </p>
-            <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#00E5FF]" />
-              100% Free for Students Worldwide
+            <div className="mt-5 text-[15px]">
+              <p className="font-semibold text-white">Find us on Facebook and Instagram</p>
+              <div className="mt-2.5 flex items-center gap-3">
+                <a
+                  href="https://www.facebook.com/studentwowdeals/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center rounded-full border border-white/40 px-3.5 py-1 text-xs font-medium text-white transition hover:bg-white hover:text-[#741FA2]"
+                >
+                  Facebook
+                </a>
+                <a
+                  href="https://www.instagram.com/studentwowdeals/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center rounded-full border border-white/40 px-3.5 py-1 text-xs font-medium text-white transition hover:bg-white hover:text-[#741FA2]"
+                >
+                  Instagram
+                </a>
+              </div>
             </div>
           </div>
 
+          {/* Column 1 — Useful links */}
           <div>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-white">
-              Categories
-            </h3>
-            <ul className="mt-3 space-y-2 text-[15px] text-white/90">
-              {CATEGORIES.slice(0, 5).map((cat) => (
-                <li key={cat.id}>
-                  <Link
-                    to={`/deals/${cat.id}`}
-                    className="transition hover:text-[#00E5FF] hover:underline"
-                  >
-                    {cat.name}
+            <h3 className="text-base font-bold text-white">Useful links</h3>
+            <ul className="mt-4 space-y-2.5 text-[15px] text-white/95">
+              {USEFUL_LINKS.map((item) => (
+                <li key={item.label}>
+                  <Link to={item.to} className="transition hover:text-[#00E5FF] hover:underline">
+                    {item.label}
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
 
+          {/* Column 2 — About us */}
           <div>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-white">
-              Quick Links
-            </h3>
-            <ul className="mt-3 space-y-2 text-[15px] text-white/90">
+            <h3 className="text-base font-bold text-white">About us</h3>
+            <ul className="mt-4 space-y-2.5 text-[15px] text-white/95">
+              {ABOUT_LINKS.map((item) => (
+                <li key={item.label}>
+                  <Link to={item.to} className="transition hover:text-[#00E5FF] hover:underline">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
               <li>
-                <Link to="/deals" className="transition hover:text-[#00E5FF] hover:underline">
-                  All Student Deals
-                </Link>
+                <a
+                  href="https://ecologi.com/studentwowdeals"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition hover:text-[#00E5FF] hover:underline"
+                >
+                  Climate Positive Website
+                </a>
               </li>
-              <li>
-                <Link to="/verify" className="transition hover:text-[#00E5FF] hover:underline">
-                  Join Now, It&apos;s Free!
-                </Link>
-              </li>
-              <li>
-                <Link to="/saved" className="transition hover:text-[#00E5FF] hover:underline">
-                  Saved Deals
-                </Link>
-              </li>
+            </ul>
+          </div>
+
+          {/* Column 3 — Select a country */}
+          <div>
+            <h3 className="text-base font-bold text-white">Select a country</h3>
+            <ul className="mt-4 space-y-2.5 text-[15px] text-white/95">
+              {COUNTRY_LINKS.map((item) => (
+                <li key={item.label}>
+                  <Link to={item.to} className="transition hover:text-[#00E5FF] hover:underline">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/20 pt-6 text-sm text-white/85 sm:flex-row">
-          <p>&copy; {new Date().getFullYear()} Student Wow Deals. All rights reserved.</p>
-          <p>Fast, optimised React front end.</p>
+        <div className="mt-12 border-t border-white/25 pt-6 text-center text-[15px] text-white/95 sm:flex sm:items-center sm:justify-between sm:text-left">
+          <p>&copy; 2026 Student Wow Deals. All Rights reserved.</p>
+          <p className="mt-2 text-xs text-white/80 sm:mt-0">
+            ABN 68 857 006 693 &middot; Sippy Downs, QLD Australia
+          </p>
         </div>
       </div>
     </footer>

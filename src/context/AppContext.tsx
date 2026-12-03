@@ -41,7 +41,7 @@ function readStorage<T>(key: string, fallback: T): T {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [savedIds, setSavedIds] = useState<string[]>(() =>
-    readStorage<string[]>('swd-saved-deals', ['apple-edu-mac', 'spotify-student']),
+    readStorage<string[]>('swd-saved-deals', ['aliexpress-code', 'ubereats-code']),
   );
   const [upvotedIds, setUpvotedIds] = useState<string[]>(() =>
     readStorage<string[]>('swd-upvoted-deals', []),
@@ -96,16 +96,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  const pushToast = useCallback(
-    (toast: Omit<ToastMessage, 'id'>) => {
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setToasts((prev) => [...prev.slice(-2), { ...toast, id }]);
-      window.setTimeout(() => {
-        setToasts((prev) => prev.filter((item) => item.id !== id));
-      }, 3200);
-    },
-    [],
-  );
+  const pushToast = useCallback((toast: Omit<ToastMessage, 'id'>) => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setToasts((prev) => [...prev.slice(-2), { ...toast, id }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((item) => item.id !== id));
+    }, 3200);
+  }, []);
 
   const toggleSaveDeal = useCallback(
     (deal: Deal) => {
@@ -124,10 +121,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [pushToast],
   );
 
-  const isDealSaved = useCallback(
-    (id: string) => savedIds.includes(id),
-    [savedIds],
-  );
+  const isDealSaved = useCallback((id: string) => savedIds.includes(id), [savedIds]);
 
   const verifyStudent = useCallback(
     (email: string) => {
@@ -139,8 +133,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // Ignore storage errors
       }
       pushToast({
-        title: 'Student status verified!',
-        description: `Exclusive codes unlocked for ${normalized}`,
+        title: 'Welcome to Student Wow Deals!',
+        description: `Signed in as ${normalized}. All student codes are unlocked.`,
         variant: 'success',
       });
     },
@@ -155,7 +149,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // Ignore storage errors
     }
     pushToast({
-      title: 'Signed out of student pass',
+      title: 'Signed out',
       variant: 'info',
     });
   }, [pushToast]);

@@ -94,11 +94,21 @@ export function DealModal() {
 
         {/* Header */}
         <div className="flex items-center gap-3.5 pr-10">
-          <div
-            className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-[8px] text-base font-bold shadow-xs ${activeDeal.brandBg} ${activeDeal.brandText}`}
-          >
-            {activeDeal.brandInitials}
-          </div>
+          {activeDeal.logoUrl ? (
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-slate-100 bg-white p-1.5 shadow-xs">
+              <img
+                src={activeDeal.logoUrl}
+                alt={activeDeal.brand}
+                className="h-full w-full object-contain"
+              />
+            </div>
+          ) : (
+            <div
+              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-[8px] text-base font-bold shadow-xs ${activeDeal.brandBg} ${activeDeal.brandText}`}
+            >
+              {activeDeal.brandInitials}
+            </div>
+          )}
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-semibold text-[#741FA2] dark:text-purple-300">
@@ -167,7 +177,7 @@ export function DealModal() {
                   </div>
                 </div>
                 <Link
-                  to="/verify"
+                  to="/join-now"
                   onClick={closeDealModal}
                   className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#741FA2] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#54366D]"
                 >

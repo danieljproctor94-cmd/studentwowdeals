@@ -1,14 +1,14 @@
 export type CategoryId =
-  | 'tech'
   | 'fashion'
-  | 'food'
-  | 'streaming'
+  | 'food-drink'
+  | 'entertainment'
+  | 'health-fitness'
+  | 'student-travel'
+  | 'tech'
   | 'software'
-  | 'travel'
-  | 'fitness'
   | 'study';
 
-export type DealType = 'code' | 'cashback' | 'free-trial' | 'exclusive';
+export type DealType = 'code' | 'local' | 'cashback' | 'free-trial' | 'exclusive';
 
 export interface CategoryInfo {
   id: CategoryId;
@@ -19,12 +19,11 @@ export interface CategoryInfo {
     | 'Laptop'
     | 'Shirt'
     | 'Utensils'
-    | 'PlayCircle'
+    | 'Ticket'
     | 'Code2'
     | 'Plane'
-    | 'Dumbbell'
+    | 'HeartPulse'
     | 'BookOpen';
-  accent: string;
 }
 
 export interface Deal {
@@ -34,6 +33,9 @@ export interface Deal {
   brandInitials: string;
   brandBg: string;
   brandText: string;
+  logoUrl?: string;
+  coverUrl?: string;
+  location?: string;
   title: string;
   subtitle: string;
   discountBadge: string;
@@ -43,7 +45,8 @@ export interface Deal {
   type: DealType;
   code?: string;
   url: string;
-  featured?: boolean;
+  featuredCode?: boolean;
+  featuredLocal?: boolean;
   trending?: boolean;
   verifiedCount: number;
   expiresInDays: number;
@@ -57,4 +60,45 @@ export interface ToastMessage {
   title: string;
   description?: string;
   variant?: 'success' | 'info' | 'warning';
+}
+
+export interface BlogArticle {
+  id: string;
+  slug: string;
+  title: string;
+  category: 'save-money' | 'make-money' | 'budgeting' | 'top-10-deals' | 'guides';
+  categoryLabel: string;
+  date: string;
+  readTime: string;
+  image: string;
+  excerpt: string;
+  featured?: boolean;
+  content: string[];
+}
+
+export interface LocalListing {
+  id: string;
+  listingType: 'deals' | 'events' | 'rent';
+  title: string;
+  brand: string;
+  category: string;
+  location: string;
+  country: string;
+  phone?: string;
+  badge: string;
+  excerpt: string;
+  coverUrl: string;
+  logoUrl?: string;
+  lat: number;
+  lng: number;
+  url: string;
+}
+
+export interface CountryItem {
+  code: string;
+  name: string;
+  dealsCount: string;
+  flag: string;
+  image?: string;
+  description: string;
 }

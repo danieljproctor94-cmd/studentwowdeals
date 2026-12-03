@@ -1,11 +1,11 @@
 import {
   BookOpen,
   Code2,
-  Dumbbell,
+  HeartPulse,
   Laptop,
   Plane,
-  PlayCircle,
   Shirt,
+  Ticket,
   Utensils,
 } from 'lucide-react';
 import type { CategoryInfo } from '../types/deal';
@@ -14,10 +14,10 @@ const ICON_MAP = {
   Laptop,
   Shirt,
   Utensils,
-  PlayCircle,
+  Ticket,
   Code2,
   Plane,
-  Dumbbell,
+  HeartPulse,
   BookOpen,
 } as const;
 

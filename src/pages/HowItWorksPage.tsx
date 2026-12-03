@@ -1,0 +1,94 @@
+import { Link } from 'react-router-dom';
+import {
+  Building2,
+  Calendar,
+  MapPin,
+  Tag,
+  UserPlus,
+  Users,
+} from 'lucide-react';
+
+const STEPS = [
+  {
+    icon: UserPlus,
+    title: '1. Create an Account',
+    body: 'Sign up for Student Wow Deals in under 30 seconds — it is 100% free forever for primary school, high school, university, TAFE, and online students worldwide.',
+    ctaLabel: "Join Now, It's Free!",
+    to: '/join-now',
+  },
+  {
+    icon: Tag,
+    title: '2. Find student discounts',
+    body: 'Browse 500+ online student promo codes and brand offers across fashion, tech, food & drink, entertainment, fitness, and travel — all tested and updated regularly.',
+    ctaLabel: 'Browse All Discounts',
+    to: '/discounts',
+  },
+  {
+    icon: MapPin,
+    title: '3. Shop In-Store & Save',
+    body: 'Use the Local Deal Finder map to discover restaurants, gyms, cinemas, and attractions right near your campus. Just show your valid student ID in-store to claim.',
+    ctaLabel: 'Open Local Deal Finder',
+    to: '/local-deals',
+  },
+  {
+    icon: Building2,
+    title: '4. Student Accommodation',
+    body: 'Compare verified student apartments and campus residences with furnished rooms, high-speed Wi-Fi, and student move-in perks.',
+    ctaLabel: 'Explore Accommodation',
+    to: '/student-accommodation',
+  },
+  {
+    icon: Calendar,
+    title: '5. Student Events',
+    body: 'Stay in the loop on O-Week festivals, live music nights, conferences, and free campus giveaways happening in your city.',
+    ctaLabel: 'View Local Events',
+    to: '/local-deals',
+  },
+  {
+    icon: Users,
+    title: '6. Meet the founder',
+    body: 'Student Wow Deals was founded in 2014 by Daniel Proctor at the University of the Sunshine Coast and has helped over 400,000 students save an average of $1,200/year.',
+    ctaLabel: 'Read Our Story',
+    to: '/about-us',
+  },
+];
+
+export default function HowItWorksPage() {
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="swd-hero-shadow rounded-[9px] bg-white p-8 text-center sm:p-12 dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
+        <h1 className="text-3xl font-bold text-[#020202] sm:text-4xl dark:text-white">
+          How It Works
+        </h1>
+        <p className="mx-auto mt-3 max-w-2xl text-[15px] leading-[25px] text-[#3F3F3F] dark:text-slate-300">
+          Everything you need to start saving online and in-store with Student Wow Deals — completely free for students.
+        </p>
+      </div>
+
+      <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {STEPS.map(({ icon: Icon, title, body, ctaLabel, to }) => (
+          <div
+            key={title}
+            className="swd-card-shadow flex flex-col rounded-[9px] border border-white bg-white p-6 dark:border-purple-900/50 dark:bg-[#1B1226]"
+          >
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#741FA2]/10 text-[#741FA2] dark:bg-purple-500/20 dark:text-[#00E5FF]">
+              <Icon className="h-6 w-6" />
+            </div>
+            <h2 className="mt-4 text-xl font-bold text-[#020202] dark:text-white">{title}</h2>
+            <p className="mt-2 flex-1 text-sm leading-relaxed text-[#3F3F3F] dark:text-slate-300">
+              {body}
+            </p>
+            <div className="mt-5">
+              <Link
+                to={to}
+                className="inline-flex items-center rounded-full bg-[#741FA2] px-5 py-2 text-sm font-medium text-white transition hover:bg-[#54366D]"
+              >
+                {ctaLabel}
+              </Link>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

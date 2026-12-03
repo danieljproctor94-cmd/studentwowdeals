@@ -1,7 +1,17 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Filter, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronRight,
+  Filter,
+  Flame,
+  MapPin,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { CATEGORIES, DEALS } from '../data/deals';
+import { COUNTRIES, DISCOUNT_FAQS, MORE_BRANDS } from '../data/siteData';
 import type { CategoryId, DealType } from '../types/deal';
 import { DealCard } from '../components/DealCard';
 
@@ -15,10 +25,11 @@ export default function DealsPage() {
   const [query, setQuery] = useState(initialQuery);
   const [dealType, setDealType] = useState<DealType | 'all'>('all');
   const [sortBy, setSortBy] = useState<SortOption>('popular');
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
-
   const activeCategory = CATEGORIES.find((c) => c.id === category);
+  const topCountries = COUNTRIES.filter((c) => c.image);
 
   const filteredDeals = useMemo(() => {
     const list = DEALS.filter((deal) => {
@@ -63,57 +74,63 @@ export default function DealsPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      {/* Header */}
-      <div className="flex flex-col gap-4 border-b border-slate-200/80 pb-6 dark:border-purple-900/50 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#741FA2] dark:text-purple-300">
-            Student Wow Deals Directory
-          </p>
-          <h1 className="mt-1 text-3xl font-bold text-[#020202] dark:text-white">
-            {activeCategory ? activeCategory.name : 'All Verified Student Deals'}
-          </h1>
-          <p className="mt-1 text-sm text-[#3F3F3F] dark:text-slate-300">
-            {activeCategory
-              ? activeCategory.description
-              : 'Filter by brand, offer type, or highest discount — instant zero-lag search.'}
-          </p>
-        </div>
-
-        <div className="text-sm font-medium text-[#3F3F3F] dark:text-slate-400">
-          Showing <span className="font-bold text-[#741FA2] dark:text-purple-300">{filteredDeals.length}</span>{' '}
-          {filteredDeals.length === 1 ? 'deal' : 'deals'}
-        </div>
+      {/* Header matching studentwowdeals.com/discounts */}
+      <div className="border-b border-slate-200/80 pb-6 dark:border-purple-900/50">
+        <h1 className="text-3xl font-bold text-[#020202] sm:text-4xl dark:text-white">
+          {activeCategory ? `${activeCategory.name} Student Discounts` : 'Search All Student Discounts'}
+        </h1>
+        <p className="mt-2 text-[15px] text-[#3F3F3F] dark:text-slate-300">
+          {activeCategory
+            ? activeCategory.description
+            : 'Discover the top student discounts available online and in-store from around the world.'}
+        </p>
       </div>
 
-      {/* Category Pills */}
-      <div className="no-scrollbar mt-5 flex items-center gap-2 overflow-x-auto pb-1">
-        <Link
-          to="/deals"
-          className={`shrink-0 rounded-[10px] border px-4 py-2 text-xs font-medium transition ${
-            !activeCategory
-              ? 'border-[#741FA2] bg-[#741FA2] text-white'
-              : 'border-[#A2A2A2]/25 bg-white text-black hover:border-[#741FA2]/40 hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-200'
-          }`}
-        >
-          All Categories
-        </Link>
-        {CATEGORIES.map((cat) => (
-          <Link
-            key={cat.id}
-            to={`/deals/${cat.id}`}
-            className={`shrink-0 rounded-[10px] border px-4 py-2 text-xs font-medium transition ${
-              activeCategory?.id === cat.id
-                ? 'border-[#741FA2] bg-[#741FA2] text-white'
-                : 'border-[#A2A2A2]/25 bg-white text-black hover:border-[#741FA2]/40 hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-200'
-            }`}
-          >
-            {cat.name}
-          </Link>
-        ))}
-      </div>
+      {/* Top Countries Section (shown on main /discounts view) */}
+      {!activeCategory && !deferredQuery && (
+        <section className="mt-8">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-bold text-black dark:text-white">Top Countries 📌</h2>
+            <Link
+              to="/country-list"
+              className="inline-flex items-center gap-0.5 text-sm font-medium text-[#741FA2] hover:underline dark:text-purple-300"
+            >
+              All Countries
+              <ChevronRight className="h-4 w-4" />
+            </Link>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {topCountries.map((country) => (
+              <Link
+                key={country.code}
+                to={`/country/${country.code}`}
+                className="swd-card-shadow group overflow-hidden rounded-[9px] border border-white bg-white transition hover:-translate-y-0.5 dark:border-purple-900/50 dark:bg-[#1B1226]"
+              >
+                {country.image && (
+                  <img
+                    src={country.image}
+                    alt={`${country.name} student discounts`}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-32 w-full object-cover transition duration-300 group-hover:scale-105"
+                  />
+                )}
+                <div className="flex items-center justify-between p-3.5">
+                  <span className="font-bold text-[#020202] group-hover:text-[#741FA2] dark:text-white">
+                    {country.name}
+                  </span>
+                  <span className="rounded-full bg-[#741FA2]/10 px-2.5 py-0.5 text-xs font-semibold text-[#741FA2] dark:text-purple-200">
+                    {country.dealsCount}
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Filter Bar */}
-      <div className="swd-card-shadow mt-5 grid gap-3 rounded-[9px] bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
+      <div className="swd-card-shadow mt-8 grid gap-3 rounded-[9px] bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
         <div className="relative sm:col-span-2">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3F3F3F] dark:text-slate-400" />
           <input
@@ -122,7 +139,7 @@ export default function DealsPage() {
             onChange={(e) => handleQueryChange(e.target.value)}
             placeholder="Filter by brand, keyword, or promo code..."
             aria-label="Filter deals"
-            className="h-10 w-full rounded-full border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
+            className="h-11 w-full rounded-full border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
           />
         </div>
 
@@ -132,12 +149,11 @@ export default function DealsPage() {
             value={dealType}
             onChange={(e) => setDealType(e.target.value as DealType | 'all')}
             aria-label="Filter by deal type"
-            className="h-10 w-full rounded-full border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-3 text-sm font-medium text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-slate-200"
+            className="h-11 w-full rounded-full border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-3 text-sm font-medium text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-slate-200"
           >
             <option value="all">All Offer Types</option>
             <option value="code">Student Codes</option>
-            <option value="cashback">Cashback Deals</option>
-            <option value="free-trial">Free Trials</option>
+            <option value="local">Local Deals</option>
             <option value="exclusive">Student Exclusives</option>
           </select>
         </div>
@@ -148,7 +164,7 @@ export default function DealsPage() {
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortOption)}
             aria-label="Sort deals"
-            className="h-10 w-full rounded-full border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-3 text-sm font-medium text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-slate-200"
+            className="h-11 w-full rounded-full border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-3 text-sm font-medium text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-slate-200"
           >
             <option value="popular">Most Verified</option>
             <option value="highest">Highest Discount</option>
@@ -157,20 +173,32 @@ export default function DealsPage() {
         </div>
       </div>
 
-      {/* Results Grid */}
+      {/* Results Header */}
+      <div className="mt-8 flex items-center justify-between gap-4">
+        <h2 className="inline-flex items-center gap-1.5 text-xl font-bold text-black dark:text-white">
+          <Flame className="h-5 w-5 text-[#741FA2]" />
+          {activeCategory ? `${activeCategory.name} Deals` : 'Online & Local Deals'} ({filteredDeals.length})
+        </h2>
+        <Link
+          to="/local-deals"
+          className="inline-flex items-center gap-1 text-sm font-medium text-[#741FA2] hover:underline dark:text-purple-300"
+        >
+          <MapPin className="h-4 w-4" />
+          Open Map View
+        </Link>
+      </div>
+
+      {/* Deals Grid */}
       {filteredDeals.length > 0 ? (
-        <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filteredDeals.map((deal) => (
             <DealCard key={deal.id} deal={deal} />
           ))}
         </div>
       ) : (
-        <div className="swd-card-shadow mt-10 rounded-[9px] bg-white p-12 text-center dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
+        <div className="swd-card-shadow mt-8 rounded-[9px] bg-white p-12 text-center dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
           <p className="text-lg font-bold text-[#020202] dark:text-white">
             No matching student deals found
-          </p>
-          <p className="mt-1 text-sm text-[#3F3F3F] dark:text-slate-300">
-            Try clearing your search filter or exploring all categories.
           </p>
           <button
             type="button"
@@ -182,6 +210,65 @@ export default function DealsPage() {
           </button>
         </div>
       )}
+
+      {/* More Brands Section */}
+      <section className="cv-auto mt-14">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-bold text-black dark:text-white">More Brands</h2>
+          <Link
+            to="/brands"
+            className="inline-flex items-center gap-0.5 text-sm font-medium text-[#741FA2] hover:underline dark:text-purple-300"
+          >
+            View Brands A–Z
+            <ChevronRight className="h-4 w-4" />
+          </Link>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+          {MORE_BRANDS.map((brand) => (
+            <button
+              key={brand}
+              type="button"
+              onClick={() => handleQueryChange(brand)}
+              className="swd-card-shadow rounded-[8px] border border-white bg-white px-3 py-3.5 text-center text-sm font-semibold text-[#181818] transition hover:border-[#741FA2]/40 hover:text-[#741FA2] cursor-pointer dark:border-purple-900/50 dark:bg-[#1B1226] dark:text-slate-200"
+            >
+              {brand}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Student Discount FAQs */}
+      <section className="cv-auto mt-14">
+        <div className="swd-card-shadow rounded-[9px] bg-white p-6 sm:p-8 dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
+          <h2 className="text-2xl font-bold text-black dark:text-white">Student Discount FAQs</h2>
+          <div className="mt-5 divide-y divide-slate-200/80 dark:divide-purple-900/50">
+            {DISCOUNT_FAQS.map((faq, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={faq.q} className="py-4">
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="flex w-full items-center justify-between gap-4 text-left text-base font-semibold text-[#020202] cursor-pointer dark:text-white"
+                  >
+                    <span>{faq.q}</span>
+                    <ChevronDown
+                      className={`h-5 w-5 shrink-0 text-[#741FA2] transition-transform ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <p className="mt-2.5 text-sm leading-relaxed text-[#3F3F3F] dark:text-slate-300">
+                      {faq.a}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
