@@ -202,18 +202,18 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-3.5 sm:grid-cols-4 lg:grid-cols-8">
+        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
           {CATEGORIES.map((category) => (
             <Link
               key={category.id}
               to={`/deals/${category.id}`}
-              className="swd-card-shadow group flex flex-col items-center rounded-[9px] border border-white bg-white p-4 text-center transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
+              className="swd-card-shadow group flex flex-col items-center rounded-[10px] border border-white bg-white px-5 py-6 text-center transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#741FA2]/10 text-[#741FA2] transition group-hover:bg-[#741FA2] group-hover:text-white dark:bg-purple-500/20 dark:text-purple-200">
-                <CategoryIcon name={category.iconName} className="h-5 w-5" />
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#741FA2]/10 text-[#741FA2] transition group-hover:bg-[#741FA2] group-hover:text-white dark:bg-purple-500/20 dark:text-purple-200">
+                <CategoryIcon name={category.iconName} className="h-6 w-6" />
               </span>
-              <span className="mt-2.5 text-xs font-semibold text-black group-hover:text-[#741FA2] dark:text-slate-200 dark:group-hover:text-purple-300">
-                {category.shortName}
+              <span className="mt-3.5 text-[15px] font-semibold text-[#020202] group-hover:text-[#741FA2] dark:text-white dark:group-hover:text-purple-300">
+                {category.name}
               </span>
             </Link>
           ))}

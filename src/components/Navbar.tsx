@@ -147,18 +147,21 @@ export function Navbar() {
       </div>
 
       {/* Secondary White Category Pill Bar */}
-      <div className="swd-subbar-shadow border-b border-slate-200/80 bg-white dark:border-purple-950/60 dark:bg-[#1B1226]">
-        <div className="no-scrollbar mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-4 py-2.5 sm:px-6 lg:px-8">
+      <nav
+        aria-label="Deal categories"
+        className="swd-subbar-shadow border-b border-slate-200/80 bg-white dark:border-purple-950/60 dark:bg-[#1B1226]"
+      >
+        <div className="no-scrollbar mx-auto flex max-w-7xl items-center gap-2.5 overflow-x-auto px-4 py-3.5 sm:gap-3 sm:px-6 lg:justify-between lg:px-8">
           <Link
             to="/deals"
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-[10px] border px-3.5 py-1.5 text-xs font-medium transition ${
+            className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-[10px] border px-4 py-2.5 text-sm font-medium shadow-2xs transition xl:flex-1 ${
               location.pathname === '/deals'
-                ? 'border-[#741FA2] bg-[#741FA2]/8 text-[#741FA2] dark:border-purple-400 dark:bg-purple-500/20 dark:text-purple-200'
-                : 'border-[#A2A2A2]/25 bg-white text-black hover:border-[#741FA2]/40 hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200 dark:hover:text-purple-300'
+                ? 'border-[#741FA2] bg-[#741FA2]/10 text-[#741FA2] dark:border-purple-400 dark:bg-purple-500/20 dark:text-purple-200'
+                : 'border-[#A2A2A2]/30 bg-white text-[#181818] hover:border-[#741FA2]/50 hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-100 dark:hover:text-purple-300'
             }`}
           >
-            <Globe className="h-3.5 w-3.5" />
-            All Deals
+            <Globe className="h-[18px] w-[18px] shrink-0 text-[#741FA2] dark:text-purple-300" />
+            <span>All Deals</span>
           </Link>
           {CATEGORIES.map((cat) => {
             const active = location.pathname === `/deals/${cat.id}`;
@@ -166,19 +169,22 @@ export function Navbar() {
               <Link
                 key={cat.id}
                 to={`/deals/${cat.id}`}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-[10px] border px-3.5 py-1.5 text-xs font-medium transition ${
+                className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-[10px] border px-4 py-2.5 text-sm font-medium shadow-2xs transition xl:flex-1 ${
                   active
-                    ? 'border-[#741FA2] bg-[#741FA2]/8 text-[#741FA2] dark:border-purple-400 dark:bg-purple-500/20 dark:text-purple-200'
-                    : 'border-[#A2A2A2]/25 bg-white text-black hover:border-[#741FA2]/40 hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200 dark:hover:text-purple-300'
+                    ? 'border-[#741FA2] bg-[#741FA2]/10 text-[#741FA2] dark:border-purple-400 dark:bg-purple-500/20 dark:text-purple-200'
+                    : 'border-[#A2A2A2]/30 bg-white text-[#181818] hover:border-[#741FA2]/50 hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-100 dark:hover:text-purple-300'
                 }`}
               >
-                <CategoryIcon name={cat.iconName} className="h-3.5 w-3.5" />
-                {cat.shortName}
+                <CategoryIcon
+                  name={cat.iconName}
+                  className="h-[18px] w-[18px] shrink-0 text-[#741FA2] dark:text-purple-300"
+                />
+                <span>{cat.shortName}</span>
               </Link>
             );
           })}
         </div>
-      </div>
+      </nav>
 
       {/* Mobile Drawer */}
       {mobileOpen && (
