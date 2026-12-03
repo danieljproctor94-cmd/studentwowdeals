@@ -1,9 +1,10 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bookmark, CheckCircle2, Flame, MapPin, Zap } from 'lucide-react';
 import type { Deal } from '../types/deal';
 import { useApp } from '../context/AppContext';
 import { getDealPath } from '../lib/routes';
+import { resolveDealCover } from '../lib/media';
 
 interface DealCardProps {
   deal: Deal;
@@ -13,38 +14,49 @@ export const DealCard = memo(function DealCard({ deal }: DealCardProps) {
   const { isDealSaved, toggleSaveDeal } = useApp();
   const saved = isDealSaved(deal.id);
   const dealPath = getDealPath(deal);
+  const resolvedCover = resolveDealCover({
+    slug: deal.slug,
+    brand: deal.brand,
+    category: deal.category,
+    coverUrl: deal.coverUrl,
+  });
+  const [coverFailed, setCoverFailed] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
+  const activeCover = coverFailed ? '/images/why-wow-deals.jpg' : resolvedCover;
 
   return (
     <article className="swd-card-shadow group relative flex flex-col overflow-hidden rounded-[9px] border border-white bg-white transition duration-200 hover:-translate-y-0.5 hover:border-[#741FA2]/30 dark:border-purple-900/50 dark:bg-[#1B1226] dark:shadow-none">
-      {deal.coverUrl && (
-        <Link
-          to={dealPath}
-          className="relative block h-44 w-full overflow-hidden bg-slate-100 text-left dark:bg-[#120B1A]"
-        >
-          <img
-            src={deal.coverUrl}
-            alt={`${deal.brand} — ${deal.title}`}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-          />
-          <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#741FA2] px-3 py-1 text-xs font-semibold text-white shadow-sm">
-            <Zap className="h-3.5 w-3.5 fill-current" />
-            {deal.discountBadge}
-          </span>
-        </Link>
-      )}
+      <Link
+        to={dealPath}
+        className="relative block h-44 w-full overflow-hidden bg-slate-100 text-left dark:bg-[#120B1A]"
+      >
+        <img
+          src={activeCover}
+          alt={`${deal.brand} — ${deal.title}`}
+          loading="lazy"
+          decoding="async"
+          onError={() => {
+            if (!coverFailed) setCoverFailed(true);
+          }}
+          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+        />
+        <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#741FA2] px-3 py-1 text-xs font-semibold text-white shadow-sm">
+          <Zap className="h-3.5 w-3.5 fill-current" />
+          {deal.discountBadge}
+        </span>
+      </Link>
 
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start justify-between gap-3">
           <Link to={dealPath} className="flex min-w-0 items-center gap-3">
-            {deal.logoUrl ? (
+            {deal.logoUrl && !logoFailed ? (
               <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-slate-100 bg-white p-1 shadow-xs">
                 <img
                   src={deal.logoUrl}
                   alt={deal.brand}
                   loading="lazy"
                   decoding="async"
+                  onError={() => setLogoFailed(true)}
                   className="h-full w-full object-contain"
                 />
               </div>

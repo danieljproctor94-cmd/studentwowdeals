@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { resolveDealCover } from './media';
 import type { BlogArticle, CategoryId, CountryItem, Deal, DealType, LocalListing } from '../types/deal';
 
 interface DealRow {
@@ -106,7 +107,12 @@ function mapDeal(row: DealRow): Deal {
     brandBg: row.brand_bg,
     brandText: row.brand_text,
     logoUrl: row.logo_url ?? undefined,
-    coverUrl: row.cover_url ?? undefined,
+    coverUrl: resolveDealCover({
+      slug: normalizedSlug,
+      brand: row.brand,
+      category: normalizedCategory,
+      coverUrl: row.cover_url ?? undefined,
+    }),
     location: row.location ?? undefined,
     title: row.title,
     subtitle: row.subtitle,

@@ -28,6 +28,7 @@ import { useDeals } from '../hooks/useCloudData';
 import { useApp } from '../context/AppContext';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
 import { incrementDealVerified } from '../lib/api';
+import { resolveDealCover } from '../lib/media';
 import type { Deal } from '../types/deal';
 import NotFoundPage from './NotFoundPage';
 
@@ -187,6 +188,13 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
   const baseVerified = featured?.verifiedCount ?? generateVerifiedCount(entry.slug);
   const verifiedTotal = baseVerified + extraVotes;
   const preferredLogo = resolveBrandLogo(entry.brand, featured?.logoUrl) ?? entry.logoUrl;
+  const heroCoverUrl = resolveDealCover({
+    slug: entry.slug,
+    brand: entry.brand,
+    category: entry.category,
+    coverUrl: featured?.coverUrl,
+    tags: entry.tags,
+  });
   const outboundUrl =
     featured?.url ??
     (kind === 'jasper'
@@ -337,10 +345,10 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
 
       {/* Main Deal Hero Card */}
       <div className="swd-hero-shadow mt-5 overflow-hidden rounded-[12px] border border-white bg-white dark:border-purple-900/50 dark:bg-[#1B1226]">
-        {featured?.coverUrl && (
+        {heroCoverUrl && (
           <div className="relative h-52 w-full overflow-hidden sm:h-64">
             <img
-              src={featured.coverUrl}
+              src={heroCoverUrl}
               alt={entry.title}
               className="h-full w-full object-cover"
             />

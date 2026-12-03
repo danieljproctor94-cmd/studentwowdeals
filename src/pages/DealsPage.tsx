@@ -24,6 +24,7 @@ import { DealCard } from '../components/DealCard';
 import { BrandSearchInput } from '../components/BrandSearchInput';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
 import { getCountryPath, getDealPath } from '../lib/routes';
+import { resolveDealCover } from '../lib/media';
 
 type SortOption = 'popular' | 'highest' | 'expiring';
 
@@ -33,7 +34,7 @@ const CATEGORY_NAME_BY_ID: Record<string, string> = Object.fromEntries(
 
 const PAGE_SIZE = 36;
 
-function catalogEntryToDeal(entry: SitemapDealEntry): Deal {
+function catalogEntryToDeal(entry: SitemapDealEntry, usedCovers: Set<string>): Deal {
   let hash = 0;
   for (let i = 0; i < entry.slug.length; i++) {
     hash = (hash * 31 + entry.slug.charCodeAt(i)) % 2800;
@@ -53,6 +54,13 @@ function catalogEntryToDeal(entry: SitemapDealEntry): Deal {
     brandBg: 'bg-[#741FA2]',
     brandText: 'text-white',
     logoUrl: resolveBrandLogo(entry.brand, entry.logoUrl),
+    coverUrl: resolveDealCover({
+      slug: entry.slug,
+      brand: entry.brand,
+      category: entry.category,
+      tags: entry.tags,
+      usedCovers,
+    }),
     location: entry.location,
     title: entry.title,
     subtitle:
@@ -201,11 +209,12 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
   const visibleCatalog = filteredCatalog.slice(0, visibleCount);
   const hasMoreCatalog = filteredCatalog.length > visibleCount;
 
-  // Always show 6 featured brands for every category (topping up from matching catalog brands with logos)
+  // Always show 6 featured brands for every category, each with a unique relevant feature image
   const featuredDeals = useMemo<Deal[]>(() => {
     const picked: Deal[] = [];
     const seenSlugs = new Set<string>();
     const seenBrands = new Set<string>();
+    const usedCovers = new Set<string>();
 
     for (const d of filteredDeals) {
       const slugKey = d.slug.toLowerCase();
@@ -213,7 +222,14 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
       if (seenSlugs.has(slugKey) || seenBrands.has(brandKey)) continue;
       seenSlugs.add(slugKey);
       seenBrands.add(brandKey);
-      picked.push(d);
+      const coverUrl = resolveDealCover({
+        slug: d.slug,
+        brand: d.brand,
+        category: d.category,
+        coverUrl: d.coverUrl,
+        usedCovers,
+      });
+      picked.push({ ...d, coverUrl });
       if (picked.length >= 6) return picked;
     }
 
@@ -229,7 +245,7 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
       if (seenSlugs.has(slugKey) || seenBrands.has(brandKey)) continue;
       seenSlugs.add(slugKey);
       seenBrands.add(brandKey);
-      picked.push(catalogEntryToDeal(item));
+      picked.push(catalogEntryToDeal(item, usedCovers));
       if (picked.length >= 6) break;
     }
 
