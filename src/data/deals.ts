@@ -559,7 +559,4 @@ export const TRENDING_SEARCHES = [
   'Canva',
   'ASUS',
   'Event Cinemas',
-  'Decathlon',
-  'AliExpress',
-  'Australia Zoo',
 ];
