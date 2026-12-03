@@ -1,12 +1,13 @@
 import { Link, useParams } from 'react-router-dom';
 import { ChevronRight, Globe } from 'lucide-react';
-import { COUNTRIES } from '../data/siteData';
-import { DEALS } from '../data/deals';
+import { useCountries, useDeals } from '../hooks/useCloudData';
 import { DealCard } from '../components/DealCard';
 
 export default function CountryListPage() {
   const { code } = useParams<{ code?: string }>();
-  const activeCountry = COUNTRIES.find((c) => c.code === code);
+  const { countries } = useCountries();
+  const { deals } = useDeals();
+  const activeCountry = countries.find((c) => c.code === code);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -28,7 +29,7 @@ export default function CountryListPage() {
           </div>
 
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {DEALS.slice(0, 9).map((deal) => (
+            {deals.slice(0, 9).map((deal) => (
               <DealCard key={deal.id} deal={deal} />
             ))}
           </div>
@@ -49,7 +50,7 @@ export default function CountryListPage() {
           </div>
 
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {COUNTRIES.map((country) => (
+            {countries.map((country) => (
               <Link
                 key={country.code}
                 to={`/country/${country.code}`}

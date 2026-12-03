@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, LogOut, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Lock, LogOut, Mail, ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 const SIGNUP_COUNTRIES = [
@@ -20,19 +20,25 @@ const SIGNUP_COUNTRIES = [
 ];
 
 export default function VerifyPage() {
-  const { verifiedEmail, verifyStudent, clearVerification } = useApp();
+  const { verifiedEmail, signUpWithSupabase, clearVerification } = useApp();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [country, setCountry] = useState('Australia');
   const [agreed, setAgreed] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = email.trim().toLowerCase();
     if (!cleaned || !cleaned.includes('@') || !cleaned.includes('.')) {
       setError('Please enter a valid email address.');
+      return;
+    }
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters.');
       return;
     }
     if (!agreed) {
@@ -40,10 +46,23 @@ export default function VerifyPage() {
       return;
     }
     setError('');
-    verifyStudent(cleaned);
+    setLoading(true);
+    const res = await signUpWithSupabase({
+      email: cleaned,
+      password,
+      firstName,
+      lastName,
+      country,
+    });
+    setLoading(false);
+    if (res.error) {
+      setError(res.error);
+      return;
+    }
     setFirstName('');
     setLastName('');
     setEmail('');
+    setPassword('');
   };
 
   return (
@@ -62,7 +81,7 @@ export default function VerifyPage() {
               <span className="font-semibold text-[#741FA2] dark:text-purple-300">
                 {verifiedEmail}
               </span>
-              . All locked student codes and deals are now unlocked.
+              . All locked student codes and deals are now unlocked and synced with Supabase Cloud.
             </p>
 
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
@@ -75,11 +94,11 @@ export default function VerifyPage() {
               </Link>
               <button
                 type="button"
-                onClick={clearVerification}
+                onClick={() => void clearVerification()}
                 className="inline-flex items-center justify-center gap-2 rounded-full border border-[#A2A2A2]/35 bg-white px-6 py-3 text-sm font-medium text-[#181818] transition hover:border-[#741FA2]/40 hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
               >
                 <LogOut className="h-4 w-4" />
-                Switch Account
+                Sign Out
               </button>
             </div>
           </div>
@@ -135,7 +154,7 @@ export default function VerifyPage() {
                   htmlFor="join-email"
                   className="block text-xs font-bold uppercase tracking-wider text-[#181818] dark:text-slate-300"
                 >
-                  Your Personal Email
+                  Your Personal or Student Email
                 </label>
                 <div className="relative mt-1.5">
                   <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -146,6 +165,28 @@ export default function VerifyPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="alex@email.com"
+                    className="h-11 w-full rounded-[8px] border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="join-password"
+                  className="block text-xs font-bold uppercase tracking-wider text-[#181818] dark:text-slate-300"
+                >
+                  Create Password
+                </label>
+                <div className="relative mt-1.5">
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id="join-password"
+                    type="password"
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="At least 6 characters"
                     className="h-11 w-full rounded-[8px] border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
                   />
                 </div>
@@ -181,11 +222,17 @@ export default function VerifyPage() {
                 />
                 <span>
                   I agree to the{' '}
-                  <Link to="/terms-and-conditions" className="font-semibold text-[#741FA2] underline dark:text-purple-300">
+                  <Link
+                    to="/terms-and-conditions"
+                    className="font-semibold text-[#741FA2] underline dark:text-purple-300"
+                  >
                     terms and conditions
                   </Link>{' '}
                   and{' '}
-                  <Link to="/privacy-policy" className="font-semibold text-[#741FA2] underline dark:text-purple-300">
+                  <Link
+                    to="/privacy-policy"
+                    className="font-semibold text-[#741FA2] underline dark:text-purple-300"
+                  >
                     privacy policy
                   </Link>
                   .
@@ -196,16 +243,20 @@ export default function VerifyPage() {
 
               <button
                 type="submit"
-                className="w-full rounded-full bg-[#741FA2] py-3 text-[16px] font-medium text-white shadow-xs transition hover:bg-[#54366D] cursor-pointer"
+                disabled={loading}
+                className="w-full rounded-full bg-[#741FA2] py-3 text-[16px] font-medium text-white shadow-xs transition hover:bg-[#54366D] disabled:opacity-60 cursor-pointer"
               >
-                Join Now!
+                {loading ? 'Creating Account...' : 'Join Now!'}
               </button>
             </form>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-5 text-sm dark:border-purple-900/50">
               <span className="text-[#3F3F3F] dark:text-slate-300">
                 Already have an account?{' '}
-                <Link to="/login" className="font-semibold text-[#741FA2] hover:underline dark:text-purple-300">
+                <Link
+                  to="/login"
+                  className="font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
+                >
                   Log in
                 </Link>
               </span>

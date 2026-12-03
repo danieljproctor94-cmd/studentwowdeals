@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Calendar, Clock, X } from 'lucide-react';
-import { BLOG_ARTICLES } from '../data/siteData';
+import { useBlogArticles } from '../hooks/useCloudData';
 import type { BlogArticle } from '../types/deal';
 
 const BLOG_TABS = [
@@ -14,12 +14,13 @@ const BLOG_TABS = [
 
 export default function BlogPage() {
   const { category } = useParams<{ category?: string }>();
+  const { articles } = useBlogArticles();
   const [activeArticle, setActiveArticle] = useState<BlogArticle | null>(null);
 
   const filteredArticles = useMemo(() => {
-    if (!category) return BLOG_ARTICLES;
-    return BLOG_ARTICLES.filter((a) => a.category === category);
-  }, [category]);
+    if (!category) return articles;
+    return articles.filter((a) => a.category === category);
+  }, [articles, category]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">

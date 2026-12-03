@@ -1,16 +1,17 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Bookmark } from 'lucide-react';
-import { DEALS } from '../data/deals';
+import { useDeals } from '../hooks/useCloudData';
 import { useApp } from '../context/AppContext';
 import { DealCard } from '../components/DealCard';
 
 export default function SavedPage() {
   const { savedIds } = useApp();
+  const { deals } = useDeals();
 
   const savedDeals = useMemo(
-    () => DEALS.filter((deal) => savedIds.includes(deal.id)),
-    [savedIds],
+    () => deals.filter((deal) => savedIds.includes(deal.id)),
+    [deals, savedIds],
   );
 
   return (

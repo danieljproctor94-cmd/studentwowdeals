@@ -8,7 +8,7 @@ import {
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
-import { LOCAL_LISTINGS } from '../data/siteData';
+import { useLocalListings } from '../hooks/useCloudData';
 
 const LOCAL_CATEGORIES = [
   'Fast Food',
@@ -23,11 +23,12 @@ const LOCAL_CATEGORIES = [
 ];
 
 export default function LocalDealsPage() {
+  const { listings } = useLocalListings();
   const [tab, setTab] = useState<'deals' | 'events' | 'rent'>('deals');
   const [locationQuery, setLocationQuery] = useState('');
   const [keyword, setKeyword] = useState('');
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [activePinId, setActivePinId] = useState<string>(LOCAL_LISTINGS[0].id);
+  const [activePinId, setActivePinId] = useState<string>('loc-auszoo');
 
   const toggleCategory = (cat: string) => {
     setSelectedCategories((prev) =>
@@ -44,7 +45,7 @@ export default function LocalDealsPage() {
   const filtered = useMemo(() => {
     const loc = locationQuery.trim().toLowerCase();
     const q = keyword.trim().toLowerCase();
-    return LOCAL_LISTINGS.filter((item) => {
+    return listings.filter((item) => {
       if (item.listingType !== tab) return false;
       if (selectedCategories.length > 0 && !selectedCategories.includes(item.category)) {
         return false;
@@ -62,7 +63,7 @@ export default function LocalDealsPage() {
       }
       return true;
     });
-  }, [tab, locationQuery, keyword, selectedCategories]);
+  }, [listings, tab, locationQuery, keyword, selectedCategories]);
 
   const activeListing =
     filtered.find((item) => item.id === activePinId) ?? filtered[0] ?? null;

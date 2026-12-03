@@ -1,31 +1,32 @@
 import { useMemo, useState } from 'react';
 import { ChevronRight, Search } from 'lucide-react';
-import { BRANDS_AZ } from '../data/siteData';
-import { DEALS } from '../data/deals';
+import { useBrandsAZ, useDeals } from '../hooks/useCloudData';
 import { useApp } from '../context/AppContext';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
 export default function BrandsPage() {
   const { openDealModal } = useApp();
+  const { brands } = useBrandsAZ();
+  const { deals } = useDeals();
   const [selectedLetter, setSelectedLetter] = useState<string>('A');
   const [search, setSearch] = useState('');
 
-  const availableLetters = useMemo(() => new Set(Object.keys(BRANDS_AZ)), []);
+  const availableLetters = useMemo(() => new Set(Object.keys(brands)), [brands]);
 
   const displayedBrands = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (q) {
-      return Object.values(BRANDS_AZ)
+      return Object.values(brands)
         .flat()
         .filter((b) => b.name.toLowerCase().includes(q));
     }
-    return BRANDS_AZ[selectedLetter] ?? [];
-  }, [selectedLetter, search]);
+    return brands[selectedLetter] ?? [];
+  }, [brands, selectedLetter, search]);
 
   const handleOpenBrand = (slug: string) => {
-    const matched = DEALS.find((d) => d.slug === slug) ?? DEALS[0];
-    openDealModal(matched);
+    const matched = deals.find((d) => d.slug === slug) ?? deals[0];
+    if (matched) openDealModal(matched);
   };
 
   return (

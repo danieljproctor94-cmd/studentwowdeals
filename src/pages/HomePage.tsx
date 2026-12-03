@@ -8,7 +8,8 @@ import {
   Tag,
   Zap,
 } from 'lucide-react';
-import { DEALS, TRENDING_SEARCHES } from '../data/deals';
+import { TRENDING_SEARCHES } from '../data/deals';
+import { useDeals } from '../hooks/useCloudData';
 import { useApp } from '../context/AppContext';
 
 function CyanHexIcon({ children }: { children: React.ReactNode }) {
@@ -29,10 +30,11 @@ function CyanHexIcon({ children }: { children: React.ReactNode }) {
 export default function HomePage() {
   const navigate = useNavigate();
   const { openDealModal } = useApp();
+  const { deals } = useDeals();
   const [heroQuery, setHeroQuery] = useState('');
 
-  const studentCodes = useMemo(() => DEALS.filter((d) => d.featuredCode), []);
-  const localDeals = useMemo(() => DEALS.filter((d) => d.featuredLocal), []);
+  const studentCodes = useMemo(() => deals.filter((d) => d.featuredCode), [deals]);
+  const localDeals = useMemo(() => deals.filter((d) => d.featuredLocal), [deals]);
 
   const handleHeroSubmit = (e: React.FormEvent) => {
     e.preventDefault();

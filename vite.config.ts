@@ -13,6 +13,7 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined;
+          if (id.includes('@supabase')) return 'supabase';
           if (id.includes('lucide-react')) return 'icons';
           if (id.includes('react-router')) return 'router';
           if (id.includes('react-dom') || id.includes('scheduler') || id.includes('/react/') || id.includes('\\react\\')) {

@@ -2,21 +2,41 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, CheckCircle2, Mail, MapPin } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { submitContactMessage } from '../lib/api';
 
 export default function ContactPage() {
-  const { verifiedEmail, pushToast } = useApp();
+  const { user, verifiedEmail, pushToast } = useApp();
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
+  const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSent(true);
-    pushToast({
-      title: 'Message sent!',
-      description: 'Our Student Wow Deals support team will reply soon.',
-      variant: 'success',
-    });
+    if (!verifiedEmail) return;
+    setSending(true);
+    try {
+      await submitContactMessage({
+        userId: user?.id ?? null,
+        email: verifiedEmail,
+        subject: subject.trim(),
+        message: message.trim(),
+      });
+      setSent(true);
+      pushToast({
+        title: 'Message sent!',
+        description: 'Saved in Supabase Cloud — our support team will reply soon.',
+        variant: 'success',
+      });
+    } catch (err) {
+      pushToast({
+        title: 'Could not send message',
+        description: err instanceof Error ? err.message : 'Please try again.',
+        variant: 'info',
+      });
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -93,9 +113,10 @@ export default function ContactPage() {
               </div>
               <button
                 type="submit"
-                className="rounded-full bg-[#741FA2] px-7 py-2.5 text-sm font-medium text-white transition hover:bg-[#54366D] cursor-pointer"
+                disabled={sending}
+                className="rounded-full bg-[#741FA2] px-7 py-2.5 text-sm font-medium text-white transition hover:bg-[#54366D] disabled:opacity-60 cursor-pointer"
               >
-                Send Message
+                {sending ? 'Sending...' : 'Send Message'}
               </button>
             </form>
           )}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Building2, Calendar, CheckCircle2, Tag } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { submitLocalListing } from '../lib/api';
 
 const LISTING_TYPES = [
   {
@@ -29,16 +30,42 @@ export default function AddListingPage() {
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
   const [details, setDetails] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setDone(true);
-    pushToast({
-      title: 'Listing submitted for review!',
-      description: 'Thank you for sharing a new student deal with the community.',
-      variant: 'success',
-    });
+    if (!selectedType) return;
+    setSubmitting(true);
+    try {
+      await submitLocalListing({
+        listingType: selectedType === 'event' ? 'events' : selectedType,
+        title: title.trim(),
+        brand: title.trim(),
+        category:
+          selectedType === 'rent'
+            ? 'Student Accommodation'
+            : selectedType === 'event'
+              ? 'Fun & Leisure'
+              : 'Fast Food',
+        location: location.trim(),
+        details: details.trim(),
+      });
+      setDone(true);
+      pushToast({
+        title: 'Saved to Supabase Cloud!',
+        description: 'Your listing is now stored and live in Local Deals.',
+        variant: 'success',
+      });
+    } catch (err) {
+      pushToast({
+        title: 'Could not save listing',
+        description: err instanceof Error ? err.message : 'Please try again.',
+        variant: 'info',
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -146,9 +173,10 @@ export default function AddListingPage() {
               </div>
               <button
                 type="submit"
-                className="rounded-full bg-[#741FA2] px-8 py-3 text-sm font-medium text-white transition hover:bg-[#54366D] cursor-pointer"
+                disabled={submitting}
+                className="rounded-full bg-[#741FA2] px-8 py-3 text-sm font-medium text-white transition hover:bg-[#54366D] disabled:opacity-60 cursor-pointer"
               >
-                Submit Listing
+                {submitting ? 'Saving to Cloud...' : 'Submit Listing'}
               </button>
             </form>
           )}

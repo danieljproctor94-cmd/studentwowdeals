@@ -1,0 +1,429 @@
+import { supabase } from './supabase';
+import type { BlogArticle, CategoryId, CountryItem, Deal, DealType, LocalListing } from '../types/deal';
+
+interface DealRow {
+  id: string;
+  slug: string;
+  brand: string;
+  brand_initials: string;
+  brand_bg: string;
+  brand_text: string;
+  logo_url: string | null;
+  cover_url: string | null;
+  location: string | null;
+  title: string;
+  subtitle: string;
+  discount_badge: string;
+  discount_value: number;
+  cashback_bonus: string | null;
+  category: string;
+  type: string;
+  code: string | null;
+  url: string;
+  featured_code: boolean;
+  featured_local: boolean;
+  trending: boolean;
+  verified_count: number;
+  expires_in_days: number;
+  requires_verification: boolean;
+  terms: string[] | null;
+  highlights: string[] | null;
+}
+
+interface LocalListingRow {
+  id: string;
+  listing_type: 'deals' | 'events' | 'rent';
+  title: string;
+  brand: string;
+  category: string;
+  location: string;
+  country: string;
+  phone: string | null;
+  badge: string;
+  excerpt: string;
+  cover_url: string;
+  logo_url: string | null;
+  lat: number;
+  lng: number;
+  url: string;
+}
+
+interface BlogArticleRow {
+  id: string;
+  slug: string;
+  title: string;
+  category: BlogArticle['category'];
+  category_label: string;
+  date: string;
+  read_time: string;
+  image: string;
+  excerpt: string;
+  featured: boolean;
+  content: string[] | null;
+}
+
+interface BrandRow {
+  id: string;
+  letter: string;
+  name: string;
+  discount: string;
+  deal_slug: string;
+}
+
+interface CountryRow {
+  code: string;
+  name: string;
+  deals_count: string;
+  flag: string;
+  image: string | null;
+  description: string;
+}
+
+function mapDeal(row: DealRow): Deal {
+  return {
+    id: row.id,
+    slug: row.slug,
+    brand: row.brand,
+    brandInitials: row.brand_initials,
+    brandBg: row.brand_bg,
+    brandText: row.brand_text,
+    logoUrl: row.logo_url ?? undefined,
+    coverUrl: row.cover_url ?? undefined,
+    location: row.location ?? undefined,
+    title: row.title,
+    subtitle: row.subtitle,
+    discountBadge: row.discount_badge,
+    discountValue: row.discount_value,
+    cashbackBonus: row.cashback_bonus ?? undefined,
+    category: row.category as CategoryId,
+    type: row.type as DealType,
+    code: row.code ?? undefined,
+    url: row.url,
+    featuredCode: row.featured_code,
+    featuredLocal: row.featured_local,
+    trending: row.trending,
+    verifiedCount: row.verified_count,
+    expiresInDays: row.expires_in_days,
+    requiresVerification: row.requires_verification,
+    terms: Array.isArray(row.terms) ? row.terms : [],
+    highlights: Array.isArray(row.highlights) ? row.highlights : [],
+  };
+}
+
+function mapLocalListing(row: LocalListingRow): LocalListing {
+  return {
+    id: row.id,
+    listingType: row.listing_type,
+    title: row.title,
+    brand: row.brand,
+    category: row.category,
+    location: row.location,
+    country: row.country,
+    phone: row.phone ?? undefined,
+    badge: row.badge,
+    excerpt: row.excerpt,
+    coverUrl: row.cover_url,
+    logoUrl: row.logo_url ?? undefined,
+    lat: row.lat,
+    lng: row.lng,
+    url: row.url,
+  };
+}
+
+function mapBlogArticle(row: BlogArticleRow): BlogArticle {
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    category: row.category,
+    categoryLabel: row.category_label,
+    date: row.date,
+    readTime: row.read_time,
+    image: row.image,
+    excerpt: row.excerpt,
+    featured: row.featured,
+    content: Array.isArray(row.content) ? row.content : [],
+  };
+}
+
+function mapCountry(row: CountryRow): CountryItem {
+  return {
+    code: row.code,
+    name: row.name,
+    dealsCount: row.deals_count,
+    flag: row.flag,
+    image: row.image ?? undefined,
+    description: row.description,
+  };
+}
+
+// Lightweight session cache so route transitions stay instant while always sourcing from Supabase
+let dealsCache: Deal[] | null = null;
+let dealsPromise: Promise<Deal[]> | null = null;
+
+let listingsCache: LocalListing[] | null = null;
+let listingsPromise: Promise<LocalListing[]> | null = null;
+
+let blogCache: BlogArticle[] | null = null;
+let blogPromise: Promise<BlogArticle[]> | null = null;
+
+let brandsCache: Record<string, { name: string; discount: string; slug: string }[]> | null = null;
+let brandsPromise: Promise<Record<string, { name: string; discount: string; slug: string }[]>> | null = null;
+
+let countriesCache: CountryItem[] | null = null;
+let countriesPromise: Promise<CountryItem[]> | null = null;
+
+export function getCachedDeals() {
+  return dealsCache;
+}
+
+export async function fetchDeals(force = false): Promise<Deal[]> {
+  if (!force && dealsCache) return dealsCache;
+  if (!force && dealsPromise) return dealsPromise;
+
+  dealsPromise = (async () => {
+    const { data, error } = await supabase
+      .from('deals')
+      .select('*')
+      .order('verified_count', { ascending: false });
+    if (error) throw error;
+    dealsCache = (data as DealRow[]).map(mapDeal);
+    return dealsCache;
+  })();
+
+  try {
+    return await dealsPromise;
+  } finally {
+    dealsPromise = null;
+  }
+}
+
+export function getCachedLocalListings() {
+  return listingsCache;
+}
+
+export async function fetchLocalListings(force = false): Promise<LocalListing[]> {
+  if (!force && listingsCache) return listingsCache;
+  if (!force && listingsPromise) return listingsPromise;
+
+  listingsPromise = (async () => {
+    const { data, error } = await supabase
+      .from('local_listings')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    listingsCache = (data as LocalListingRow[]).map(mapLocalListing);
+    return listingsCache;
+  })();
+
+  try {
+    return await listingsPromise;
+  } finally {
+    listingsPromise = null;
+  }
+}
+
+export function getCachedBlogArticles() {
+  return blogCache;
+}
+
+export async function fetchBlogArticles(force = false): Promise<BlogArticle[]> {
+  if (!force && blogCache) return blogCache;
+  if (!force && blogPromise) return blogPromise;
+
+  blogPromise = (async () => {
+    const { data, error } = await supabase
+      .from('blog_articles')
+      .select('*')
+      .order('featured', { ascending: false });
+    if (error) throw error;
+    blogCache = (data as BlogArticleRow[]).map(mapBlogArticle);
+    return blogCache;
+  })();
+
+  try {
+    return await blogPromise;
+  } finally {
+    blogPromise = null;
+  }
+}
+
+export function getCachedBrandsAZ() {
+  return brandsCache;
+}
+
+export async function fetchBrandsAZ(
+  force = false,
+): Promise<Record<string, { name: string; discount: string; slug: string }[]>> {
+  if (!force && brandsCache) return brandsCache;
+  if (!force && brandsPromise) return brandsPromise;
+
+  brandsPromise = (async () => {
+    const { data, error } = await supabase
+      .from('brands_directory')
+      .select('*')
+      .order('name', { ascending: true });
+    if (error) throw error;
+
+    const grouped: Record<string, { name: string; discount: string; slug: string }[]> = {};
+    for (const row of data as BrandRow[]) {
+      const letter = row.letter.toUpperCase();
+      if (!grouped[letter]) grouped[letter] = [];
+      grouped[letter].push({
+        name: row.name,
+        discount: row.discount,
+        slug: row.deal_slug,
+      });
+    }
+    brandsCache = grouped;
+    return grouped;
+  })();
+
+  try {
+    return await brandsPromise;
+  } finally {
+    brandsPromise = null;
+  }
+}
+
+export function getCachedCountries() {
+  return countriesCache;
+}
+
+export async function fetchCountries(force = false): Promise<CountryItem[]> {
+  if (!force && countriesCache) return countriesCache;
+  if (!force && countriesPromise) return countriesPromise;
+
+  countriesPromise = (async () => {
+    const { data, error } = await supabase
+      .from('countries')
+      .select('*')
+      .order('sort_order', { ascending: true });
+    if (error) throw error;
+    countriesCache = (data as CountryRow[]).map(mapCountry);
+    return countriesCache;
+  })();
+
+  try {
+    return await countriesPromise;
+  } finally {
+    countriesPromise = null;
+  }
+}
+
+export async function incrementDealVerified(dealId: string): Promise<number | null> {
+  const { data, error } = await supabase.rpc('increment_deal_verified', {
+    target_deal_id: dealId,
+  });
+  if (error) return null;
+  if (dealsCache && typeof data === 'number') {
+    dealsCache = dealsCache.map((d) => (d.id === dealId ? { ...d, verifiedCount: data } : d));
+  }
+  return typeof data === 'number' ? data : null;
+}
+
+export async function fetchUserSavedDealIds(userId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('saved_deals')
+    .select('deal_id')
+    .eq('user_id', userId);
+  if (error) throw error;
+  return (data as { deal_id: string }[]).map((r) => r.deal_id);
+}
+
+export async function saveUserDeal(userId: string, dealId: string) {
+  const { error } = await supabase
+    .from('saved_deals')
+    .upsert({ user_id: userId, deal_id: dealId }, { onConflict: 'user_id,deal_id' });
+  if (error) throw error;
+}
+
+export async function removeUserDeal(userId: string, dealId: string) {
+  const { error } = await supabase
+    .from('saved_deals')
+    .delete()
+    .eq('user_id', userId)
+    .eq('deal_id', dealId);
+  if (error) throw error;
+}
+
+export async function upsertUserProfile(profile: {
+  id: string;
+  firstName?: string;
+  lastName?: string;
+  email: string;
+  country?: string;
+}) {
+  const { error } = await supabase.from('profiles').upsert(
+    {
+      id: profile.id,
+      first_name: profile.firstName ?? null,
+      last_name: profile.lastName ?? null,
+      email: profile.email,
+      country: profile.country ?? 'Australia',
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'id' },
+  );
+  if (error) throw error;
+}
+
+export async function submitLocalListing(input: {
+  listingType: 'deals' | 'events' | 'rent';
+  title: string;
+  brand: string;
+  category: string;
+  location: string;
+  details: string;
+}) {
+  const id = `user-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const { error } = await supabase.from('local_listings').insert({
+    id,
+    listing_type: input.listingType,
+    title: input.title,
+    brand: input.brand,
+    category: input.category,
+    location: input.location,
+    country: 'Australia',
+    badge:
+      input.listingType === 'events'
+        ? 'Student Event'
+        : input.listingType === 'rent'
+          ? 'Student Living'
+          : 'Community Deal',
+    excerpt: input.details,
+    cover_url: '/images/why-wow-deals.jpg',
+    url: '/local-deals',
+    status: 'published',
+  });
+  if (error) throw error;
+  listingsCache = null;
+}
+
+export async function submitPartnerEnquiry(input: {
+  brandName: string;
+  email: string;
+  offerDetails: string;
+}) {
+  const { error } = await supabase.from('partner_enquiries').insert({
+    brand_name: input.brandName,
+    email: input.email,
+    offer_details: input.offerDetails,
+  });
+  if (error) throw error;
+}
+
+export async function submitContactMessage(input: {
+  userId?: string | null;
+  email: string;
+  subject: string;
+  message: string;
+}) {
+  const { error } = await supabase.from('contact_messages').insert({
+    user_id: input.userId ?? null,
+    email: input.email,
+    subject: input.subject,
+    message: input.message,
+  });
+  if (error) throw error;
+}

@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import { Building2, CheckCircle2, MapPin, ShieldCheck, Wifi } from 'lucide-react';
-import { LOCAL_LISTINGS } from '../data/siteData';
+import { useLocalListings } from '../hooks/useCloudData';
 
 export default function AccommodationPage() {
-  const rentals = LOCAL_LISTINGS.filter((item) => item.listingType === 'rent');
+  const { listings } = useLocalListings();
+  const rentals = listings.filter((item) => item.listingType === 'rent');
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">

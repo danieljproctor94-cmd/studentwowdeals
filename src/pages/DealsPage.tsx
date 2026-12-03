@@ -10,8 +10,9 @@ import {
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
-import { CATEGORIES, DEALS } from '../data/deals';
-import { COUNTRIES, DISCOUNT_FAQS, MORE_BRANDS } from '../data/siteData';
+import { CATEGORIES } from '../data/deals';
+import { DISCOUNT_FAQS, MORE_BRANDS } from '../data/siteData';
+import { useCountries, useDeals } from '../hooks/useCloudData';
 import type { CategoryId, DealType } from '../types/deal';
 import { DealCard } from '../components/DealCard';
 
@@ -27,12 +28,14 @@ export default function DealsPage() {
   const [sortBy, setSortBy] = useState<SortOption>('popular');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
+  const { deals } = useDeals();
+  const { countries } = useCountries();
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
   const activeCategory = CATEGORIES.find((c) => c.id === category);
-  const topCountries = COUNTRIES.filter((c) => c.image);
+  const topCountries = countries.filter((c) => c.image);
 
   const filteredDeals = useMemo(() => {
-    const list = DEALS.filter((deal) => {
+    const list = deals.filter((deal) => {
       if (activeCategory && deal.category !== (activeCategory.id as CategoryId)) {
         return false;
       }
@@ -54,7 +57,7 @@ export default function DealsPage() {
       if (sortBy === 'expiring') return a.expiresInDays - b.expiresInDays;
       return b.verifiedCount - a.verifiedCount;
     });
-  }, [activeCategory, dealType, deferredQuery, sortBy]);
+  }, [deals, activeCategory, dealType, deferredQuery, sortBy]);
 
   const handleQueryChange = (value: string) => {
     setQuery(value);

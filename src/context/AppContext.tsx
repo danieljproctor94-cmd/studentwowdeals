@@ -7,15 +7,35 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import type { User } from '@supabase/supabase-js';
 import type { Deal, ToastMessage } from '../types/deal';
+import { supabase } from '../lib/supabase';
+import {
+  fetchUserSavedDealIds,
+  incrementDealVerified,
+  removeUserDeal,
+  saveUserDeal,
+  upsertUserProfile,
+} from '../lib/api';
 
 interface AppContextValue {
+  user: User | null;
   savedIds: string[];
   toggleSaveDeal: (deal: Deal) => void;
   isDealSaved: (id: string) => boolean;
   verifiedEmail: string | null;
+  signUpWithSupabase: (input: {
+    email: string;
+    password: string;
+    firstName: string;
+    lastName: string;
+    country: string;
+  }) => Promise<{ error?: string }>;
+  signInWithSupabase: (email: string, password: string) => Promise<{ error?: string }>;
+  sendMagicLink: (email: string) => Promise<{ error?: string }>;
+  sendPasswordReset: (email: string) => Promise<{ error?: string }>;
   verifyStudent: (email: string) => void;
-  clearVerification: () => void;
+  clearVerification: () => Promise<void>;
   theme: 'light' | 'dark';
   toggleTheme: () => void;
   activeDeal: Deal | null;
@@ -40,13 +60,14 @@ function readStorage<T>(key: string, fallback: T): T {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
   const [savedIds, setSavedIds] = useState<string[]>(() =>
     readStorage<string[]>('swd-saved-deals', ['aliexpress-code', 'ubereats-code']),
   );
   const [upvotedIds, setUpvotedIds] = useState<string[]>(() =>
     readStorage<string[]>('swd-upvoted-deals', []),
   );
-  const [verifiedEmail, setVerifiedEmail] = useState<string | null>(() => {
+  const [localVerifiedEmail, setLocalVerifiedEmail] = useState<string | null>(() => {
     try {
       return localStorage.getItem('swd-verified-email');
     } catch {
@@ -61,6 +82,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
   });
   const [activeDeal, setActiveDeal] = useState<Deal | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const verifiedEmail = user?.email ?? localVerifiedEmail;
+
+  // Hydrate Supabase Auth session & sync cloud saved_deals
+  useEffect(() => {
+    let mounted = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      const sessionUser = data.session?.user ?? null;
+      setUser(sessionUser);
+      if (sessionUser) {
+        fetchUserSavedDealIds(sessionUser.id)
+          .then((cloudIds) => {
+            if (mounted && cloudIds.length > 0) setSavedIds(cloudIds);
+          })
+          .catch(() => {});
+      }
+    });
+
+    const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      const nextUser = session?.user ?? null;
+      setUser(nextUser);
+      if (nextUser) {
+        fetchUserSavedDealIds(nextUser.id)
+          .then((cloudIds) => {
+            if (mounted && cloudIds.length > 0) setSavedIds(cloudIds);
+          })
+          .catch(() => {});
+      }
+    });
+
+    return () => {
+      mounted = false;
+      authSub.subscription.unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -108,17 +167,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (deal: Deal) => {
       setSavedIds((prev) => {
         const exists = prev.includes(deal.id);
+        if (user) {
+          const op = exists
+            ? removeUserDeal(user.id, deal.id)
+            : saveUserDeal(user.id, deal.id);
+          op.catch(() => {});
+        }
         pushToast({
           title: exists ? `Removed ${deal.brand}` : `Saved ${deal.brand}`,
           description: exists
             ? 'Removed from your saved deals.'
-            : 'Added to your Saved Deals list.',
+            : user
+              ? 'Synced to your Supabase cloud watchlist.'
+              : 'Added to your Saved Deals list.',
           variant: exists ? 'info' : 'success',
         });
         return exists ? prev.filter((id) => id !== deal.id) : [deal.id, ...prev];
       });
     },
-    [pushToast],
+    [pushToast, user],
   );
 
   const isDealSaved = useCallback((id: string) => savedIds.includes(id), [savedIds]);
@@ -126,7 +193,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const verifyStudent = useCallback(
     (email: string) => {
       const normalized = email.trim().toLowerCase();
-      setVerifiedEmail(normalized);
+      setLocalVerifiedEmail(normalized);
       try {
         localStorage.setItem('swd-verified-email', normalized);
       } catch {
@@ -141,8 +208,113 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [pushToast],
   );
 
-  const clearVerification = useCallback(() => {
-    setVerifiedEmail(null);
+  const signUpWithSupabase = useCallback(
+    async (input: {
+      email: string;
+      password: string;
+      firstName: string;
+      lastName: string;
+      country: string;
+    }) => {
+      const normalized = input.email.trim().toLowerCase();
+      const { data, error } = await supabase.auth.signUp({
+        email: normalized,
+        password: input.password,
+        options: {
+          data: {
+            first_name: input.firstName.trim(),
+            last_name: input.lastName.trim(),
+            country: input.country,
+          },
+        },
+      });
+      if (error) {
+        return { error: error.message };
+      }
+      if (data.user) {
+        upsertUserProfile({
+          id: data.user.id,
+          firstName: input.firstName.trim(),
+          lastName: input.lastName.trim(),
+          email: normalized,
+          country: input.country,
+        }).catch(() => {});
+      }
+      setLocalVerifiedEmail(normalized);
+      try {
+        localStorage.setItem('swd-verified-email', normalized);
+      } catch {}
+      pushToast({
+        title: 'Account created in Supabase!',
+        description: data.session
+          ? `Welcome ${input.firstName}! All student codes are unlocked.`
+          : 'Check your email to confirm your account — codes unlocked for this session.',
+        variant: 'success',
+      });
+      return {};
+    },
+    [pushToast],
+  );
+
+  const signInWithSupabase = useCallback(
+    async (email: string, password: string) => {
+      const normalized = email.trim().toLowerCase();
+      const { error } = await supabase.auth.signInWithPassword({
+        email: normalized,
+        password,
+      });
+      if (error) {
+        return { error: error.message };
+      }
+      pushToast({
+        title: 'Signed in!',
+        description: `Welcome back, ${normalized}.`,
+        variant: 'success',
+      });
+      return {};
+    },
+    [pushToast],
+  );
+
+  const sendMagicLink = useCallback(
+    async (email: string) => {
+      const normalized = email.trim().toLowerCase();
+      const { error } = await supabase.auth.signInWithOtp({
+        email: normalized,
+        options: { emailRedirectTo: window.location.origin },
+      });
+      if (error) return { error: error.message };
+      pushToast({
+        title: 'Magic login link sent',
+        description: `Check ${normalized} to sign in with one click.`,
+        variant: 'success',
+      });
+      return {};
+    },
+    [pushToast],
+  );
+
+  const sendPasswordReset = useCallback(
+    async (email: string) => {
+      const normalized = email.trim().toLowerCase();
+      const { error } = await supabase.auth.resetPasswordForEmail(normalized, {
+        redirectTo: `${window.location.origin}/login`,
+      });
+      if (error) return { error: error.message };
+      pushToast({
+        title: 'Password reset sent',
+        description: `Check ${normalized} for your reset link.`,
+        variant: 'info',
+      });
+      return {};
+    },
+    [pushToast],
+  );
+
+  const clearVerification = useCallback(async () => {
+    await supabase.auth.signOut().catch(() => {});
+    setUser(null);
+    setLocalVerifiedEmail(null);
     try {
       localStorage.removeItem('swd-verified-email');
     } catch {
@@ -170,9 +342,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (id: string) => {
       setUpvotedIds((prev) => {
         if (prev.includes(id)) return prev;
+        incrementDealVerified(id)
+          .then((nextCount) => {
+            if (typeof nextCount === 'number') {
+              setActiveDeal((curr) =>
+                curr && curr.id === id ? { ...curr, verifiedCount: nextCount } : curr,
+              );
+            }
+          })
+          .catch(() => {});
         pushToast({
           title: 'Thanks for confirming!',
-          description: 'Your feedback helps other students trust this offer.',
+          description: 'Verification recorded in Supabase.',
           variant: 'success',
         });
         return [...prev, id];
@@ -183,10 +364,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppContextValue>(
     () => ({
+      user,
       savedIds,
       toggleSaveDeal,
       isDealSaved,
       verifiedEmail,
+      signUpWithSupabase,
+      signInWithSupabase,
+      sendMagicLink,
+      sendPasswordReset,
       verifyStudent,
       clearVerification,
       theme,
@@ -201,10 +387,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       dismissToast,
     }),
     [
+      user,
       savedIds,
       toggleSaveDeal,
       isDealSaved,
       verifiedEmail,
+      signUpWithSupabase,
+      signInWithSupabase,
+      sendMagicLink,
+      sendPasswordReset,
       verifyStudent,
       clearVerification,
       theme,

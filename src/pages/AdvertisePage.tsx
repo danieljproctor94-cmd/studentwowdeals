@@ -1,23 +1,41 @@
 import { useState } from 'react';
 import { Award, CheckCircle2, Globe, Megaphone, Target } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { submitPartnerEnquiry } from '../lib/api';
 
 export default function AdvertisePage() {
   const { pushToast } = useApp();
   const [brandName, setBrandName] = useState('');
   const [email, setEmail] = useState('');
   const [offerDetails, setOfferDetails] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!brandName.trim() || !email.trim()) return;
-    setSubmitted(true);
-    pushToast({
-      title: 'Partnership enquiry received!',
-      description: 'Our Student Wow Deals partnerships team will get back to you shortly.',
-      variant: 'success',
-    });
+    setSubmitting(true);
+    try {
+      await submitPartnerEnquiry({
+        brandName: brandName.trim(),
+        email: email.trim(),
+        offerDetails: offerDetails.trim(),
+      });
+      setSubmitted(true);
+      pushToast({
+        title: 'Partnership enquiry saved!',
+        description: 'Stored in Supabase Cloud — our partnerships team will reply shortly.',
+        variant: 'success',
+      });
+    } catch (err) {
+      pushToast({
+        title: 'Submission error',
+        description: err instanceof Error ? err.message : 'Please try again.',
+        variant: 'info',
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -178,9 +196,10 @@ export default function AdvertisePage() {
               </div>
               <button
                 type="submit"
-                className="w-full rounded-full bg-[#741FA2] py-3 text-sm font-medium text-white transition hover:bg-[#54366D] cursor-pointer"
+                disabled={submitting}
+                className="w-full rounded-full bg-[#741FA2] py-3 text-sm font-medium text-white transition hover:bg-[#54366D] disabled:opacity-60 cursor-pointer"
               >
-                Submit Deal Enquiry
+                {submitting ? 'Submitting...' : 'Submit Deal Enquiry'}
               </button>
             </form>
           )}
