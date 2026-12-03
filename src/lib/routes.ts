@@ -25,7 +25,15 @@ const LOCAL_DEAL_SLUGS = new Set([
   'subway-australia',
 ]);
 
-export function getDealPath(deal: Pick<Deal, 'slug' | 'type'>): string {
+export function getDealPath(deal: Pick<Deal, 'slug' | 'type'> & { url?: string }): string {
+  if (
+    deal.url &&
+    (deal.url.startsWith('/discounts/') ||
+      deal.url.startsWith('/discount/') ||
+      deal.url.startsWith('/uk/'))
+  ) {
+    return deal.url;
+  }
   const slug = deal.slug.replace(/^\/+|\/+$/g, '');
   if (LOCAL_DEAL_SLUGS.has(slug)) {
     return `/discount/${slug}`;
