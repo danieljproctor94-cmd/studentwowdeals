@@ -133,6 +133,10 @@ export function Navbar() {
   const navigate = useNavigate();
 
   const currentCountryName = COUNTRY_META[countryCode]?.name ?? countryCode;
+  const hideCategoriesBar =
+    location.pathname === '/login' ||
+    location.pathname === '/join-now' ||
+    location.pathname === '/verify';
 
   const handleSelectCountry = (code: string, to: string) => {
     setCountryCode(code);
@@ -328,35 +332,37 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Secondary White Category Pill Bar — single-line, spacious, zero clumping */}
-      <nav
-        aria-label="Deal categories"
-        className="swd-subbar-shadow border-b border-slate-200/80 bg-white dark:border-purple-950/60 dark:bg-[#1B1226]"
-      >
-        <div className="no-scrollbar mx-auto flex max-w-7xl items-center gap-3 overflow-x-auto px-4 py-3.5 sm:px-6 lg:justify-between lg:px-8">
-          {SUBBAR_ITEMS.map(({ label, to, icon: Icon, hasChevron }) => {
-            const active =
-              to === '/discounts'
-                ? location.pathname === '/discounts'
-                : location.pathname.startsWith(to);
-            return (
-              <Link
-                key={label}
-                to={to}
-                className={`inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border px-4 py-2.5 text-sm font-medium shadow-2xs transition ${
-                  active
-                    ? 'border-[#741FA2] bg-[#741FA2]/10 text-[#741FA2] dark:border-purple-400 dark:bg-purple-500/20 dark:text-purple-200'
-                    : 'border-[#A2A2A2]/30 bg-white text-black hover:border-[#741FA2]/50 hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-100 dark:hover:text-purple-300'
-                }`}
-              >
-                <Icon className="h-[18px] w-[18px] shrink-0 text-[#741FA2] dark:text-purple-300" />
-                <span>{label}</span>
-                {hasChevron && <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+      {/* Secondary White Category Pill Bar — hidden on auth pages */}
+      {!hideCategoriesBar && (
+        <nav
+          aria-label="Deal categories"
+          className="swd-subbar-shadow border-b border-slate-200/80 bg-white dark:border-purple-950/60 dark:bg-[#1B1226]"
+        >
+          <div className="no-scrollbar mx-auto flex max-w-7xl items-center gap-3 overflow-x-auto px-4 py-3.5 sm:px-6 lg:justify-between lg:px-8">
+            {SUBBAR_ITEMS.map(({ label, to, icon: Icon, hasChevron }) => {
+              const active =
+                to === '/discounts'
+                  ? location.pathname === '/discounts'
+                  : location.pathname.startsWith(to);
+              return (
+                <Link
+                  key={label}
+                  to={to}
+                  className={`inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border px-4 py-2.5 text-sm font-medium shadow-2xs transition ${
+                    active
+                      ? 'border-[#741FA2] bg-[#741FA2]/10 text-[#741FA2] dark:border-purple-400 dark:bg-purple-500/20 dark:text-purple-200'
+                      : 'border-[#A2A2A2]/30 bg-white text-black hover:border-[#741FA2]/50 hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-100 dark:hover:text-purple-300'
+                  }`}
+                >
+                  <Icon className="h-[18px] w-[18px] shrink-0 text-[#741FA2] dark:text-purple-300" />
+                  <span>{label}</span>
+                  {hasChevron && <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      )}
 
       {/* Mobile Drawer */}
       {mobileOpen && (
