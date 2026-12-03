@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ChevronDown,
   ChevronRight,
@@ -16,12 +16,45 @@ import type { CategoryId, DealType } from '../types/deal';
 import { DealCard } from '../components/DealCard';
 import { BrandSearchInput } from '../components/BrandSearchInput';
 import { PartnerLogo } from '../components/PartnerLogo';
-import { useApp } from '../context/AppContext';
+import { getCountryPath, getDealPath } from '../lib/routes';
 
 type SortOption = 'popular' | 'highest' | 'expiring';
 
-export default function DealsPage() {
-  const { category } = useParams<{ category?: string }>();
+const MORE_BRAND_PATHS: Record<string, string> = {
+  Emirates: '/discounts/emirates-student-discount',
+  Ettika: '/discounts/ettika-student-discount-code',
+  ASUS: '/discounts/asus-student-discount',
+  Athleta: '/discounts/athleta-student-discount',
+  'Rosetta Stone': '/discounts/rosetta-stone-student-discount',
+  Grammarly: '/discounts/grammarly-student-discount',
+  PrettyLittleThing: '/discounts/prettylittlething',
+  Vans: '/discounts/vans-student-discount-code',
+  'Culture Kings': '/discounts/culture-kings-student-discount',
+  Shefit: '/discounts/shefit-student-discount',
+  Myprotein: '/discounts/myprotein',
+  "Victoria's Secret": '/discounts/victorias-secret-student-discount',
+  Greyhound: '/discounts/greyhound-student-discount',
+  'White Fox': '/discounts/white-fox-student-discount',
+  'Hydro Flask': '/discounts/hydro-flask-student-discount',
+  'Yours Clothing': '/discounts/yours-clothing-student-discount',
+  'Home Depot': '/discounts/the-home-depot-student-discount',
+  Instacart: '/discounts/instacart-student-discount',
+  'Steve Madden': '/discounts/steve-madden-student-discount',
+  'Rally House': '/discounts/rally-house-student-discount',
+  boohoo: '/discounts/boohooman-student-discount-code',
+  'The North Face': '/discounts/the-north-face-student-discount',
+  HOKA: '/discounts/hoka-student-discount-code',
+  Everlane: '/discounts/everlane-student-discount',
+};
+
+interface DealsPageProps {
+  forcedCategory?: string;
+}
+
+export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
+  const { category: paramCategory } = useParams<{ category?: string }>();
+  const category = forcedCategory ?? paramCategory;
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialQuery = searchParams.get('q') ?? '';
 
@@ -30,7 +63,6 @@ export default function DealsPage() {
   const [sortBy, setSortBy] = useState<SortOption>('popular');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  const { openDealModal } = useApp();
   const { deals } = useDeals();
   const { countries } = useCountries();
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
@@ -109,7 +141,7 @@ export default function DealsPage() {
             {topCountries.map((country) => (
               <Link
                 key={country.code}
-                to={`/country/${country.code}`}
+                to={getCountryPath(country.code)}
                 className="swd-card-shadow group overflow-hidden rounded-[9px] border border-white bg-white transition hover:-translate-y-0.5 dark:border-purple-900/50 dark:bg-[#1B1226]"
               >
                 {country.image && (
@@ -146,8 +178,11 @@ export default function DealsPage() {
             ariaLabel="Filter deals by brand"
             onSubmitSearch={handleQueryChange}
             onSelectBrand={(brandName, matchedDeal) => {
-              handleQueryChange(brandName);
-              if (matchedDeal) openDealModal(matchedDeal);
+              if (matchedDeal) {
+                navigate(getDealPath(matchedDeal));
+              } else {
+                handleQueryChange(brandName);
+              }
             }}
           />
         </div>
@@ -233,26 +268,44 @@ export default function DealsPage() {
           </Link>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-          {MORE_BRANDS.map((brand) => (
-            <button
-              key={brand}
-              type="button"
-              onClick={() => {
-                handleQueryChange(brand);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="swd-card-shadow group flex flex-col items-center justify-center gap-3 rounded-[9px] border border-white bg-white px-4 py-5 text-center transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 cursor-pointer dark:border-purple-900/50 dark:bg-[#1B1226]"
-            >
-              <PartnerLogo
-                name={brand}
-                sizeClass="h-12 w-12"
-                paddingClass="p-1.5"
-              />
-              <span className="text-sm font-semibold leading-tight text-[#181818] group-hover:text-[#741FA2] dark:text-slate-200 dark:group-hover:text-purple-300">
-                {brand}
-              </span>
-            </button>
-          ))}
+          {MORE_BRANDS.map((brand) => {
+            const targetPath = MORE_BRAND_PATHS[brand];
+            return targetPath ? (
+              <Link
+                key={brand}
+                to={targetPath}
+                className="swd-card-shadow group flex flex-col items-center justify-center gap-3 rounded-[9px] border border-white bg-white px-4 py-5 text-center transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
+              >
+                <PartnerLogo
+                  name={brand}
+                  sizeClass="h-12 w-12"
+                  paddingClass="p-1.5"
+                />
+                <span className="text-sm font-semibold leading-tight text-[#181818] group-hover:text-[#741FA2] dark:text-slate-200 dark:group-hover:text-purple-300">
+                  {brand}
+                </span>
+              </Link>
+            ) : (
+              <button
+                key={brand}
+                type="button"
+                onClick={() => {
+                  handleQueryChange(brand);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="swd-card-shadow group flex flex-col items-center justify-center gap-3 rounded-[9px] border border-white bg-white px-4 py-5 text-center transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 cursor-pointer dark:border-purple-900/50 dark:bg-[#1B1226]"
+              >
+                <PartnerLogo
+                  name={brand}
+                  sizeClass="h-12 w-12"
+                  paddingClass="p-1.5"
+                />
+                <span className="text-sm font-semibold leading-tight text-[#181818] group-hover:text-[#741FA2] dark:text-slate-200 dark:group-hover:text-purple-300">
+                  {brand}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </section>
 

@@ -3,12 +3,19 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ChevronRight, Zap } from 'lucide-react';
 import { TRENDING_SEARCHES } from '../data/deals';
 import { useDeals } from '../hooks/useCloudData';
-import { useApp } from '../context/AppContext';
 import { BrandSearchInput } from '../components/BrandSearchInput';
+import { getDealPath } from '../lib/routes';
+
+const POPULAR_BRAND_PATHS: Record<string, string> = {
+  ASOS: '/discounts/asos-student-discount-code',
+  'Uber Eats': '/discounts/uber-eats',
+  Canva: '/discounts/canva-student-discount-code',
+  ASUS: '/discounts/asus-student-discount',
+  'Event Cinemas': '/discounts/event-cinemas-student-discount',
+};
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const { openDealModal } = useApp();
   const { deals } = useDeals();
   const [heroQuery, setHeroQuery] = useState('');
 
@@ -62,7 +69,7 @@ export default function HomePage() {
                   onSubmitSearch={handleHeroSearchSubmit}
                   onSelectBrand={(brandName, matchedDeal) => {
                     if (matchedDeal) {
-                      openDealModal(matchedDeal);
+                      navigate(getDealPath(matchedDeal));
                     } else {
                       navigate(`/discounts?q=${encodeURIComponent(brandName)}`);
                     }
@@ -74,14 +81,13 @@ export default function HomePage() {
               <div className="mt-5 flex max-w-xl flex-wrap items-center gap-2 text-xs">
                 <span className="font-semibold text-[#3F3F3F] dark:text-slate-400">Popular:</span>
                 {TRENDING_SEARCHES.map((term) => (
-                  <button
+                  <Link
                     key={term}
-                    type="button"
-                    onClick={() => navigate(`/discounts?q=${encodeURIComponent(term)}`)}
-                    className="rounded-[8px] border border-[#A2A2A2]/25 bg-white px-3 py-1 font-medium text-black transition hover:border-[#741FA2]/50 hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
+                    to={POPULAR_BRAND_PATHS[term] ?? `/discounts?q=${encodeURIComponent(term)}`}
+                    className="rounded-[8px] border border-[#A2A2A2]/25 bg-white px-3 py-1 font-medium text-black transition hover:border-[#741FA2]/50 hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
                   >
                     {term}
-                  </button>
+                  </Link>
                 ))}
               </div>
             </div>
@@ -114,11 +120,10 @@ export default function HomePage() {
 
         <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           {studentCodes.map((deal) => (
-            <button
+            <Link
               key={deal.id}
-              type="button"
-              onClick={() => openDealModal(deal)}
-              className="group flex flex-col items-center text-center cursor-pointer focus:outline-none"
+              to={getDealPath(deal)}
+              className="group flex flex-col items-center text-center focus:outline-none"
             >
               <div className="swd-card-shadow flex h-28 w-full items-center justify-center overflow-hidden rounded-[6px] bg-white p-4 transition duration-200 group-hover:-translate-y-0.5 dark:bg-white">
                 {deal.logoUrl ? (
@@ -140,7 +145,7 @@ export default function HomePage() {
               <span className="mt-0.5 text-xs text-[#3F3F3F] dark:text-slate-400">
                 {deal.brand}
               </span>
-            </button>
+            </Link>
           ))}
         </div>
       </section>
@@ -160,11 +165,10 @@ export default function HomePage() {
 
         <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {localDeals.map((deal) => (
-            <button
+            <Link
               key={deal.id}
-              type="button"
-              onClick={() => openDealModal(deal)}
-              className="swd-card-shadow group flex flex-col overflow-hidden rounded-[6px] border border-white bg-white text-left transition duration-200 hover:-translate-y-0.5 cursor-pointer dark:border-purple-900/50 dark:bg-[#1B1226]"
+              to={getDealPath(deal)}
+              className="swd-card-shadow group flex flex-col overflow-hidden rounded-[6px] border border-white bg-white text-left transition duration-200 hover:-translate-y-0.5 dark:border-purple-900/50 dark:bg-[#1B1226]"
             >
               <div className="relative h-44 w-full overflow-hidden bg-slate-100">
                 {deal.coverUrl && (
@@ -196,7 +200,7 @@ export default function HomePage() {
                   {deal.subtitle}
                 </p>
               </div>
-            </button>
+            </Link>
           ))}
         </div>
       </section>

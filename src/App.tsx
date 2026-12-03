@@ -1,13 +1,19 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { DealModal } from './components/DealModal';
 import { ToastContainer } from './components/ToastContainer';
+import {
+  CATEGORY_ROUTE_SLUGS,
+  getCountryPath,
+  LEGACY_CATEGORY_REDIRECTS,
+} from './lib/routes';
 
 const HomePage = lazy(() => import('./pages/HomePage'));
 const DealsPage = lazy(() => import('./pages/DealsPage'));
+const DealDetailPage = lazy(() => import('./pages/DealDetailPage'));
 const LocalDealsPage = lazy(() => import('./pages/LocalDealsPage'));
 const BrandsPage = lazy(() => import('./pages/BrandsPage'));
 const BlogPage = lazy(() => import('./pages/BlogPage'));
@@ -25,12 +31,49 @@ const SavedPage = lazy(() => import('./pages/SavedPage'));
 const LegalPage = lazy(() => import('./pages/LegalPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
+const BrisbaneDealsPage = lazy(() =>
+  import('./pages/SpecialPages').then((m) => ({ default: m.BrisbaneDealsPage })),
+);
+const TravelToursPage = lazy(() =>
+  import('./pages/SpecialPages').then((m) => ({ default: m.TravelToursPage })),
+);
+const ShopPage = lazy(() =>
+  import('./pages/SpecialPages').then((m) => ({ default: m.ShopPage })),
+);
+const CartPage = lazy(() =>
+  import('./pages/SpecialPages').then((m) => ({ default: m.CartPage })),
+);
+const PostTextbooksPage = lazy(() =>
+  import('./pages/SpecialPages').then((m) => ({ default: m.PostTextbooksPage })),
+);
+
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [pathname]);
   return null;
+}
+
+// Dispatches /discounts/:slug between category pages (/discounts/fashion, /discounts/food-drink, etc.)
+// and all 809 individual online brand deal pages (/discounts/asos-student-discount-code, etc.)
+function DiscountsSlugRoute() {
+  const { slug } = useParams<{ slug?: string }>();
+  const key = (slug ?? '').toLowerCase();
+
+  if (LEGACY_CATEGORY_REDIRECTS[key]) {
+    return <Navigate to={LEGACY_CATEGORY_REDIRECTS[key]} replace />;
+  }
+  if (CATEGORY_ROUTE_SLUGS.has(key)) {
+    return <DealsPage forcedCategory={key} />;
+  }
+  return <DealDetailPage kind="online" />;
+}
+
+// Redirects legacy /country/:code URLs to canonical studentwowdeals.com sitemap slugs (/au, /uk, /descuento-estudiantes, /studierabatter, etc.)
+function CountryLegacyRedirect() {
+  const { code } = useParams<{ code?: string }>();
+  return <Navigate to={getCountryPath(code ?? '')} replace />;
 }
 
 function PageSkeleton() {
@@ -60,11 +103,56 @@ export default function App() {
             <Suspense fallback={<PageSkeleton />}>
               <Routes>
                 <Route path="/" element={<HomePage />} />
-                <Route path="/local-deals" element={<LocalDealsPage />} />
+
+                {/* Discounts Hub, Categories & All 809 Online Brand Deal Pages */}
                 <Route path="/discounts" element={<DealsPage />} />
-                <Route path="/discounts/:category" element={<DealsPage />} />
-                <Route path="/deals" element={<DealsPage />} />
-                <Route path="/deals/:category" element={<DealsPage />} />
+                <Route path="/discounts/:slug" element={<DiscountsSlugRoute />} />
+                <Route path="/deals" element={<Navigate to="/discounts" replace />} />
+                <Route path="/deals/:slug" element={<DiscountsSlugRoute />} />
+
+                {/* All 137 Local In-Store Deal Pages */}
+                <Route path="/discount/:slug" element={<DealDetailPage kind="local" />} />
+
+                {/* UK Country Page + All 12 UK-Specific Brand Deal Pages */}
+                <Route path="/uk" element={<CountryListPage forcedCode="uk" />} />
+                <Route path="/uk/:slug" element={<DealDetailPage kind="uk" />} />
+
+                {/* Canonical Country Pages matching studentwowdeals.com sitemap */}
+                <Route path="/au" element={<CountryListPage forcedCode="au" />} />
+                <Route path="/descuento-estudiantes" element={<CountryListPage forcedCode="es" />} />
+                <Route path="/studierabatter" element={<CountryListPage forcedCode="dk" />} />
+                <Route path="/nz" element={<CountryListPage forcedCode="nz" />} />
+                <Route path="/us" element={<CountryListPage forcedCode="us" />} />
+                <Route path="/ca" element={<CountryListPage forcedCode="ca" />} />
+                <Route path="/fr" element={<CountryListPage forcedCode="fr" />} />
+                <Route path="/country-list" element={<CountryListPage />} />
+                <Route path="/country/:code" element={<CountryLegacyRedirect />} />
+
+                {/* Local Map, Listings & City Hubs */}
+                <Route path="/local-deals" element={<LocalDealsPage />} />
+                <Route path="/listings" element={<LocalDealsPage />} />
+                <Route path="/brisbane-student-discounts" element={<BrisbaneDealsPage />} />
+
+                {/* Student Travel Tours, Shop, Textbooks & Special Promo Pages */}
+                <Route path="/student-travel-tours" element={<TravelToursPage />} />
+                <Route
+                  path="/great-barrier-reef-tour"
+                  element={<TravelToursPage tourSlug="great-barrier-reef-tour" />}
+                />
+                <Route
+                  path="/moreton-island-2-day-tour"
+                  element={<TravelToursPage tourSlug="moreton-island-2-day-tour" />}
+                />
+                <Route
+                  path="/fraser-island-tour"
+                  element={<TravelToursPage tourSlug="fraser-island-tour" />}
+                />
+                <Route path="/jasper-ai" element={<DealDetailPage kind="jasper" />} />
+                <Route path="/post-textbooks" element={<PostTextbooksPage />} />
+                <Route path="/shop" element={<ShopPage />} />
+                <Route path="/cart" element={<CartPage />} />
+
+                {/* Brands, Blog & Core Pages */}
                 <Route path="/brands" element={<BrandsPage />} />
                 <Route path="/blog" element={<BlogPage />} />
                 <Route path="/blog/category/:category" element={<BlogPage />} />
@@ -75,15 +163,19 @@ export default function App() {
                 <Route path="/add-listing" element={<AddListingPage />} />
                 <Route path="/student-wow-deals-app" element={<AppDownloadPage />} />
                 <Route path="/contact" element={<ContactPage />} />
-                <Route path="/country-list" element={<CountryListPage />} />
-                <Route path="/country/:code" element={<CountryListPage />} />
+
+                {/* Auth & Account */}
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/join-now" element={<VerifyPage />} />
                 <Route path="/verify" element={<VerifyPage />} />
                 <Route path="/saved" element={<SavedPage />} />
+                <Route path="/my-account" element={<SavedPage />} />
+
+                {/* Legal & Full Sitemap */}
                 <Route path="/terms-and-conditions" element={<LegalPage mode="terms" />} />
                 <Route path="/privacy-policy" element={<LegalPage mode="privacy" />} />
                 <Route path="/sitemap" element={<LegalPage mode="sitemap" />} />
+
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>

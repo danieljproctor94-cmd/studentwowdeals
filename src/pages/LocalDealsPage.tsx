@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ChevronRight,
   MapPin,
   Navigation,
   Phone,
@@ -9,6 +10,8 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { useLocalListings } from '../hooks/useCloudData';
+import { getAllLocalDeals } from '../data/sitemapCatalog';
+import { PartnerLogo } from '../components/PartnerLogo';
 
 const LOCAL_CATEGORIES = [
   'Fast Food',
@@ -350,6 +353,64 @@ export default function LocalDealsPage() {
           </div>
         </div>
       </div>
+
+      {/* Complete Directory of All 137 Local In-Store Deal Pages (/discount/:slug) */}
+      <section className="mt-14 border-t border-slate-200/80 pt-10 dark:border-purple-900/50">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-bold text-[#020202] dark:text-white">
+              All Local Student Deal Pages ({getAllLocalDeals().length})
+            </h2>
+            <p className="mt-1 text-sm text-[#3F3F3F] dark:text-slate-300">
+              Browse every verified local in-store offer across Sunshine Coast, Brisbane, Australia &amp; global student hubs.
+            </p>
+          </div>
+          <Link
+            to="/brisbane-student-discounts"
+            className="inline-flex items-center gap-1 rounded-full border border-[#741FA2]/30 px-4 py-2 text-xs font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/5 dark:text-purple-200"
+          >
+            Brisbane Student Discounts
+            <ChevronRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+        <div className="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {getAllLocalDeals()
+            .filter((item) => {
+              const q = keyword.trim().toLowerCase();
+              const loc = locationQuery.trim().toLowerCase();
+              const matchQ =
+                !q ||
+                item.title.toLowerCase().includes(q) ||
+                item.brand.toLowerCase().includes(q) ||
+                (item.location?.toLowerCase().includes(q) ?? false);
+              const matchLoc = !loc || (item.location?.toLowerCase().includes(loc) ?? false);
+              return matchQ && matchLoc;
+            })
+            .map((item) => (
+              <Link
+                key={item.path}
+                to={item.path}
+                className="swd-card-shadow group flex items-center gap-3.5 rounded-[9px] border border-white bg-white p-3.5 transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
+              >
+                <PartnerLogo name={item.brand} sizeClass="h-11 w-11" paddingClass="p-1.5" />
+                <div className="min-w-0 flex-1">
+                  <span className="inline-block rounded-full bg-[#741FA2]/10 px-2 py-0.5 text-[10px] font-semibold text-[#741FA2] dark:text-purple-200">
+                    {item.discountBadge}
+                  </span>
+                  <h3 className="mt-0.5 truncate text-sm font-bold text-[#020202] group-hover:text-[#741FA2] dark:text-white">
+                    {item.title}
+                  </h3>
+                  {item.location && (
+                    <p className="truncate text-xs text-[#3F3F3F] dark:text-slate-400">
+                      {item.location}
+                    </p>
+                  )}
+                </div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-[#741FA2]" />
+              </Link>
+            ))}
+        </div>
+      </section>
     </div>
   );
 }

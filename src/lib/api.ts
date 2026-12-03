@@ -79,10 +79,18 @@ interface CountryRow {
   description: string;
 }
 
+const LEGACY_DEAL_SLUG_MAP: Record<string, string> = {
+  'uber-student-discount-code': 'uber',
+  'wolt-student-discount-code': 'wolt-student-discount',
+  'anytime-fitness-student-discount': 'anytime-fitness-maroochydore',
+  'subway-student-discount': 'subway-australia',
+};
+
 function mapDeal(row: DealRow): Deal {
+  const normalizedSlug = LEGACY_DEAL_SLUG_MAP[row.slug] ?? row.slug;
   return {
     id: row.id,
-    slug: row.slug,
+    slug: normalizedSlug,
     brand: row.brand,
     brandInitials: row.brand_initials,
     brandBg: row.brand_bg,

@@ -23,14 +23,14 @@ const ABOUT_LINKS = [
 ];
 
 const COUNTRY_LINKS = [
-  { label: 'Australia', to: '/country/au' },
-  { label: 'New Zealand', to: '/country/nz' },
-  { label: 'United Kingdom', to: '/country/uk' },
-  { label: 'United States', to: '/country/us' },
-  { label: 'Canada', to: '/country/ca' },
-  { label: 'Denmark', to: '/country/dk' },
-  { label: 'Spain', to: '/country/es' },
-  { label: 'France', to: '/country/fr' },
+  { label: 'Australia', to: '/au' },
+  { label: 'New Zealand', to: '/nz' },
+  { label: 'United Kingdom', to: '/uk' },
+  { label: 'United States', to: '/us' },
+  { label: 'Canada', to: '/ca' },
+  { label: 'Denmark', to: '/studierabatter' },
+  { label: 'Spain', to: '/descuento-estudiantes' },
+  { label: 'France', to: '/fr' },
   { label: 'All Countries', to: '/country-list' },
 ];
 

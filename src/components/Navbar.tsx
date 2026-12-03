@@ -21,6 +21,7 @@ import { useApp } from '../context/AppContext';
 import { BrandLogo } from './BrandLogo';
 import { COUNTRY_META, CountryFlag } from './CountryFlag';
 import { BrandSearchInput } from './BrandSearchInput';
+import { getDealPath } from '../lib/routes';
 
 const DISCOUNT_MENU = [
   { label: 'All Discounts', to: '/discounts' },
@@ -51,14 +52,14 @@ const MORE_MENU = [
 ];
 
 const QUICK_COUNTRIES = [
-  { code: 'AU', label: 'Australia', to: '/country/au' },
-  { code: 'NZ', label: 'New Zealand', to: '/country/nz' },
-  { code: 'GB', label: 'United Kingdom', to: '/country/uk' },
-  { code: 'US', label: 'United States', to: '/country/us' },
-  { code: 'CA', label: 'Canada', to: '/country/ca' },
-  { code: 'DK', label: 'Denmark', to: '/country/dk' },
-  { code: 'ES', label: 'Spain', to: '/country/es' },
-  { code: 'FR', label: 'France', to: '/country/fr' },
+  { code: 'AU', label: 'Australia', to: '/au' },
+  { code: 'NZ', label: 'New Zealand', to: '/nz' },
+  { code: 'GB', label: 'United Kingdom', to: '/uk' },
+  { code: 'US', label: 'United States', to: '/us' },
+  { code: 'CA', label: 'Canada', to: '/ca' },
+  { code: 'DK', label: 'Denmark', to: '/studierabatter' },
+  { code: 'ES', label: 'Spain', to: '/descuento-estudiantes' },
+  { code: 'FR', label: 'France', to: '/fr' },
 ];
 
 const SUBBAR_ITEMS = [
@@ -125,7 +126,7 @@ function DesktopDropdown({
 }
 
 export function Navbar() {
-  const { savedIds, verifiedEmail, countryCode, setCountryCode, openDealModal } = useApp();
+  const { savedIds, verifiedEmail, countryCode, setCountryCode } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [countryMenuOpen, setCountryMenuOpen] = useState(false);
   const [headerQuery, setHeaderQuery] = useState('');
@@ -194,7 +195,7 @@ export function Navbar() {
                 onSelectBrand={(brandName, matchedDeal) => {
                   setHeaderQuery('');
                   if (matchedDeal) {
-                    openDealModal(matchedDeal);
+                    navigate(getDealPath(matchedDeal));
                   } else {
                     navigate(`/discounts?q=${encodeURIComponent(brandName)}`);
                   }
@@ -382,7 +383,7 @@ export function Navbar() {
                 setHeaderQuery('');
                 setMobileOpen(false);
                 if (matchedDeal) {
-                  openDealModal(matchedDeal);
+                  navigate(getDealPath(matchedDeal));
                 } else {
                   navigate(`/discounts?q=${encodeURIComponent(brandName)}`);
                 }

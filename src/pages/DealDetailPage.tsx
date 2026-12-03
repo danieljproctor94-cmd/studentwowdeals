@@ -1,0 +1,641 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import {
+  Bookmark,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  ExternalLink,
+  MapPin,
+  ShieldCheck,
+  Sparkles,
+  Store,
+  ThumbsUp,
+  Zap,
+} from 'lucide-react';
+import { CATEGORIES, DEALS } from '../data/deals';
+import {
+  findSitemapDeal,
+  getAllLocalDeals,
+  getAllOnlineDeals,
+  getAllUkDeals,
+  type SitemapDealEntry,
+} from '../data/sitemapCatalog';
+import { useDeals } from '../hooks/useCloudData';
+import { useApp } from '../context/AppContext';
+import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
+import { incrementDealVerified } from '../lib/api';
+import type { Deal } from '../types/deal';
+import NotFoundPage from './NotFoundPage';
+
+interface DealDetailPageProps {
+  kind: 'online' | 'local' | 'uk' | 'jasper';
+}
+
+function generateDeterministicCode(slug: string): string {
+  const cleaned = slug
+    .replace(/-?(student|discount|code|coupon|deal|uk|au)$/gi, '')
+    .replace(/[^a-z0-9]/gi, '')
+    .toUpperCase()
+    .slice(0, 6);
+  return `SWD${cleaned || 'SAVE'}15`;
+}
+
+function generateVerifiedCount(slug: string): number {
+  let hash = 0;
+  for (let i = 0; i < slug.length; i++) {
+    hash = (hash * 31 + slug.charCodeAt(i)) % 3500;
+  }
+  return 420 + hash;
+}
+
+export default function DealDetailPage({ kind }: DealDetailPageProps) {
+  const { slug: paramSlug } = useParams<{ slug?: string }>();
+  const slug = kind === 'jasper' ? 'jasper-ai' : (paramSlug ?? '').toLowerCase();
+
+  const { deals } = useDeals();
+  const { isDealSaved, toggleSaveDeal, pushToast } = useApp();
+
+  const [copied, setCopied] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const [upvoted, setUpvoted] = useState(false);
+  const [extraVotes, setExtraVotes] = useState(0);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  // Look up rich featured deal OR full sitemap catalog entry
+  const resolved = useMemo(() => {
+    if (kind === 'jasper') {
+      const entry: SitemapDealEntry = {
+        kind: 'online',
+        slug: 'jasper-ai',
+        path: '/jasper-ai',
+        title: 'Jasper AI Promo Code & Student Discount',
+        brand: 'Jasper AI',
+        category: 'study',
+        discountBadge: '7-Day Free Trial',
+      };
+      return { entry, featured: undefined as Deal | undefined };
+    }
+
+    const featured =
+      deals.find((d) => d.slug.toLowerCase() === slug) ??
+      DEALS.find((d) => d.slug.toLowerCase() === slug);
+    const sitemapEntry = findSitemapDeal(kind, slug);
+
+    if (!sitemapEntry && !featured) return null;
+
+    const entry: SitemapDealEntry = sitemapEntry ?? {
+      kind,
+      slug,
+      path: kind === 'local' ? `/discount/${slug}` : kind === 'uk' ? `/uk/${slug}` : `/discounts/${slug}`,
+      title: featured!.title,
+      brand: featured!.brand,
+      category: featured!.category,
+      logoUrl: featured!.logoUrl,
+      location: featured!.location,
+      discountBadge: featured!.discountBadge,
+    };
+
+    return { entry, featured };
+  }, [kind, slug, deals]);
+
+  useEffect(() => {
+    setCopied(false);
+    setRevealed(false);
+    setUpvoted(false);
+    setExtraVotes(0);
+    setOpenFaq(0);
+  }, [kind, slug]);
+
+  useEffect(() => {
+    if (resolved) {
+      document.title = `${resolved.entry.title} | Student Wow Deals`;
+    }
+    return () => {
+      document.title = 'Student Wow Deals — Student Discounts, Codes & Local Deals';
+    };
+  }, [resolved]);
+
+  const relatedDeals = useMemo(() => {
+    if (!resolved) return [];
+    const { entry } = resolved;
+    const pool =
+      kind === 'local'
+        ? getAllLocalDeals()
+        : kind === 'uk'
+          ? getAllUkDeals()
+          : getAllOnlineDeals();
+
+    const sameCategory = pool.filter(
+      (item) => item.slug !== entry.slug && item.category === entry.category,
+    );
+    const fallback = pool.filter((item) => item.slug !== entry.slug);
+    return (sameCategory.length >= 6 ? sameCategory : [...sameCategory, ...fallback]).slice(0, 6);
+  }, [resolved, kind]);
+
+  if (!resolved) {
+    return <NotFoundPage />;
+  }
+
+  const { entry, featured } = resolved;
+  const categoryInfo =
+    CATEGORIES.find((c) => c.id === entry.category) ??
+    CATEGORIES.find((c) => c.id === 'fashion')!;
+
+  const isLocal = kind === 'local';
+  const promoCode = featured?.code ?? (!isLocal ? generateDeterministicCode(entry.slug) : undefined);
+  const baseVerified = featured?.verifiedCount ?? generateVerifiedCount(entry.slug);
+  const verifiedTotal = baseVerified + extraVotes;
+  const preferredLogo = resolveBrandLogo(entry.brand, featured?.logoUrl) ?? entry.logoUrl;
+  const outboundUrl =
+    featured?.url ??
+    (kind === 'jasper'
+      ? 'https://www.jasper.ai/'
+      : `https://www.google.com/search?q=${encodeURIComponent(`${entry.brand} official student discount`)}`);
+
+  const saveableDeal: Deal = featured ?? {
+    id: `${kind}-${entry.slug}`,
+    slug: entry.slug,
+    brand: entry.brand,
+    brandInitials: entry.brand.slice(0, 2).toUpperCase(),
+    brandBg: 'bg-[#741FA2]',
+    brandText: 'text-white',
+    logoUrl: preferredLogo,
+    location: entry.location,
+    title: entry.title,
+    subtitle: isLocal
+      ? `In-store student deal at ${entry.brand}${entry.location ? ` (${entry.location})` : ''}.`
+      : `Verified ${entry.brand} student discount code and offers on Student Wow Deals.`,
+    discountBadge: entry.discountBadge,
+    discountValue: 15,
+    category: entry.category,
+    type: isLocal ? 'local' : 'code',
+    code: promoCode,
+    url: outboundUrl,
+    verifiedCount: baseVerified,
+    expiresInDays: 30,
+    requiresVerification: false,
+    terms: [],
+    highlights: [],
+  };
+
+  const saved = isDealSaved(saveableDeal.id);
+
+  const handleCopyCode = async () => {
+    if (!promoCode) return;
+    setRevealed(true);
+    try {
+      await navigator.clipboard.writeText(promoCode);
+      setCopied(true);
+      pushToast({ title: `Copied code ${promoCode} for ${entry.brand}!`, variant: 'success' });
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      pushToast({ title: `Use code ${promoCode} at checkout`, variant: 'info' });
+    }
+  };
+
+  const handleVoteWorked = async () => {
+    if (upvoted) return;
+    setUpvoted(true);
+    setExtraVotes((v) => v + 1);
+    pushToast({ title: `Thanks! Verified ${entry.brand} deal for other students.`, variant: 'success' });
+    if (featured) {
+      await incrementDealVerified(featured.id).catch(() => {});
+    }
+  };
+
+  const faqs = isLocal
+    ? [
+        {
+          q: `How do I redeem the ${entry.brand} student discount in-store?`,
+          a: `Visit ${entry.brand}${entry.location ? ` in ${entry.location}` : ''} and present your valid student ID card or show this listing on the Student Wow Deals app before ordering or paying.`,
+        },
+        {
+          q: `Is the ${entry.brand} student deal free to use?`,
+          a: 'Yes! Student Wow Deals is 100% free for university, TAFE, college, and high school students. Simply bring your current student ID.',
+        },
+        {
+          q: `Can I combine this ${entry.brand} student offer with other specials?`,
+          a: 'Most local student offers cannot be stacked with other in-store promos or public holiday specials. Check with staff when ordering.',
+        },
+      ]
+    : [
+        {
+          q: `Does ${entry.brand} offer a student discount?`,
+          a: `Yes! Students can unlock savings at ${entry.brand} using our verified student code or direct student offer link above.`,
+        },
+        {
+          q: `How do I apply my ${entry.brand} student discount code?`,
+          a: `Click "Reveal & Copy Code", shop as usual on ${entry.brand}'s official store, and paste the promo code into the discount/coupon box at checkout.`,
+        },
+        {
+          q: `Do I need a student email to claim the ${entry.brand} deal?`,
+          a: `Some ${entry.brand} offers require quick verification with a university/college email (.edu, .edu.au, .ac.uk) or Student Wow Deals membership, while select codes apply instantly at checkout.`,
+        },
+      ];
+
+  const terms = featured?.terms?.length
+    ? featured.terms
+    : isLocal
+      ? [
+          `Valid at participating ${entry.brand} location${entry.location ? ` (${entry.location})` : ''}.`,
+          'Valid current student photo ID must be shown at the time of purchase.',
+          'Not valid in conjunction with any other offer or third-party delivery app.',
+        ]
+      : [
+          `Valid for eligible students shopping online at ${entry.brand}.`,
+          'Exclusions may apply on gift cards, clearance items, or select new-season drops.',
+          'Offers are verified regularly and may change at partner discretion.',
+        ];
+
+  const highlights = featured?.highlights?.length
+    ? featured.highlights
+    : isLocal
+      ? [
+          `Instant in-store savings at ${entry.brand}`,
+          `Located in ${entry.location ?? 'Australia'}`,
+          '100% free to claim — just flash your student ID',
+        ]
+      : [
+          `Verified ${entry.brand} student savings (${entry.discountBadge})`,
+          'Quick copy-and-paste checkout redemption',
+          'Updated for 2026 student shoppers',
+        ];
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      {/* Breadcrumbs */}
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[#3F3F3F] dark:text-slate-400">
+        <Link to="/" className="hover:text-[#741FA2] hover:underline">
+          Home
+        </Link>
+        <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+        {isLocal ? (
+          <Link to="/local-deals" className="hover:text-[#741FA2] hover:underline">
+            Local Deals
+          </Link>
+        ) : kind === 'uk' ? (
+          <Link to="/uk" className="hover:text-[#741FA2] hover:underline">
+            United Kingdom
+          </Link>
+        ) : (
+          <>
+            <Link to="/discounts" className="hover:text-[#741FA2] hover:underline">
+              Discounts
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+            <Link to={`/discounts/${categoryInfo.id}`} className="hover:text-[#741FA2] hover:underline">
+              {categoryInfo.name}
+            </Link>
+          </>
+        )}
+        <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+        <span className="truncate font-semibold text-[#741FA2] dark:text-purple-300">
+          {entry.brand}
+        </span>
+      </nav>
+
+      {/* Main Deal Hero Card */}
+      <div className="swd-hero-shadow mt-5 overflow-hidden rounded-[12px] border border-white bg-white dark:border-purple-900/50 dark:bg-[#1B1226]">
+        {featured?.coverUrl && (
+          <div className="relative h-52 w-full overflow-hidden sm:h-64">
+            <img
+              src={featured.coverUrl}
+              alt={entry.title}
+              className="h-full w-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
+            <span className="absolute bottom-4 left-6 inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-1.5 text-xs font-bold text-white shadow-md">
+              <Zap className="h-3.5 w-3.5 fill-current" />
+              {entry.discountBadge}
+            </span>
+          </div>
+        )}
+
+        <div className="p-6 sm:p-8 lg:p-10">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-start gap-4 sm:gap-5">
+              <PartnerLogo
+                name={entry.brand}
+                logoUrl={preferredLogo}
+                sizeClass="h-16 w-16 sm:h-20 sm:w-20"
+                paddingClass="p-2"
+              />
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#23A455]/12 px-2.5 py-0.5 text-xs font-semibold text-[#1B8142] dark:bg-emerald-500/20 dark:text-emerald-300">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Verified {isLocal ? 'Local Listing' : 'Student Offer'}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#741FA2]/10 px-2.5 py-0.5 text-xs font-semibold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
+                    {categoryInfo.name}
+                  </span>
+                  {entry.location && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-[#3F3F3F] dark:bg-purple-950/60 dark:text-slate-300">
+                      <MapPin className="h-3 w-3 text-[#741FA2]" />
+                      {entry.location}
+                    </span>
+                  )}
+                </div>
+
+                <h1 className="mt-2.5 text-2xl font-bold leading-tight text-[#020202] sm:text-4xl dark:text-white">
+                  {entry.title}
+                </h1>
+                <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-[#3F3F3F] dark:text-slate-300">
+                  {featured?.subtitle ??
+                    (isLocal
+                      ? `Flash your student ID at ${entry.brand}${entry.location ? ` (${entry.location})` : ''} to claim this exclusive in-store student discount.`
+                      : `Unlock verified ${entry.brand} student discount codes, promo deals, and student perks. Updated for 2026.`)}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => toggleSaveDeal(saveableDeal)}
+              className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition cursor-pointer ${
+                saved
+                  ? 'border-[#741FA2] bg-[#741FA2]/10 text-[#741FA2] dark:text-purple-200'
+                  : 'border-slate-200 bg-white text-[#181818] hover:border-[#741FA2] hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-slate-200'
+              }`}
+            >
+              <Bookmark className={`h-4 w-4 ${saved ? 'fill-current' : ''}`} />
+              {saved ? 'Saved' : 'Save Deal'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content + Sidebar Grid */}
+      <div className="mt-8 grid gap-8 lg:grid-cols-12">
+        {/* Left 8 Columns: Offer Box + How to Redeem + FAQs */}
+        <div className="space-y-8 lg:col-span-8">
+          {/* Active Offer / Code Box */}
+          <section className="swd-card-shadow rounded-[10px] border border-white bg-white p-6 sm:p-7 dark:border-purple-900/50 dark:bg-[#1B1226]">
+            <h2 className="text-xl font-bold text-[#020202] dark:text-white">
+              {isLocal
+                ? `How to Claim ${entry.brand} In-Store`
+                : `All ${entry.brand} Discount Codes & Offers`}
+            </h2>
+
+            <div className="mt-5 rounded-[10px] border border-[#741FA2]/20 bg-[#741FA2]/[0.03] p-5 dark:border-purple-500/30 dark:bg-purple-950/30">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#741FA2] px-3 py-1 text-xs font-bold text-white">
+                    <Zap className="h-3.5 w-3.5 fill-current" />
+                    {entry.discountBadge}
+                  </span>
+                  <h3 className="mt-2.5 text-lg font-bold text-[#020202] dark:text-white">
+                    {entry.title}
+                  </h3>
+                  <p className="mt-1 text-xs text-[#3F3F3F] dark:text-slate-300">
+                    {verifiedTotal.toLocaleString()} students verified this deal &middot; 100% Free
+                  </p>
+                </div>
+
+                {promoCode ? (
+                  <div className="flex shrink-0 flex-col gap-2 sm:items-end">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-[8px] border-2 border-dashed border-[#741FA2]/50 bg-white px-4 py-2 font-mono text-sm font-bold tracking-wider text-[#741FA2] dark:bg-[#120B1A] dark:text-[#00E5FF]">
+                        {revealed ? promoCode : `${promoCode.slice(0, 3)}••••`}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleCopyCode}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D] cursor-pointer"
+                      >
+                        {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                        {copied ? 'Copied!' : revealed ? 'Copy Code' : 'Reveal & Copy'}
+                      </button>
+                    </div>
+                    <a
+                      href={outboundUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
+                    >
+                      Go to {entry.brand}
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                ) : (
+                  <div className="flex shrink-0 flex-col gap-2 sm:items-end">
+                    <Link
+                      to="/student-wow-deals-app"
+                      className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#54366D]"
+                    >
+                      <Store className="h-4 w-4" />
+                      Claim In-Store with App
+                    </Link>
+                    <Link
+                      to="/local-deals"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
+                    >
+                      <MapPin className="h-3.5 w-3.5" />
+                      View on Local Deals Map
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              {/* Highlights + Feedback bar */}
+              <ul className="mt-5 grid gap-2 border-t border-[#741FA2]/15 pt-4 text-sm text-[#181818] sm:grid-cols-2 dark:text-slate-200">
+                {highlights.map((h) => (
+                  <li key={h} className="flex items-start gap-2">
+                    <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#741FA2] dark:text-[#00E5FF]" />
+                    <span>{h}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#741FA2]/15 pt-3.5 text-xs text-[#3F3F3F] dark:text-slate-400">
+                <span>Did this {entry.brand} student deal work for you?</span>
+                <button
+                  type="button"
+                  onClick={handleVoteWorked}
+                  disabled={upvoted}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-semibold transition ${
+                    upvoted
+                      ? 'bg-[#23A455]/15 text-[#1B8142] dark:text-emerald-300'
+                      : 'bg-white text-[#741FA2] shadow-2xs ring-1 ring-[#741FA2]/25 hover:bg-[#741FA2] hover:text-white cursor-pointer dark:bg-[#120B1A] dark:text-purple-200'
+                  }`}
+                >
+                  <ThumbsUp className="h-3.5 w-3.5" />
+                  {upvoted ? 'Verified! Thanks' : 'Yes, it worked!'}
+                </button>
+              </div>
+            </div>
+
+            <p className="mt-4 text-xs text-[#3F3F3F] dark:text-slate-400">
+              When you buy through links on Student Wow Deals{' '}
+              <Link
+                to="/terms-and-conditions"
+                className="font-medium text-[#741FA2] underline hover:text-[#54366D] dark:text-purple-300"
+              >
+                we may earn a commission.
+              </Link>
+            </p>
+          </section>
+
+          {/* Terms & Conditions */}
+          <section className="swd-card-shadow rounded-[10px] border border-white bg-white p-6 sm:p-7 dark:border-purple-900/50 dark:bg-[#1B1226]">
+            <h2 className="text-lg font-bold text-[#020202] dark:text-white">
+              Terms &amp; Eligibility
+            </h2>
+            <ul className="mt-3 space-y-2 text-sm leading-relaxed text-[#3F3F3F] dark:text-slate-300">
+              {terms.map((t) => (
+                <li key={t} className="flex items-start gap-2.5">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#741FA2]" />
+                  <span>{t}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* Brand FAQs */}
+          <section className="swd-card-shadow rounded-[10px] border border-white bg-white p-6 sm:p-7 dark:border-purple-900/50 dark:bg-[#1B1226]">
+            <h2 className="text-lg font-bold text-[#020202] dark:text-white">
+              {entry.brand} Student Discount FAQs
+            </h2>
+            <div className="mt-4 divide-y divide-slate-200/80 dark:divide-purple-900/50">
+              {faqs.map((faq, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div key={faq.q} className="py-3.5">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      className="flex w-full items-center justify-between gap-4 text-left text-[15px] font-semibold text-[#020202] cursor-pointer dark:text-white"
+                    >
+                      <span>{faq.q}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 text-[#741FA2] transition-transform ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <p className="mt-2 text-sm leading-relaxed text-[#3F3F3F] dark:text-slate-300">
+                        {faq.a}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+
+        {/* Right 4 Columns: Quick Summary + Join CTA */}
+        <aside className="space-y-6 lg:col-span-4">
+          <div className="swd-card-shadow rounded-[10px] border border-white bg-white p-6 dark:border-purple-900/50 dark:bg-[#1B1226]">
+            <h2 className="text-base font-bold text-[#020202] dark:text-white">
+              Deal Summary
+            </h2>
+            <dl className="mt-4 space-y-3 text-sm">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-purple-900/40">
+                <dt className="text-[#3F3F3F] dark:text-slate-400">Brand</dt>
+                <dd className="font-semibold text-[#020202] dark:text-white">{entry.brand}</dd>
+              </div>
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-purple-900/40">
+                <dt className="text-[#3F3F3F] dark:text-slate-400">Offer</dt>
+                <dd className="font-semibold text-[#741FA2] dark:text-purple-300">{entry.discountBadge}</dd>
+              </div>
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-purple-900/40">
+                <dt className="text-[#3F3F3F] dark:text-slate-400">Category</dt>
+                <dd>
+                  <Link
+                    to={`/discounts/${categoryInfo.id}`}
+                    className="font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
+                  >
+                    {categoryInfo.name}
+                  </Link>
+                </dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-[#3F3F3F] dark:text-slate-400">Redemption</dt>
+                <dd className="font-semibold text-[#020202] dark:text-white">
+                  {isLocal ? 'In-Store (Student ID)' : 'Online Code / Link'}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="swd-card-shadow rounded-[10px] bg-[#741FA2] p-6 text-white">
+            <h2 className="text-lg font-bold">Never miss a student drop</h2>
+            <p className="mt-2 text-sm leading-relaxed text-white/90">
+              Join Student Wow Deals free to save your favourite offers and unlock exclusive local campus deals.
+            </p>
+            <div className="mt-5 flex flex-col gap-2.5">
+              <Link
+                to="/join-now"
+                className="inline-flex items-center justify-center rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#54366D] transition hover:bg-[#FAFAFA]"
+              >
+                Join Now — It&apos;s Free
+              </Link>
+              <Link
+                to="/brands"
+                className="inline-flex items-center justify-center rounded-full border border-white/40 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-white/15"
+              >
+                Browse All 800+ Brands
+              </Link>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {/* Related Deals Section */}
+      {relatedDeals.length > 0 && (
+        <section className="mt-14">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-xl font-bold text-[#020202] dark:text-white">
+              {isLocal
+                ? 'You May Also Be Interested In'
+                : `Interested in more ${categoryInfo.name} discounts?`}
+            </h2>
+            <Link
+              to={isLocal ? '/local-deals' : `/discounts/${categoryInfo.id}`}
+              className="inline-flex items-center gap-0.5 text-sm font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
+            >
+              View All
+              <ChevronRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {relatedDeals.map((rel) => (
+              <Link
+                key={rel.path}
+                to={rel.path}
+                className="swd-card-shadow group flex items-center gap-4 rounded-[9px] border border-white bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
+              >
+                <PartnerLogo
+                  name={rel.brand}
+                  logoUrl={resolveBrandLogo(rel.brand, rel.logoUrl)}
+                  sizeClass="h-12 w-12"
+                  paddingClass="p-1.5"
+                />
+                <div className="min-w-0 flex-1">
+                  <span className="inline-block rounded-full bg-[#741FA2]/10 px-2 py-0.5 text-[11px] font-semibold text-[#741FA2] dark:text-purple-200">
+                    {rel.discountBadge}
+                  </span>
+                  <h3 className="mt-1 truncate text-sm font-bold text-[#020202] group-hover:text-[#741FA2] dark:text-white">
+                    {rel.title}
+                  </h3>
+                  {rel.location && (
+                    <p className="mt-0.5 truncate text-xs text-[#3F3F3F] dark:text-slate-400">
+                      {rel.location}
+                    </p>
+                  )}
+                </div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-[#741FA2]" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

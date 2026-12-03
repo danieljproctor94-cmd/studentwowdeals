@@ -404,7 +404,7 @@ export const DEALS: Deal[] = [
   },
   {
     id: 'uber-student',
-    slug: 'uber-student-discount-code',
+    slug: 'uber',
     brand: 'Uber',
     brandInitials: 'UB',
     brandBg: 'bg-black',
@@ -426,7 +426,7 @@ export const DEALS: Deal[] = [
   },
   {
     id: 'wolt-student',
-    slug: 'wolt-student-discount-code',
+    slug: 'wolt-student-discount',
     brand: 'Wolt',
     brandInitials: 'WL',
     brandBg: 'bg-sky-500',
@@ -469,7 +469,7 @@ export const DEALS: Deal[] = [
   },
   {
     id: 'anytime-fitness-student',
-    slug: 'anytime-fitness-student-discount',
+    slug: 'anytime-fitness-maroochydore',
     brand: 'Anytime Fitness',
     brandInitials: 'AF',
     brandBg: 'bg-[#741FA2]',
@@ -490,7 +490,7 @@ export const DEALS: Deal[] = [
   },
   {
     id: 'subway-student',
-    slug: 'subway-student-discount',
+    slug: 'subway-australia',
     brand: 'Subway',
     brandInitials: 'SB',
     brandBg: 'bg-green-700',
