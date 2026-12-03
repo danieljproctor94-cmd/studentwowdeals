@@ -43,7 +43,7 @@ export default function HomePage() {
   return (
     <div className="pb-16">
       {/* 1. Hero Card — edge-to-edge image on the left + headline & predictive search on the right */}
-      <section className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 pt-9 sm:px-6 lg:px-8">
         <div className="swd-hero-shadow rounded-[9px] bg-white dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
           <div className="grid items-stretch lg:grid-cols-12">
             {/* Full-bleed Left Hero Image */}
@@ -54,25 +54,25 @@ export default function HomePage() {
                 width={600}
                 height={480}
                 fetchPriority="high"
-                className="block h-64 w-full object-cover sm:h-80 lg:h-full lg:min-h-[380px]"
+                className="block h-64 w-full object-cover sm:h-80 lg:h-full lg:min-h-[390px]"
               />
             </div>
 
             {/* Right Content & Predictive Search */}
             <div className="flex flex-col justify-center p-6 sm:p-10 lg:col-span-7 lg:px-12 lg:py-12">
-              <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-[#020202] sm:text-[42px] sm:leading-[50px] dark:text-white">
+              <h1 className="max-w-xl text-3xl font-extrabold leading-tight tracking-tight text-[#020202] sm:text-[42px] sm:leading-[50px] dark:text-white">
                 Student Discounts That Actually{' '}
                 <span className="bg-gradient-to-r from-[#741FA2] via-[#9333C9] to-[#00B8D4] bg-clip-text text-transparent dark:from-purple-300 dark:via-fuchsia-300 dark:to-[#00E5FF]">
                   Make You Say Wow.
                 </span>
               </h1>
 
-              <p className="mt-4 max-w-xl text-[15px] leading-[24px] tracking-[0.3px] text-[#181818] dark:text-slate-300">
+              <p className="mt-4 max-w-xl text-[15px] leading-[24px] tracking-[0.2px] text-[#181818] dark:text-slate-300">
                 Find the best local Student Discounts, Events &amp; Accommodation from your favourite brands around the world 🥳
               </p>
 
               {/* Predictive Brand Search */}
-              <div className="mt-6 max-w-xl">
+              <div className="mt-7 max-w-xl">
                 <BrandSearchInput
                   value={heroQuery}
                   onChange={setHeroQuery}
@@ -92,14 +92,14 @@ export default function HomePage() {
               </div>
 
               {/* Trending brand chips */}
-              <div className="mt-5 flex flex-wrap items-center gap-1.5 text-xs">
+              <div className="mt-5 flex max-w-xl flex-wrap items-center gap-2 text-xs">
                 <span className="font-semibold text-[#3F3F3F] dark:text-slate-400">Popular:</span>
                 {TRENDING_SEARCHES.map((term) => (
                   <button
                     key={term}
                     type="button"
                     onClick={() => navigate(`/discounts?q=${encodeURIComponent(term)}`)}
-                    className="rounded-[8px] border border-[#A2A2A2]/25 bg-white px-2.5 py-1 font-medium text-black transition hover:border-[#741FA2]/50 hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
+                    className="rounded-[8px] border border-[#A2A2A2]/25 bg-white px-3 py-1 font-medium text-black transition hover:border-[#741FA2]/50 hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
                   >
                     {term}
                   </button>
@@ -109,7 +109,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        <p className="mt-4 text-center text-sm text-[#3F3F3F] dark:text-slate-300">
+        <p className="mt-8 text-center text-sm text-[#3F3F3F] dark:text-slate-300">
           When you buy through links on Student Wow Deals{' '}
           <Link
             to="/terms-and-conditions"
@@ -121,7 +121,7 @@ export default function HomePage() {
       </section>
 
       {/* 2. Official Student Codes Section (6 Brand Logo Cards) */}
-      <section className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-[24px] font-bold text-black dark:text-white">Student codes</h2>
           <Link
@@ -223,62 +223,62 @@ export default function HomePage() {
       </section>
 
       {/* 4. Save with Student Wow Deals (3 Cyan Hexagon Feature Columns) */}
-      <section className="cv-auto mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:px-8">
+      <section className="cv-auto mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8">
         <div className="swd-card-shadow rounded-[9px] bg-white p-8 sm:p-10 dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
           <h2 className="text-center text-[24px] font-bold text-black dark:text-white">
             Save with Student Wow Deals
           </h2>
 
           <div className="mt-9 grid gap-8 md:grid-cols-3">
-            <div className="text-center">
+            <div className="flex flex-col items-center text-center">
               <CyanHexIcon>
                 <Tag className="h-7 w-7 stroke-[2]" />
               </CyanHexIcon>
               <h3 className="mt-4 text-lg font-bold text-[#020202] dark:text-white">
                 Huge savings
               </h3>
-              <p className="mt-1.5 text-[15px] leading-[24px] text-[#3F3F3F] dark:text-slate-300">
+              <p className="mt-1.5 max-w-xs text-[15px] leading-[24px] text-[#3F3F3F] dark:text-slate-300">
                 Unlock epic deals at your favorite brands today
               </p>
               <Link
                 to="/discounts"
-                className="mt-3 inline-block text-[17px] font-medium text-black underline decoration-[#741FA2] decoration-2 underline-offset-4 transition hover:text-[#741FA2] dark:text-white dark:hover:text-purple-300"
+                className="mt-auto pt-4 inline-block text-[17px] font-medium text-black underline decoration-[#741FA2] decoration-2 underline-offset-4 transition hover:text-[#741FA2] dark:text-white dark:hover:text-purple-300"
               >
                 Browse student deals
               </Link>
             </div>
 
-            <div className="text-center">
+            <div className="flex flex-col items-center text-center">
               <CyanHexIcon>
                 <MapPin className="h-7 w-7 stroke-[2]" />
               </CyanHexIcon>
               <h3 className="mt-4 text-lg font-bold text-[#020202] dark:text-white">
                 In-store deals
               </h3>
-              <p className="mt-1.5 text-[15px] leading-[24px] text-[#3F3F3F] dark:text-slate-300">
+              <p className="mt-1.5 max-w-xs text-[15px] leading-[24px] text-[#3F3F3F] dark:text-slate-300">
                 Discover student discounts near you with the deal finder
               </p>
               <Link
                 to="/local-deals"
-                className="mt-3 inline-block text-[17px] font-medium text-black underline decoration-[#741FA2] decoration-2 underline-offset-4 transition hover:text-[#741FA2] dark:text-white dark:hover:text-purple-300"
+                className="mt-auto pt-4 inline-block text-[17px] font-medium text-black underline decoration-[#741FA2] decoration-2 underline-offset-4 transition hover:text-[#741FA2] dark:text-white dark:hover:text-purple-300"
               >
                 Find student discounts
               </Link>
             </div>
 
-            <div className="text-center">
+            <div className="flex flex-col items-center text-center">
               <CyanHexIcon>
                 <Share2 className="h-7 w-7 stroke-[2]" />
               </CyanHexIcon>
               <h3 className="mt-4 text-lg font-bold text-[#020202] dark:text-white">
                 Share with friends
               </h3>
-              <p className="mt-1.5 text-[15px] leading-[24px] text-[#3F3F3F] dark:text-slate-300">
+              <p className="mt-1.5 max-w-xs text-[15px] leading-[24px] text-[#3F3F3F] dark:text-slate-300">
                 Be part of a community of money smart students
               </p>
               <Link
                 to="/join-now"
-                className="mt-3 inline-block text-[17px] font-medium text-black underline decoration-[#741FA2] decoration-2 underline-offset-4 transition hover:text-[#741FA2] dark:text-white dark:hover:text-purple-300"
+                className="mt-auto pt-4 inline-block text-[17px] font-medium text-black underline decoration-[#741FA2] decoration-2 underline-offset-4 transition hover:text-[#741FA2] dark:text-white dark:hover:text-purple-300"
               >
                 Join now, it&apos;s free!
               </Link>
@@ -288,7 +288,7 @@ export default function HomePage() {
       </section>
 
       {/* 5. Official "Found a new deal?" Promo Banner with real doodle background */}
-      <section className="cv-auto mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-8">
+      <section className="cv-auto mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8">
         <div
           className="swd-card-shadow relative overflow-hidden rounded-[10px] bg-[#741FA2] px-6 py-10 text-white sm:px-12"
           style={{
@@ -318,24 +318,24 @@ export default function HomePage() {
       </section>
 
       {/* 6. Official Bottom 3 Info Cards */}
-      <section className="cv-auto mx-auto max-w-7xl space-y-6 px-4 pt-12 sm:px-6 lg:px-8">
-        {/* Card 1: Why Student Wow Deals? */}
+      <section className="cv-auto mx-auto max-w-7xl space-y-6 px-4 pt-14 sm:px-6 lg:px-8">
+        {/* Card 1: Why Student Wow Deals? — matching full-bleed left photo alignment */}
         <div className="swd-card-shadow overflow-hidden rounded-[9px] bg-white dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
-          <div className="grid items-center gap-6 p-6 sm:p-8 lg:grid-cols-12">
+          <div className="grid items-stretch lg:grid-cols-12">
             <div className="lg:col-span-5">
               <img
                 src="/images/why-wow-deals.jpg"
                 alt="Why Student Wow Deals"
                 loading="lazy"
                 decoding="async"
-                className="h-60 w-full rounded-[8px] object-cover sm:h-72"
+                className="block h-64 w-full object-cover sm:h-72 lg:h-full lg:min-h-[300px]"
               />
             </div>
-            <div className="lg:col-span-7">
+            <div className="flex flex-col justify-center p-6 sm:p-8 lg:col-span-7 lg:px-10 lg:py-10">
               <h2 className="text-[24px] font-bold text-black dark:text-white">
                 Why Student Wow Deals?
               </h2>
-              <p className="mt-3 text-[15px] leading-[26px] tracking-[0.3px] text-[#181818] dark:text-slate-300">
+              <p className="mt-3 text-[15px] leading-[26px] tracking-[0.2px] text-[#181818] dark:text-slate-300">
                 Student Wow Deals is a large organization designed for students of all ages and education levels, including those in primary school, high school, university and online learning. Since our official launch in Queensland, Australia in 2014, we have proudly helped more than 400,000 students save online and in-store. We understand how tough it can be financially while studying which is why our mission is to make student life that little bit more affordable and fun! Thanks to our partners, becoming a member of Student Wow Deals is 100% free forever!
               </p>
             </div>
