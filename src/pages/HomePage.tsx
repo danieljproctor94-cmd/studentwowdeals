@@ -85,13 +85,15 @@ export default function HomePage() {
       <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
         <div className="swd-hero-shadow rounded-[9px] bg-white px-6 py-10 sm:px-10 sm:py-12 dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
           <div className="mx-auto max-w-3xl text-center">
-            <h1 className="text-3xl font-bold leading-tight text-[#020202] sm:text-[39px] sm:leading-[48px] dark:text-white">
-              Hey student! Welcome to{' '}
-              <span className="text-[#741FA2] dark:text-purple-300">Student Wow Deals</span>
+            <h1 className="text-3xl font-extrabold tracking-tight leading-tight text-[#020202] sm:text-5xl dark:text-white">
+              Student Discounts That Actually{' '}
+              <span className="bg-gradient-to-r from-[#741FA2] via-[#9333C9] to-[#00B8D4] bg-clip-text text-transparent dark:from-purple-300 dark:via-fuchsia-300 dark:to-[#00E5FF]">
+                Make You Say Wow.
+              </span>
             </h1>
 
-            <p className="mx-auto mt-4 max-w-2xl text-[15px] leading-[24px] tracking-[0.3px] text-[#181818] dark:text-slate-300">
-              Find the best local Student Discounts, Student Codes &amp; Deals from your favourite brands around the world 🥳
+            <p className="mx-auto mt-4 max-w-2xl text-[15px] leading-[24px] tracking-[0.2px] text-[#3F3F3F] sm:text-base dark:text-slate-300">
+              Verify your student status once and unlock up to 65% off laptops, streaming, streetwear, food delivery, and study software — plus extra cashback on top.
             </p>
 
             {/* Search Bar */}
