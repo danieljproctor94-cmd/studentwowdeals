@@ -42,11 +42,24 @@ export default function HomePage() {
 
   return (
     <div className="pb-16">
-      {/* 1. Hero Card — matches studentwowdeals.com with preferred headline + official Grill'd photo */}
+      {/* 1. Hero Card — edge-to-edge image on the left + headline & predictive search on the right */}
       <section className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 lg:px-8">
         <div className="swd-hero-shadow rounded-[9px] bg-white dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
-          <div className="grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-12">
-            <div className="lg:col-span-7">
+          <div className="grid items-stretch lg:grid-cols-12">
+            {/* Full-bleed Left Hero Image */}
+            <div className="overflow-hidden rounded-t-[9px] lg:col-span-5 lg:rounded-l-[9px] lg:rounded-tr-none">
+              <img
+                src="/images/hero-grilld.jpg"
+                alt="Students Eating Burgers at Grill'd"
+                width={600}
+                height={480}
+                fetchPriority="high"
+                className="block h-64 w-full object-cover sm:h-80 lg:h-full lg:min-h-[380px]"
+              />
+            </div>
+
+            {/* Right Content & Predictive Search */}
+            <div className="flex flex-col justify-center p-6 sm:p-10 lg:col-span-7 lg:px-12 lg:py-12">
               <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-[#020202] sm:text-[42px] sm:leading-[50px] dark:text-white">
                 Student Discounts That Actually{' '}
                 <span className="bg-gradient-to-r from-[#741FA2] via-[#9333C9] to-[#00B8D4] bg-clip-text text-transparent dark:from-purple-300 dark:via-fuchsia-300 dark:to-[#00E5FF]">
@@ -91,19 +104,6 @@ export default function HomePage() {
                     {term}
                   </button>
                 ))}
-              </div>
-            </div>
-
-            <div className="lg:col-span-5">
-              <div className="overflow-hidden rounded-[9px] shadow-md">
-                <img
-                  src="/images/hero-grilld.jpg"
-                  alt="Students Eating Burgers at Grill'd"
-                  width={600}
-                  height={420}
-                  fetchPriority="high"
-                  className="h-64 w-full object-cover sm:h-80 lg:h-[340px]"
-                />
               </div>
             </div>
           </div>
