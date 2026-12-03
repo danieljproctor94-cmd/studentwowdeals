@@ -9,6 +9,7 @@ import {
   Copy,
   ExternalLink,
   MapPin,
+  Navigation,
   ShieldCheck,
   Sparkles,
   Store,
@@ -147,6 +148,41 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     CATEGORIES.find((c) => c.id === 'fashion')!;
 
   const isLocal = kind === 'local';
+  const rawLocation = featured?.location ?? entry.location;
+  const hasPhysicalLocation =
+    Boolean(rawLocation) &&
+    kind !== 'uk' &&
+    !/^online\b/i.test(rawLocation!.trim());
+
+  const googleMapsInfo = (() => {
+    if (!hasPhysicalLocation || !rawLocation) return null;
+    const loc = rawLocation.trim();
+    const brandClean = entry.brand.trim();
+    const suburb = loc.split(',')[0].trim().toLowerCase();
+    const brandHasSuburb = suburb.length >= 3 && brandClean.toLowerCase().includes(suburb);
+
+    let query: string;
+    let zoom = 14;
+    if (/^australia wide$/i.test(loc)) {
+      query = `${brandClean}, Australia`;
+      zoom = 12;
+    } else if (/^online & in-store$/i.test(loc)) {
+      query = `${brandClean}, Australia`;
+      zoom = 12;
+    } else if (brandHasSuburb) {
+      const rest = loc.includes(',') ? loc.slice(loc.indexOf(',')) : '';
+      query = `${brandClean}${rest}`;
+    } else {
+      query = `${brandClean}, ${loc}`;
+    }
+
+    return {
+      label: loc,
+      embedUrl: `https://maps.google.com/maps?q=${encodeURIComponent(query)}&t=&z=${zoom}&ie=UTF8&iwloc=&output=embed`,
+      mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`,
+      directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`,
+    };
+  })();
   const promoCode = featured?.code ?? (!isLocal ? generateDeterministicCode(entry.slug) : undefined);
   const baseVerified = featured?.verifiedCount ?? generateVerifiedCount(entry.slug);
   const verifiedTotal = baseVerified + extraVotes;
@@ -348,11 +384,21 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                         #{tag}
                       </Link>
                     ))}
-                  {entry.location && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-[#3F3F3F] dark:bg-purple-950/60 dark:text-slate-300">
+                  {googleMapsInfo ? (
+                    <a
+                      href="#location-map"
+                      className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-[#3F3F3F] transition hover:bg-[#741FA2]/15 hover:text-[#741FA2] dark:bg-purple-950/60 dark:text-slate-300"
+                    >
                       <MapPin className="h-3 w-3 text-[#741FA2]" />
-                      {entry.location}
-                    </span>
+                      {googleMapsInfo.label}
+                    </a>
+                  ) : (
+                    rawLocation && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-[#3F3F3F] dark:bg-purple-950/60 dark:text-slate-300">
+                        <MapPin className="h-3 w-3 text-[#741FA2]" />
+                        {rawLocation}
+                      </span>
+                    )
                   )}
                 </div>
 
@@ -494,6 +540,60 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
               </Link>
             </p>
           </section>
+
+          {/* Interactive Google Maps Embed for Deals with a Location */}
+          {googleMapsInfo && (
+            <section
+              id="location-map"
+              className="swd-card-shadow overflow-hidden rounded-[10px] border border-white bg-white dark:border-purple-900/50 dark:bg-[#1B1226]"
+            >
+              <div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-7 dark:border-purple-900/50">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#741FA2]/10 text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
+                    <MapPin className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h2 className="text-lg font-bold text-[#020202] dark:text-white">
+                      Location &amp; Map
+                    </h2>
+                    <p className="mt-0.5 text-sm text-[#3F3F3F] dark:text-slate-300">
+                      {entry.brand} &middot; {googleMapsInfo.label}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={googleMapsInfo.directionsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#54366D]"
+                  >
+                    <Navigation className="h-3.5 w-3.5" />
+                    Get Directions
+                  </a>
+                  <a
+                    href={googleMapsInfo.mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-slate-200"
+                  >
+                    Open in Google Maps
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </div>
+              </div>
+              <div className="relative h-72 w-full bg-slate-100 sm:h-80 dark:bg-[#120B1A]">
+                <iframe
+                  title={`${entry.brand} Google Map`}
+                  src={googleMapsInfo.embedUrl}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                  className="h-full w-full border-0"
+                />
+              </div>
+            </section>
+          )}
 
           {/* Terms & Conditions */}
           <section className="swd-card-shadow rounded-[10px] border border-white bg-white p-6 sm:p-7 dark:border-purple-900/50 dark:bg-[#1B1226]">
