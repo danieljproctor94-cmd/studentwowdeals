@@ -78,16 +78,6 @@ export default function HomePage() {
                 />
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center gap-3">
-                <Link
-                  to="/local-deals"
-                  className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#741FA2] px-6 py-2.5 text-[15px] font-medium text-[#741FA2] transition hover:bg-[#741FA2] hover:text-white dark:border-purple-400 dark:text-purple-300"
-                >
-                  <MapPin className="h-4 w-4" />
-                  Local Deal Finder
-                </Link>
-              </div>
-
               {/* Trending brand chips */}
               <div className="mt-5 flex flex-wrap items-center gap-1.5 text-xs">
                 <span className="font-semibold text-[#3F3F3F] dark:text-slate-400">Popular:</span>
