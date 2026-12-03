@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   ChevronRight,
   MapPin,
-  Search,
   Share2,
   Tag,
   Zap,
@@ -11,6 +10,7 @@ import {
 import { TRENDING_SEARCHES } from '../data/deals';
 import { useDeals } from '../hooks/useCloudData';
 import { useApp } from '../context/AppContext';
+import { BrandSearchInput } from '../components/BrandSearchInput';
 
 function CyanHexIcon({ children }: { children: React.ReactNode }) {
   return (
@@ -36,9 +36,7 @@ export default function HomePage() {
   const studentCodes = useMemo(() => deals.filter((d) => d.featuredCode), [deals]);
   const localDeals = useMemo(() => deals.filter((d) => d.featuredLocal), [deals]);
 
-  const handleHeroSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = heroQuery.trim();
+  const handleHeroSearchSubmit = (q: string) => {
     navigate(q ? `/discounts?q=${encodeURIComponent(q)}` : '/discounts');
   };
 
@@ -46,7 +44,7 @@ export default function HomePage() {
     <div className="pb-16">
       {/* 1. Hero Card — matches studentwowdeals.com with preferred headline + official Grill'd photo */}
       <section className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 lg:px-8">
-        <div className="swd-hero-shadow overflow-hidden rounded-[9px] bg-white dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
+        <div className="swd-hero-shadow rounded-[9px] bg-white dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
           <div className="grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-12">
             <div className="lg:col-span-7">
               <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-[#020202] sm:text-[42px] sm:leading-[50px] dark:text-white">
@@ -60,29 +58,25 @@ export default function HomePage() {
                 Find the best local Student Discounts, Events &amp; Accommodation from your favourite brands around the world 🥳
               </p>
 
-              {/* Quick Search */}
-              <form
-                onSubmit={handleHeroSubmit}
-                className="mt-6 flex max-w-xl flex-col gap-2.5 sm:flex-row"
-              >
-                <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3F3F3F] dark:text-slate-400" />
-                  <input
-                    type="search"
-                    value={heroQuery}
-                    onChange={(e) => setHeroQuery(e.target.value)}
-                    placeholder="Search ASOS, Uber Eats, Canva, Event Cinemas..."
-                    aria-label="Search student discounts"
-                    className="h-12 w-full rounded-full border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-11 pr-4 text-sm text-[#181818] placeholder:text-slate-500 transition focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-[#741FA2] px-7 text-[15px] font-medium text-white transition hover:bg-[#54366D] cursor-pointer"
-                >
-                  Search Deals
-                </button>
-              </form>
+              {/* Predictive Brand Search */}
+              <div className="mt-6 max-w-xl">
+                <BrandSearchInput
+                  value={heroQuery}
+                  onChange={setHeroQuery}
+                  showSubmitButton
+                  submitLabel="Search Deals"
+                  placeholder="Type a brand (e.g. A for ASOS, Apple, AliExpress...)"
+                  ariaLabel="Search student discount brands"
+                  onSubmitSearch={handleHeroSearchSubmit}
+                  onSelectBrand={(brandName, matchedDeal) => {
+                    if (matchedDeal) {
+                      openDealModal(matchedDeal);
+                    } else {
+                      navigate(`/discounts?q=${encodeURIComponent(brandName)}`);
+                    }
+                  }}
+                />
+              </div>
 
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 <Link

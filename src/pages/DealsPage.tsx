@@ -7,7 +7,6 @@ import {
   Flame,
   MapPin,
   RotateCcw,
-  Search,
   SlidersHorizontal,
 } from 'lucide-react';
 import { CATEGORIES } from '../data/deals';
@@ -15,6 +14,8 @@ import { DISCOUNT_FAQS, MORE_BRANDS } from '../data/siteData';
 import { useCountries, useDeals } from '../hooks/useCloudData';
 import type { CategoryId, DealType } from '../types/deal';
 import { DealCard } from '../components/DealCard';
+import { BrandSearchInput } from '../components/BrandSearchInput';
+import { useApp } from '../context/AppContext';
 
 type SortOption = 'popular' | 'highest' | 'expiring';
 
@@ -28,6 +29,7 @@ export default function DealsPage() {
   const [sortBy, setSortBy] = useState<SortOption>('popular');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
+  const { openDealModal } = useApp();
   const { deals } = useDeals();
   const { countries } = useCountries();
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
@@ -134,15 +136,18 @@ export default function DealsPage() {
 
       {/* Filter Bar */}
       <div className="swd-card-shadow mt-8 grid gap-3 rounded-[9px] bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
-        <div className="relative sm:col-span-2">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3F3F3F] dark:text-slate-400" />
-          <input
-            type="search"
+        <div className="sm:col-span-2">
+          <BrandSearchInput
             value={query}
-            onChange={(e) => handleQueryChange(e.target.value)}
-            placeholder="Filter by brand, keyword, or promo code..."
-            aria-label="Filter deals"
-            className="h-11 w-full rounded-full border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
+            onChange={handleQueryChange}
+            inputHeightClass="h-11"
+            placeholder="Type a brand name (e.g. A for ASOS, Apple, AliExpress...)"
+            ariaLabel="Filter deals by brand"
+            onSubmitSearch={handleQueryChange}
+            onSelectBrand={(brandName, matchedDeal) => {
+              handleQueryChange(brandName);
+              if (matchedDeal) openDealModal(matchedDeal);
+            }}
           />
         </div>
 
