@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import {
@@ -6,6 +6,11 @@ import {
   getAllOnlineDeals,
   getAllUkDeals,
 } from '../data/sitemapCatalog';
+import {
+  PRIVACY_POLICY_HTML,
+  PRIVACY_POLICY_LAST_UPDATED,
+  TERMS_AND_CONDITIONS_HTML,
+} from '../data/legalContent';
 
 interface LegalPageProps {
   mode: 'terms' | 'privacy' | 'sitemap';
@@ -13,6 +18,15 @@ interface LegalPageProps {
 
 export default function LegalPage({ mode }: LegalPageProps) {
   const [sitemapFilter, setSitemapFilter] = useState('');
+
+  useEffect(() => {
+    document.title =
+      mode === 'terms'
+        ? 'Terms & Conditions | Student Wow Deals'
+        : mode === 'privacy'
+          ? 'Privacy Policy | Student Wow Deals'
+          : 'Our Sitemap | Student Wow Deals';
+  }, [mode]);
 
   const onlineDeals = useMemo(() => (mode === 'sitemap' ? getAllOnlineDeals() : []), [mode]);
   const localDeals = useMemo(() => (mode === 'sitemap' ? getAllLocalDeals() : []), [mode]);
@@ -56,44 +70,35 @@ export default function LegalPage({ mode }: LegalPageProps) {
       <div className="swd-hero-shadow rounded-[9px] bg-white p-8 sm:p-10 dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
         {mode === 'terms' && (
           <>
-            <h1 className="text-3xl font-bold text-[#020202] dark:text-white">
-              Terms &amp; Conditions
-            </h1>
-            <div className="mt-5 space-y-4 text-[15px] leading-[26px] text-[#181818] dark:text-slate-300">
-              <p>
-                Welcome to Student Wow Deals (ABN 68 857 006 693, Registered Office: 90 Sippy Downs Drive, Sippy Downs QLD 4556 Australia). By accessing or using this website, you agree to these Terms &amp; Conditions.
-              </p>
-              <h2 id="ad-disclosure" className="pt-2 text-xl font-bold text-[#020202] dark:text-white">
-                Affiliate &amp; Ad Disclosure
-              </h2>
-              <p>
-                When you buy through links on Student Wow Deals we may earn a commission at no extra cost to you. Partner commissions allow us to keep Student Wow Deals 100% free forever for students worldwide.
-              </p>
-              <h2 className="pt-2 text-xl font-bold text-[#020202] dark:text-white">
-                Offer Availability
-              </h2>
-              <p>
-                Discounts, student codes, local in-store deals, events, and accommodation listings are provided by third-party partners and may change or expire without notice. Always check partner checkout terms before completing a purchase.
+            <div className="border-b border-slate-200/80 pb-5 dark:border-purple-900/50">
+              <h1 className="text-3xl font-bold text-[#020202] sm:text-4xl dark:text-white">
+                Terms &amp; Conditions
+              </h1>
+              <p id="ad-disclosure" className="mt-2 text-sm text-[#3F3F3F] dark:text-slate-400">
+                Wow Deals Pty Limited (ABN 68 857 006 693) &middot; Student Wow Deals
               </p>
             </div>
+            <div
+              className="swd-legal-prose mt-6"
+              dangerouslySetInnerHTML={{ __html: TERMS_AND_CONDITIONS_HTML }}
+            />
           </>
         )}
 
         {mode === 'privacy' && (
           <>
-            <h1 className="text-3xl font-bold text-[#020202] dark:text-white">Privacy Policy</h1>
-            <div className="mt-5 space-y-4 text-[15px] leading-[26px] text-[#181818] dark:text-slate-300">
-              <p>
-                Student Wow Deals respects your privacy. We collect only the information needed to deliver student discounts, local campus offers, and optional newsletter drops relevant to your country.
-              </p>
-              <p>
-                Saved deals and theme preferences are stored locally in your browser. You may unsubscribe or request deletion of your account information at any time via our{' '}
-                <Link to="/contact" className="font-semibold text-[#741FA2] underline dark:text-purple-300">
-                  Contact Us
-                </Link>{' '}
-                page.
+            <div className="border-b border-slate-200/80 pb-5 dark:border-purple-900/50">
+              <h1 className="text-3xl font-bold text-[#020202] sm:text-4xl dark:text-white">
+                Privacy Policy
+              </h1>
+              <p className="mt-2 text-sm font-semibold text-[#741FA2] dark:text-purple-300">
+                {PRIVACY_POLICY_LAST_UPDATED}
               </p>
             </div>
+            <div
+              className="swd-legal-prose mt-6"
+              dangerouslySetInnerHTML={{ __html: PRIVACY_POLICY_HTML }}
+            />
           </>
         )}
 
