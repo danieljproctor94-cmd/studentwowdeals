@@ -202,7 +202,7 @@ export default function HomePage() {
       </section>
 
       {/* 4. Save with Student Wow Deals (Official 3 SVG Illustrations from studentwowdeals.com) */}
-      <section className="cv-auto mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8">
+      <section className="cv-auto mx-auto max-w-7xl px-4 pb-3 pt-14 sm:px-6 lg:px-8">
         <div className="swd-card-shadow rounded-[9px] bg-white p-8 sm:p-10 dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
           <h2 className="text-center text-[24px] font-bold text-black dark:text-white">
             Save with Student Wow Deals
@@ -285,7 +285,7 @@ export default function HomePage() {
       </section>
 
       {/* 5. Official "Found a new deal?" Promo Banner with real doodle background */}
-      <section className="cv-auto mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8">
+      <section className="cv-auto mx-auto max-w-7xl px-4 pb-3 pt-11 sm:px-6 lg:px-8">
         <div
           className="swd-card-shadow relative overflow-hidden rounded-[10px] bg-[#741FA2] px-6 py-10 text-white sm:px-12"
           style={{
@@ -315,7 +315,7 @@ export default function HomePage() {
       </section>
 
       {/* 6. Official Bottom 3 Info Cards */}
-      <section className="cv-auto mx-auto max-w-7xl space-y-6 px-4 pt-14 sm:px-6 lg:px-8">
+      <section className="cv-auto mx-auto max-w-7xl space-y-6 px-4 pb-4 pt-11 sm:px-6 lg:px-8">
         {/* Card 1: Why Student Wow Deals? — matching full-bleed left photo alignment */}
         <div className="swd-card-shadow overflow-hidden rounded-[9px] bg-white dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
           <div className="grid items-stretch lg:grid-cols-12">

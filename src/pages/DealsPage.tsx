@@ -15,6 +15,7 @@ import { useCountries, useDeals } from '../hooks/useCloudData';
 import type { CategoryId, DealType } from '../types/deal';
 import { DealCard } from '../components/DealCard';
 import { BrandSearchInput } from '../components/BrandSearchInput';
+import { PartnerLogo } from '../components/PartnerLogo';
 import { useApp } from '../context/AppContext';
 
 type SortOption = 'popular' | 'highest' | 'expiring';
@@ -34,7 +35,7 @@ export default function DealsPage() {
   const { countries } = useCountries();
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
   const activeCategory = CATEGORIES.find((c) => c.id === category);
-  const topCountries = countries.filter((c) => c.image);
+  const topCountries = countries.filter((c) => c.image).slice(0, 4);
 
   const filteredDeals = useMemo(() => {
     const list = deals.filter((deal) => {
@@ -220,8 +221,8 @@ export default function DealsPage() {
       )}
 
       {/* More Brands Section */}
-      <section className="cv-auto mt-14">
-        <div className="flex items-center justify-between">
+      <section className="mt-16 py-2">
+        <div className="flex items-center justify-between gap-4">
           <h2 className="text-xl font-bold text-black dark:text-white">More Brands</h2>
           <Link
             to="/brands"
@@ -231,22 +232,32 @@ export default function DealsPage() {
             <ChevronRight className="h-4 w-4" />
           </Link>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {MORE_BRANDS.map((brand) => (
             <button
               key={brand}
               type="button"
-              onClick={() => handleQueryChange(brand)}
-              className="swd-card-shadow rounded-[8px] border border-white bg-white px-3 py-3.5 text-center text-sm font-semibold text-[#181818] transition hover:border-[#741FA2]/40 hover:text-[#741FA2] cursor-pointer dark:border-purple-900/50 dark:bg-[#1B1226] dark:text-slate-200"
+              onClick={() => {
+                handleQueryChange(brand);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="swd-card-shadow group flex flex-col items-center justify-center gap-3 rounded-[9px] border border-white bg-white px-4 py-5 text-center transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 cursor-pointer dark:border-purple-900/50 dark:bg-[#1B1226]"
             >
-              {brand}
+              <PartnerLogo
+                name={brand}
+                sizeClass="h-12 w-12"
+                paddingClass="p-1.5"
+              />
+              <span className="text-sm font-semibold leading-tight text-[#181818] group-hover:text-[#741FA2] dark:text-slate-200 dark:group-hover:text-purple-300">
+                {brand}
+              </span>
             </button>
           ))}
         </div>
       </section>
 
       {/* Student Discount FAQs */}
-      <section className="cv-auto mt-14">
+      <section className="mt-16 py-2">
         <div className="swd-card-shadow rounded-[9px] bg-white p-6 sm:p-8 dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
           <h2 className="text-2xl font-bold text-black dark:text-white">Student Discount FAQs</h2>
           <div className="mt-5 divide-y divide-slate-200/80 dark:divide-purple-900/50">

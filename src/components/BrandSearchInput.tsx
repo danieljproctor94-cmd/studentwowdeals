@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X, Zap } from 'lucide-react';
 import { useBrandsAZ, useDeals } from '../hooks/useCloudData';
 import type { Deal } from '../types/deal';
+import { PartnerLogo, resolveBrandLogo } from './PartnerLogo';
 
 interface PredictedBrand {
   key: string;
@@ -14,96 +15,17 @@ interface PredictedBrand {
   deal?: Deal;
 }
 
-const LOCAL_BRAND_LOGOS: Record<string, string> = {
-  aliexpress: '/images/logo-aliexpress.jpg',
-  zalando: '/images/logo-zalando.jpg',
-  canva: '/images/logo-canva.png',
-  'h&m': '/images/logo-hm.jpg',
-  'uber eats': '/images/logo-ubereats.jpg',
-  asos: '/images/logo-asos.jpg',
-  'australia zoo': '/images/local-auszoo-logo.jpg',
-  decathlon: '/images/local-decathlon-logo.jpg',
-  'event cinemas': '/images/local-cinebuzz-logo.jpg',
-  asus: '/images/local-asus-logo.jpg',
-  "grill'd": '/images/partner-grilld.png',
-  'anytime fitness': '/images/partner-anytime.jpg',
-  subway: '/images/partner-subway.jpg',
-  temu: '/images/card-temu.png',
-  uber: '/images/card-uber.png',
-  wolt: '/images/card-wolt.png',
-};
-
-const BRAND_DOMAINS: Record<string, string> = {
-  acer: 'acer.com',
-  adrenaline: 'adrenaline.com.au',
-  aerie: 'ae.com',
-  airbnb: 'airbnb.com',
-  amazon: 'amazon.com',
-  apple: 'apple.com',
-  'armani beauty': 'giorgioarmanibeauty.com',
-  athleta: 'athleta.gap.com',
-  boohoo: 'boohoo.com',
-  'booking.com': 'booking.com',
-  'boost juice': 'boostjuice.com.au',
-  'city beach': 'citybeach.com',
-  'colette hayman': 'colettehayman.com.au',
-  'culture kings': 'culturekings.com.au',
-  dell: 'dell.com',
-  deliveroo: 'deliveroo.com.au',
-  echt: 'echt.com.au',
-  emirates: 'emirates.com',
-  everlane: 'everlane.com',
-  grammarly: 'grammarly.com',
-  greyhound: 'greyhound.com.au',
-  hoka: 'hoka.com',
-  'hydro flask': 'hydroflask.com',
-  'kate spade': 'katespade.com',
-  "mcdonald's": 'mcdonalds.com',
-  myprotein: 'myprotein.com',
-  nike: 'nike.com',
-  'the north face': 'thenorthface.com',
-  prettylittlething: 'prettylittlething.com',
-  spotify: 'spotify.com',
-  'steve madden': 'stevemadden.com',
-  vans: 'vans.com',
-  "victoria's secret": 'victoriassecret.com',
-  'white fox': 'whitefoxboutique.com',
-};
-
-function resolveBrandLogo(brandName: string, existingLogo?: string): string | undefined {
-  if (existingLogo) return existingLogo;
-  const key = brandName.trim().toLowerCase();
-  if (LOCAL_BRAND_LOGOS[key]) return LOCAL_BRAND_LOGOS[key];
-  if (BRAND_DOMAINS[key]) {
-    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(BRAND_DOMAINS[key])}&sz=64`;
-  }
-  return undefined;
-}
-
 function BrandIcon({ item }: { item: PredictedBrand }) {
-  const [imgFailed, setImgFailed] = useState(false);
-
-  if (item.logoUrl && !imgFailed) {
-    return (
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-slate-200/80 bg-white p-1 shadow-2xs">
-        <img
-          src={item.logoUrl}
-          alt={`${item.name} logo`}
-          loading="lazy"
-          decoding="async"
-          onError={() => setImgFailed(true)}
-          className="h-full w-full object-contain"
-        />
-      </div>
-    );
-  }
-
   return (
-    <span
-      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] text-xs font-bold shadow-2xs ${item.brandBg} ${item.brandText}`}
-    >
-      {item.brandInitials}
-    </span>
+    <PartnerLogo
+      name={item.name}
+      logoUrl={item.logoUrl}
+      brandInitials={item.brandInitials}
+      brandBg={item.brandBg}
+      brandText={item.brandText}
+      sizeClass="h-9 w-9"
+      paddingClass="p-1"
+    />
   );
 }
 
