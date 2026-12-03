@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowDownAZ,
+  BookOpen,
   Bookmark,
+  Building2,
   ChevronDown,
+  ChevronRight,
   Flame,
   Globe,
   HeartPulse,
@@ -128,6 +131,7 @@ function DesktopDropdown({
 export function Navbar() {
   const { savedIds, verifiedEmail, countryCode, setCountryCode } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileSection, setMobileSection] = useState<'blog' | 'more' | null>(null);
   const [countryMenuOpen, setCountryMenuOpen] = useState(false);
   const [headerQuery, setHeaderQuery] = useState('');
   const location = useLocation();
@@ -139,13 +143,43 @@ export function Navbar() {
     location.pathname === '/join-now' ||
     location.pathname === '/verify';
 
+  // Close mobile drawer on route change, Escape key, and lock body scroll while open
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileOpen]);
+
   const handleSelectCountry = (code: string, to: string) => {
     setCountryCode(code);
     setCountryMenuOpen(false);
+    setMobileOpen(false);
     navigate(to);
   };
 
+  const MOBILE_CATEGORIES = [
+    { label: 'Fashion', to: '/discounts/fashion', icon: Shirt },
+    { label: 'Food & Drink', to: '/discounts/food-drink', icon: Utensils },
+    { label: 'Entertainment', to: '/discounts/entertainment', icon: Ticket },
+    { label: 'Health & Fitness', to: '/discounts/health-fitness', icon: HeartPulse },
+    { label: 'Travel', to: '/discounts/student-travel', icon: Plane },
+    { label: 'Accommodation', to: '/student-accommodation', icon: Building2 },
+  ];
+
   return (
+    <>
     <header className="sticky top-0 z-40">
       {/* Primary Royal Purple Bar (#741FA2) */}
       <div className="bg-[#741FA2] text-white">
@@ -364,84 +398,296 @@ export function Navbar() {
         </nav>
       )}
 
-      {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="max-h-[75vh] overflow-y-auto border-b border-purple-900/40 bg-[#54366D] px-5 py-5 text-white shadow-xl lg:hidden">
-          <div className="mb-4">
-            <BrandSearchInput
-              variant="header"
-              inputHeightClass="h-10"
-              value={headerQuery}
-              onChange={setHeaderQuery}
-              placeholder="Search brands..."
-              ariaLabel="Search student discount brands"
-              onSubmitSearch={(q) => {
-                setMobileOpen(false);
-                navigate(q ? `/discounts?q=${encodeURIComponent(q)}` : '/discounts');
-              }}
-              onSelectBrand={(brandName, matchedDeal) => {
-                setHeaderQuery('');
-                setMobileOpen(false);
-                if (matchedDeal) {
-                  navigate(getDealPath(matchedDeal));
-                } else {
-                  navigate(`/discounts?q=${encodeURIComponent(brandName)}`);
-                }
-              }}
-            />
+      </header>
+
+      {/* Modern White Slide-Over Mobile Side Menu */}
+      <div
+        className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-300 ${
+          mobileOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+        aria-hidden={!mobileOpen}
+      >
+        {/* Frosted Backdrop */}
+        <div
+          onClick={() => setMobileOpen(false)}
+          className="absolute inset-0 bg-slate-950/45 backdrop-blur-xs"
+        />
+
+        {/* Pure White Slide-Over Side Drawer */}
+        <aside
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation menu"
+          className={`absolute inset-y-0 right-0 flex w-[88vw] max-w-[360px] flex-col bg-white text-[#181818] shadow-2xl transition-transform duration-300 ease-out ${
+            mobileOpen ? 'translate-x-0' : 'translate-x-full'
+          }`}
+        >
+          {/* Crisp Drawer Header */}
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#741FA2] text-xs font-extrabold tracking-tight text-white shadow-xs">
+                SWD
+              </div>
+              <div>
+                <p className="text-sm font-bold leading-none text-[#020202]">
+                  Student Wow Deals
+                </p>
+                <p className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                  <CountryFlag code={countryCode} className="h-3.5 w-3.5" />
+                  <span>{currentCountryName}</span>
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close menu"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[#181818] transition hover:border-[#741FA2]/40 hover:bg-[#741FA2]/8 hover:text-[#741FA2] cursor-pointer"
+            >
+              <X className="h-4.5 w-4.5" />
+            </button>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-[#00E5FF]">Explore</p>
-              <div className="mt-2 flex flex-col gap-1.5 text-sm">
-                <Link to="/local-deals" onClick={() => setMobileOpen(false)} className="py-1 hover:underline">
-                  Map / Local Deals
-                </Link>
-                {DISCOUNT_MENU.map((item) => (
-                  <Link key={item.label} to={item.to} onClick={() => setMobileOpen(false)} className="py-1 hover:underline">
-                    {item.label}
-                  </Link>
-                ))}
-                <Link to="/brands" onClick={() => setMobileOpen(false)} className="py-1 hover:underline">
-                  Brands A–Z
-                </Link>
+
+          {/* Scrollable Body */}
+          <div className="flex-1 overflow-y-auto px-5 py-4">
+            {/* Clean Light Predictive Search */}
+            <div className="mb-5">
+              <BrandSearchInput
+                variant="default"
+                inputHeightClass="h-10"
+                value={headerQuery}
+                onChange={setHeaderQuery}
+                placeholder="Search 800+ student brands..."
+                ariaLabel="Search student discount brands"
+                onSubmitSearch={(q) => {
+                  setMobileOpen(false);
+                  navigate(q ? `/discounts?q=${encodeURIComponent(q)}` : '/discounts');
+                }}
+                onSelectBrand={(brandName, matchedDeal) => {
+                  setHeaderQuery('');
+                  setMobileOpen(false);
+                  if (matchedDeal) {
+                    navigate(getDealPath(matchedDeal));
+                  } else {
+                    navigate(`/discounts?q=${encodeURIComponent(brandName)}`);
+                  }
+                }}
+              />
+            </div>
+
+            {/* Quick Access 2x2 Tiles */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <Link
+                to="/discounts"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-2.5 rounded-[12px] border border-slate-100 bg-[#FAFAFA] px-3.5 py-3 text-xs font-semibold text-[#020202] transition hover:border-[#741FA2]/35 hover:bg-[#741FA2]/5 hover:text-[#741FA2]"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#741FA2]/10 text-[#741FA2]">
+                  <Flame className="h-4 w-4" />
+                </span>
+                <span>All Deals</span>
+              </Link>
+              <Link
+                to="/local-deals"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-2.5 rounded-[12px] border border-slate-100 bg-[#FAFAFA] px-3.5 py-3 text-xs font-semibold text-[#020202] transition hover:border-[#741FA2]/35 hover:bg-[#741FA2]/5 hover:text-[#741FA2]"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#741FA2]/10 text-[#741FA2]">
+                  <Navigation className="h-4 w-4" />
+                </span>
+                <span>Local Map</span>
+              </Link>
+              <Link
+                to="/brands"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-2.5 rounded-[12px] border border-slate-100 bg-[#FAFAFA] px-3.5 py-3 text-xs font-semibold text-[#020202] transition hover:border-[#741FA2]/35 hover:bg-[#741FA2]/5 hover:text-[#741FA2]"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#741FA2]/10 text-[#741FA2]">
+                  <ArrowDownAZ className="h-4 w-4" />
+                </span>
+                <span>Brands A–Z</span>
+              </Link>
+              <Link
+                to="/saved"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-2.5 rounded-[12px] border border-slate-100 bg-[#FAFAFA] px-3.5 py-3 text-xs font-semibold text-[#020202] transition hover:border-[#741FA2]/35 hover:bg-[#741FA2]/5 hover:text-[#741FA2]"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#741FA2]/10 text-[#741FA2]">
+                  <Bookmark className="h-4 w-4" />
+                </span>
+                <span className="flex items-center gap-1.5">
+                  Saved
+                  {savedIds.length > 0 && (
+                    <span className="rounded-full bg-[#741FA2] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      {savedIds.length}
+                    </span>
+                  )}
+                </span>
+              </Link>
+            </div>
+
+            {/* Categories List */}
+            <div className="mt-6">
+              <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Categories
+              </p>
+              <div className="mt-2 space-y-1">
+                {MOBILE_CATEGORIES.map(({ label, to, icon: Icon }) => {
+                  const active = location.pathname.startsWith(to);
+                  return (
+                    <Link
+                      key={label}
+                      to={to}
+                      onClick={() => setMobileOpen(false)}
+                      className={`flex items-center justify-between rounded-[10px] px-3 py-2.5 text-sm font-medium transition ${
+                        active
+                          ? 'bg-[#741FA2]/10 font-semibold text-[#741FA2]'
+                          : 'text-[#181818] hover:bg-slate-50 hover:text-[#741FA2]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-3">
+                        <Icon className="h-4 w-4 text-[#741FA2]" />
+                        <span>{label}</span>
+                      </span>
+                      <ChevronRight className="h-4 w-4 text-slate-300" />
+                    </Link>
+                  );
+                })}
               </div>
             </div>
 
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-[#00E5FF]">Blog &amp; More</p>
-              <div className="mt-2 flex flex-col gap-1.5 text-sm">
-                <Link to="/blog" onClick={() => setMobileOpen(false)} className="py-1 hover:underline">
-                  Student Blog
+            {/* Collapsible Blog & More Accordions */}
+            <div className="mt-5 divide-y divide-slate-100 border-t border-slate-100 pt-2">
+              <div className="py-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMobileSection((prev) => (prev === 'blog' ? null : 'blog'))
+                  }
+                  className="flex w-full items-center justify-between rounded-[10px] px-3 py-2.5 text-sm font-semibold text-[#020202] transition hover:bg-slate-50 cursor-pointer"
+                >
+                  <span className="flex items-center gap-3">
+                    <BookOpen className="h-4 w-4 text-[#741FA2]" />
+                    <span>Student Blog</span>
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 text-slate-400 transition-transform ${
+                      mobileSection === 'blog' ? 'rotate-180 text-[#741FA2]' : ''
+                    }`}
+                  />
+                </button>
+                {mobileSection === 'blog' && (
+                  <div className="mt-1 space-y-0.5 pl-10 pr-2 pb-2">
+                    {BLOG_MENU.map((item) => (
+                      <Link
+                        key={item.label}
+                        to={item.to}
+                        onClick={() => setMobileOpen(false)}
+                        className="block rounded-[8px] px-2.5 py-2 text-sm text-[#3F3F3F] transition hover:bg-[#741FA2]/8 hover:text-[#741FA2]"
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="py-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMobileSection((prev) => (prev === 'more' ? null : 'more'))
+                  }
+                  className="flex w-full items-center justify-between rounded-[10px] px-3 py-2.5 text-sm font-semibold text-[#020202] transition hover:bg-slate-50 cursor-pointer"
+                >
+                  <span className="flex items-center gap-3">
+                    <Globe className="h-4 w-4 text-[#741FA2]" />
+                    <span>More &amp; Support</span>
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 text-slate-400 transition-transform ${
+                      mobileSection === 'more' ? 'rotate-180 text-[#741FA2]' : ''
+                    }`}
+                  />
+                </button>
+                {mobileSection === 'more' && (
+                  <div className="mt-1 space-y-0.5 pl-10 pr-2 pb-2">
+                    {MORE_MENU.map((item) => (
+                      <Link
+                        key={item.label}
+                        to={item.to}
+                        onClick={() => setMobileOpen(false)}
+                        className="block rounded-[8px] px-2.5 py-2 text-sm text-[#3F3F3F] transition hover:bg-[#741FA2]/8 hover:text-[#741FA2]"
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Quick Country Switcher Strip */}
+            <div className="mt-4 rounded-[12px] border border-slate-100 bg-[#FAFAFA] p-3.5">
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Switch Country
+                </p>
+                <Link
+                  to="/country-list"
+                  onClick={() => setMobileOpen(false)}
+                  className="text-[11px] font-semibold text-[#741FA2] hover:underline"
+                >
+                  View all
                 </Link>
-                {MORE_MENU.map((item) => (
-                  <Link key={item.label} to={item.to} onClick={() => setMobileOpen(false)} className="py-1 hover:underline">
-                    {item.label}
-                  </Link>
-                ))}
+              </div>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {QUICK_COUNTRIES.map((item) => {
+                  const active = countryCode === item.code;
+                  return (
+                    <button
+                      key={item.code}
+                      type="button"
+                      onClick={() => handleSelectCountry(item.code, item.to)}
+                      title={item.label}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                        active
+                          ? 'border-[#741FA2] bg-[#741FA2]/10 text-[#741FA2]'
+                          : 'border-slate-200 bg-white text-[#3F3F3F] hover:border-[#741FA2]/40'
+                      }`}
+                    >
+                      <CountryFlag code={item.code} className="h-4 w-4" />
+                      <span>{item.code}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
 
-          <div className="mt-5 flex flex-col gap-2.5 border-t border-white/20 pt-4 sm:flex-row">
-            <Link
-              to="/login"
-              onClick={() => setMobileOpen(false)}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border-2 border-white px-5 py-2.5 text-sm font-medium text-white"
-            >
-              <User className="h-4 w-4" />
-              Login
-            </Link>
-            <Link
-              to="/join-now"
-              onClick={() => setMobileOpen(false)}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#741FA2]"
-            >
-              {verifiedEmail ? 'Verified Member' : "Join Now, It's Free!"}
-            </Link>
+          {/* Clean Sticky White Bottom CTA Footer */}
+          <div className="border-t border-slate-100 bg-white px-5 py-4">
+            <div className="grid grid-cols-2 gap-2.5">
+              <Link
+                to="/login"
+                onClick={() => setMobileOpen(false)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#741FA2]/30 bg-white px-4 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/5"
+              >
+                <User className="h-4 w-4" />
+                <span>Login</span>
+              </Link>
+              <Link
+                to="/join-now"
+                onClick={() => setMobileOpen(false)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#54366D]"
+              >
+                {verifiedEmail && <ShieldCheck className="h-4 w-4" />}
+                <span>{verifiedEmail ? 'Verified' : 'Join Free'}</span>
+              </Link>
+            </div>
           </div>
-        </div>
-      )}
-    </header>
+        </aside>
+      </div>
+    </>
   );
 }
