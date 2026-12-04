@@ -170,7 +170,7 @@ export function Navbar() {
     : isAdmin
       ? 'Admin'
       : emailPrefix;
-  const shortLabel = metaFirst || (isAdmin ? 'Admin' : 'Account');
+  const shortLabel = metaFirst || (isAdmin ? 'Admin' : emailPrefix);
   const avatarInitials = (() => {
     if (metaFirst && metaLast) return `${metaFirst[0]}${metaLast[0]}`.toUpperCase();
     if (metaFirst) return metaFirst.slice(0, 2).toUpperCase();
@@ -450,7 +450,7 @@ export function Navbar() {
 
                     {/* Menu Items */}
                     <div className="p-1.5">
-                      {user && (
+                      {isAdmin && (
                         <Link
                           to="/admin"
                           role="menuitem"
@@ -474,7 +474,7 @@ export function Navbar() {
                         className="mt-0.5 flex items-center gap-2.5 rounded-[9px] px-3 py-2 text-sm font-medium text-[#181818] transition hover:bg-[#741FA2]/8 hover:text-[#741FA2] dark:text-slate-200 dark:hover:bg-purple-500/15 dark:hover:text-purple-200"
                       >
                         <Settings className="h-4 w-4 shrink-0 text-[#741FA2] dark:text-purple-300" />
-                        <span>Account Settings</span>
+                        <span>Profile &amp; Settings</span>
                       </Link>
 
                       <Link
@@ -582,7 +582,7 @@ export function Navbar() {
                       </p>
                     </div>
                     <div className="p-1.5">
-                      {user && (
+                      {isAdmin && (
                         <Link
                           to="/admin"
                           role="menuitem"
@@ -600,7 +600,7 @@ export function Navbar() {
                         className="mt-0.5 flex items-center gap-2.5 rounded-[9px] px-3 py-2 text-sm font-medium text-[#181818] hover:bg-[#741FA2]/8 dark:text-slate-200"
                       >
                         <Settings className="h-4 w-4 shrink-0 text-[#741FA2] dark:text-purple-300" />
-                        <span>Account Settings</span>
+                        <span>Profile &amp; Settings</span>
                       </Link>
                       <Link
                         to="/saved"
@@ -991,7 +991,7 @@ export function Navbar() {
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">
-                  {user ? (
+                  {isAdmin ? (
                     <Link
                       to="/admin"
                       onClick={() => setMobileOpen(false)}
@@ -1007,7 +1007,7 @@ export function Navbar() {
                       className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#54366D]"
                     >
                       <Bookmark className="h-4 w-4" />
-                      <span>Saved</span>
+                      <span>Saved ({savedIds.length})</span>
                     </Link>
                   )}
                   <Link
@@ -1016,7 +1016,7 @@ export function Navbar() {
                     className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#741FA2]/30 bg-white px-4 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/5"
                   >
                     <Settings className="h-4 w-4" />
-                    <span>Settings</span>
+                    <span>Profile</span>
                   </Link>
                 </div>
               </div>
