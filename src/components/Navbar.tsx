@@ -323,18 +323,20 @@ export function Navbar() {
               />
             </div>
 
-            <Link
-              to="/saved"
-              aria-label={`Saved deals (${savedIds.length})`}
-              className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white transition hover:bg-white/20"
-            >
-              <Bookmark className="h-4 w-4" />
-              {savedIds.length > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#00E5FF] px-1 text-[10px] font-bold text-[#020202]">
-                  {savedIds.length}
-                </span>
-              )}
-            </Link>
+            {!verifiedEmail && (
+              <Link
+                to="/saved"
+                aria-label={`Saved deals (${savedIds.length})`}
+                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white transition hover:bg-white/20"
+              >
+                <Bookmark className="h-4 w-4" />
+                {savedIds.length > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#00E5FF] px-1 text-[10px] font-bold text-[#020202]">
+                    {savedIds.length}
+                  </span>
+                )}
+              </Link>
+            )}
 
             {/* Current Browsing Country Flag Button + Switcher Dropdown */}
             <div className="group relative">
@@ -632,18 +634,20 @@ export function Navbar() {
               </div>
             )}
 
-            <Link
-              to="/saved"
-              aria-label={`Saved deals (${savedIds.length})`}
-              className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white"
-            >
-              <Bookmark className="h-4 w-4" />
-              {savedIds.length > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#00E5FF] px-1 text-[10px] font-bold text-[#020202]">
-                  {savedIds.length}
-                </span>
-              )}
-            </Link>
+            {!verifiedEmail && (
+              <Link
+                to="/saved"
+                aria-label={`Saved deals (${savedIds.length})`}
+                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white"
+              >
+                <Bookmark className="h-4 w-4" />
+                {savedIds.length > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#00E5FF] px-1 text-[10px] font-bold text-[#020202]">
+                    {savedIds.length}
+                  </span>
+                )}
+              </Link>
+            )}
 
             <Link
               to="/country-list"
