@@ -179,3 +179,187 @@ on conflict (id) do update set
   email = excluded.email,
   role = case when lower(excluded.email) = lower('info@danielproctor.com') then 'admin' else public.profiles.role end,
   is_admin = case when lower(excluded.email) = lower('info@danielproctor.com') then true else (public.profiles.role = 'admin') end;
+
+-- ============================================================
+-- Lead Pipeline CRM (auto-populated from Contact & Business forms)
+-- ============================================================
+create table if not exists public.partner_enquiries (
+  id uuid primary key default gen_random_uuid(),
+  brand_name text not null,
+  email text not null,
+  offer_details text not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.contact_messages (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete set null,
+  email text not null,
+  subject text not null,
+  message text not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.leads (
+  id text primary key,
+  company_name text not null,
+  contact_name text,
+  email text,
+  phone text,
+  website text,
+  source text not null default 'manual' check (source in ('business_enquiry', 'contact_form', 'local_listing', 'manual')),
+  source_record_id text unique,
+  stage text not null default 'new' check (stage in ('new', 'contacted', 'meeting_scheduled', 'proposal', 'won', 'lost')),
+  value integer not null default 0,
+  currency text not null default 'AUD',
+  last_contacted_at timestamptz,
+  next_meeting_at timestamptz,
+  next_meeting_title text,
+  notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_leads_stage on public.leads(stage);
+create index if not exists idx_leads_next_meeting on public.leads(next_meeting_at);
+
+alter table public.partner_enquiries enable row level security;
+alter table public.contact_messages enable row level security;
+alter table public.leads enable row level security;
+
+drop policy if exists "Anyone can submit partner enquiry" on public.partner_enquiries;
+create policy "Anyone can submit partner enquiry" on public.partner_enquiries for insert with check (true);
+
+drop policy if exists "Admins read partner enquiries" on public.partner_enquiries;
+create policy "Admins read partner enquiries" on public.partner_enquiries
+  for select using (public.is_admin_user());
+
+drop policy if exists "Anyone can submit contact message" on public.contact_messages;
+create policy "Anyone can submit contact message" on public.contact_messages for insert with check (true);
+
+drop policy if exists "Admins read contact messages" on public.contact_messages;
+create policy "Admins read contact messages" on public.contact_messages
+  for select using (public.is_admin_user());
+
+drop policy if exists "Admins read leads" on public.leads;
+create policy "Admins read leads" on public.leads
+  for select using (public.is_admin_user());
+
+drop policy if exists "Admins insert leads" on public.leads;
+create policy "Admins insert leads" on public.leads
+  for insert with check (public.is_admin_user());
+
+drop policy if exists "Admins update leads" on public.leads;
+create policy "Admins update leads" on public.leads
+  for update using (public.is_admin_user()) with check (public.is_admin_user());
+
+drop policy if exists "Admins delete leads" on public.leads;
+create policy "Admins delete leads" on public.leads
+  for delete using (public.is_admin_user());
+
+-- Auto-create a lead whenever a Business Enquiry is submitted
+create or replace function public.handle_new_partner_enquiry_lead()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.leads (
+    id, company_name, email, source, source_record_id, stage, value, currency, notes, created_at, updated_at
+  )
+  values (
+    'partner-' || new.id::text,
+    coalesce(nullif(trim(new.brand_name), ''), 'Business Enquiry'),
+    new.email,
+    'business_enquiry',
+    'partner_enquiry:' || new.id::text,
+    'new',
+    0,
+    'AUD',
+    new.offer_details,
+    coalesce(new.created_at, now()),
+    coalesce(new.created_at, now())
+  )
+  on conflict (source_record_id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_partner_enquiry_insert_lead on public.partner_enquiries;
+create trigger on_partner_enquiry_insert_lead
+  after insert on public.partner_enquiries
+  for each row execute function public.handle_new_partner_enquiry_lead();
+
+-- Auto-create a lead whenever a Contact Form Message is submitted
+create or replace function public.handle_new_contact_message_lead()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.leads (
+    id, company_name, contact_name, email, source, source_record_id, stage, value, currency, notes, created_at, updated_at
+  )
+  values (
+    'contact-' || new.id::text,
+    coalesce(nullif(trim(new.subject), ''), 'Contact Form Enquiry'),
+    split_part(coalesce(new.email, ''), '@', 1),
+    new.email,
+    'contact_form',
+    'contact_message:' || new.id::text,
+    'new',
+    0,
+    'AUD',
+    'Subject: ' || coalesce(new.subject, '') || E'\n\n' || coalesce(new.message, ''),
+    coalesce(new.created_at, now()),
+    coalesce(new.created_at, now())
+  )
+  on conflict (source_record_id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_contact_message_insert_lead on public.contact_messages;
+create trigger on_contact_message_insert_lead
+  after insert on public.contact_messages
+  for each row execute function public.handle_new_contact_message_lead();
+
+-- Backfill any existing partner_enquiries & contact_messages into public.leads
+insert into public.leads (
+  id, company_name, email, source, source_record_id, stage, value, currency, notes, created_at, updated_at
+)
+select
+  'partner-' || pe.id::text,
+  coalesce(nullif(trim(pe.brand_name), ''), 'Business Enquiry'),
+  pe.email,
+  'business_enquiry',
+  'partner_enquiry:' || pe.id::text,
+  'new',
+  0,
+  'AUD',
+  pe.offer_details,
+  pe.created_at,
+  pe.created_at
+from public.partner_enquiries pe
+on conflict (source_record_id) do nothing;
+
+insert into public.leads (
+  id, company_name, contact_name, email, source, source_record_id, stage, value, currency, notes, created_at, updated_at
+)
+select
+  'contact-' || cm.id::text,
+  coalesce(nullif(trim(cm.subject), ''), 'Contact Form Enquiry'),
+  split_part(coalesce(cm.email, ''), '@', 1),
+  cm.email,
+  'contact_form',
+  'contact_message:' || cm.id::text,
+  'new',
+  0,
+  'AUD',
+  'Subject: ' || coalesce(cm.subject, '') || E'\n\n' || coalesce(cm.message, ''),
+  cm.created_at,
+  cm.created_at
+from public.contact_messages cm
+on conflict (source_record_id) do nothing;

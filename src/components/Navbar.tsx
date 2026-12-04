@@ -10,6 +10,7 @@ import {
   Flame,
   Globe,
   HeartPulse,
+  Kanban,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -466,20 +467,36 @@ export function Navbar() {
                     {/* Menu Items */}
                     <div className="p-1.5">
                       {isAdmin && (
-                        <Link
-                          to="/admin"
-                          role="menuitem"
-                          onClick={() => setAccountMenuOpen(false)}
-                          className="flex items-center gap-2.5 rounded-[9px] bg-[#741FA2]/8 px-3 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/15 dark:bg-purple-500/20 dark:text-purple-200 dark:hover:bg-purple-500/30"
-                        >
-                          <LayoutDashboard className="h-4 w-4 shrink-0" />
-                          <div className="min-w-0 flex-1">
-                            <span className="block leading-tight">Edit Deals</span>
-                            <span className="block text-[11px] font-medium text-[#741FA2]/75 dark:text-purple-300/80">
-                              Admin dashboard
-                            </span>
-                          </div>
-                        </Link>
+                        <>
+                          <Link
+                            to="/admin"
+                            role="menuitem"
+                            onClick={() => setAccountMenuOpen(false)}
+                            className="flex items-center gap-2.5 rounded-[9px] bg-[#741FA2]/8 px-3 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/15 dark:bg-purple-500/20 dark:text-purple-200 dark:hover:bg-purple-500/30"
+                          >
+                            <LayoutDashboard className="h-4 w-4 shrink-0" />
+                            <div className="min-w-0 flex-1">
+                              <span className="block leading-tight">Edit Deals</span>
+                              <span className="block text-[11px] font-medium text-[#741FA2]/75 dark:text-purple-300/80">
+                                Admin dashboard
+                              </span>
+                            </div>
+                          </Link>
+                          <Link
+                            to="/admin/leads"
+                            role="menuitem"
+                            onClick={() => setAccountMenuOpen(false)}
+                            className="mt-1 flex items-center gap-2.5 rounded-[9px] bg-[#741FA2]/8 px-3 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/15 dark:bg-purple-500/20 dark:text-purple-200 dark:hover:bg-purple-500/30"
+                          >
+                            <Kanban className="h-4 w-4 shrink-0" />
+                            <div className="min-w-0 flex-1">
+                              <span className="block leading-tight">Lead Dashboard</span>
+                              <span className="block text-[11px] font-medium text-[#741FA2]/75 dark:text-purple-300/80">
+                                Sales pipeline &amp; enquiries
+                              </span>
+                            </div>
+                          </Link>
+                        </>
                       )}
 
                       <Link
@@ -598,15 +615,26 @@ export function Navbar() {
                     </div>
                     <div className="p-1.5">
                       {isAdmin && (
-                        <Link
-                          to="/admin"
-                          role="menuitem"
-                          onClick={() => setMobileAccountOpen(false)}
-                          className="flex items-center gap-2.5 rounded-[9px] bg-[#741FA2]/8 px-3 py-2 text-sm font-semibold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200"
-                        >
-                          <LayoutDashboard className="h-4 w-4 shrink-0" />
-                          <span>Edit Deals</span>
-                        </Link>
+                        <>
+                          <Link
+                            to="/admin"
+                            role="menuitem"
+                            onClick={() => setMobileAccountOpen(false)}
+                            className="flex items-center gap-2.5 rounded-[9px] bg-[#741FA2]/8 px-3 py-2 text-sm font-semibold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200"
+                          >
+                            <LayoutDashboard className="h-4 w-4 shrink-0" />
+                            <span>Edit Deals</span>
+                          </Link>
+                          <Link
+                            to="/admin/leads"
+                            role="menuitem"
+                            onClick={() => setMobileAccountOpen(false)}
+                            className="mt-1 flex items-center gap-2.5 rounded-[9px] bg-[#741FA2]/8 px-3 py-2 text-sm font-semibold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200"
+                          >
+                            <Kanban className="h-4 w-4 shrink-0" />
+                            <span>Lead Dashboard</span>
+                          </Link>
+                        </>
                       )}
                       <Link
                         to="/my-account"
@@ -1027,14 +1055,25 @@ export function Navbar() {
                       <span>Saved ({savedIds.length})</span>
                     </Link>
                   )}
-                  <Link
-                    to="/my-account"
-                    onClick={() => setMobileOpen(false)}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#741FA2]/30 bg-white px-4 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/5"
-                  >
-                    <Settings className="h-4 w-4" />
-                    <span>Profile</span>
-                  </Link>
+                  {isAdmin ? (
+                    <Link
+                      to="/admin/leads"
+                      onClick={() => setMobileOpen(false)}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#741FA2]/30 bg-white px-4 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/5"
+                    >
+                      <Kanban className="h-4 w-4" />
+                      <span>Leads CRM</span>
+                    </Link>
+                  ) : (
+                    <Link
+                      to="/my-account"
+                      onClick={() => setMobileOpen(false)}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#741FA2]/30 bg-white px-4 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/5"
+                    >
+                      <Settings className="h-4 w-4" />
+                      <span>Profile</span>
+                    </Link>
+                  )}
                 </div>
               </div>
             ) : (

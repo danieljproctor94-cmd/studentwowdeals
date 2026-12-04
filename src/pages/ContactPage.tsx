@@ -16,8 +16,11 @@ export default function ContactPage() {
     if (!verifiedEmail) return;
     setSending(true);
     try {
+      const meta = (user?.user_metadata ?? {}) as { first_name?: string; last_name?: string };
+      const fullName = [meta.first_name, meta.last_name].filter(Boolean).join(' ').trim();
       await submitContactMessage({
         userId: user?.id ?? null,
+        contactName: fullName || verifiedEmail.split('@')[0],
         email: verifiedEmail,
         subject: subject.trim(),
         message: message.trim(),

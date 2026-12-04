@@ -1,11 +1,15 @@
 import { supabase } from './supabase';
 import { resolveDealCover } from './media';
+import { createLeadId, upsertLocalLead } from './leadsStorage';
 import type {
   BlogArticle,
   CategoryId,
   CountryItem,
   Deal,
   DealType,
+  LeadRecord,
+  LeadSource,
+  LeadStage,
   LocalListing,
   UserProfileRecord,
   UserRole,
@@ -459,23 +463,76 @@ export async function submitLocalListing(input: {
   });
   if (error) throw error;
   listingsCache = null;
+
+  const now = new Date().toISOString();
+  upsertLocalLead({
+    id: createLeadId(),
+    companyName: input.brand || input.title,
+    contactName: '',
+    email: '',
+    phone: '',
+    website: '',
+    source: 'local_listing',
+    sourceRecordId: `local_listing:${id}`,
+    stage: 'new',
+    value: 0,
+    currency: 'AUD',
+    lastContactedAt: null,
+    nextMeetingAt: null,
+    nextMeetingTitle: '',
+    notes: `[${input.listingType.toUpperCase()} — ${input.location}]\n${input.details}`,
+    createdAt: now,
+    updatedAt: now,
+  });
 }
 
 export async function submitPartnerEnquiry(input: {
   brandName: string;
+  contactName?: string;
   email: string;
+  phone?: string;
   offerDetails: string;
 }) {
+  const detailsWithContact = [
+    input.contactName?.trim() ? `Contact: ${input.contactName.trim()}` : '',
+    input.phone?.trim() ? `Phone: ${input.phone.trim()}` : '',
+    input.offerDetails.trim(),
+  ]
+    .filter(Boolean)
+    .join('\n');
+
   const { error } = await supabase.from('partner_enquiries').insert({
     brand_name: input.brandName,
     email: input.email,
-    offer_details: input.offerDetails,
+    offer_details: detailsWithContact,
   });
   if (error) throw error;
+
+  const now = new Date().toISOString();
+  upsertLocalLead({
+    id: createLeadId(),
+    companyName: input.brandName,
+    contactName: input.contactName?.trim() ?? '',
+    email: input.email,
+    phone: input.phone?.trim() ?? '',
+    website: '',
+    source: 'business_enquiry',
+    sourceRecordId: `partner_local:${input.email.toLowerCase()}:${now.slice(0, 16)}`,
+    stage: 'new',
+    value: 0,
+    currency: 'AUD',
+    lastContactedAt: null,
+    nextMeetingAt: null,
+    nextMeetingTitle: '',
+    notes: input.offerDetails.trim(),
+    createdAt: now,
+    updatedAt: now,
+  });
 }
 
 export async function submitContactMessage(input: {
   userId?: string | null;
+  contactName?: string;
   email: string;
   subject: string;
   message: string;
@@ -487,6 +544,27 @@ export async function submitContactMessage(input: {
     message: input.message,
   });
   if (error) throw error;
+
+  const now = new Date().toISOString();
+  upsertLocalLead({
+    id: createLeadId(),
+    companyName: input.subject || 'Contact Form Enquiry',
+    contactName: input.contactName?.trim() ?? '',
+    email: input.email,
+    phone: '',
+    website: '',
+    source: 'contact_form',
+    sourceRecordId: `contact_local:${input.email.toLowerCase()}:${now.slice(0, 16)}`,
+    stage: 'new',
+    value: 0,
+    currency: 'AUD',
+    lastContactedAt: null,
+    nextMeetingAt: null,
+    nextMeetingTitle: '',
+    notes: `Subject: ${input.subject}\n\n${input.message}`,
+    createdAt: now,
+    updatedAt: now,
+  });
 }
 
 export function invalidateDealsCache(): void {
@@ -723,6 +801,278 @@ export async function deleteDealInCloud(
     return {
       ok: false,
       error: err instanceof Error ? err.message : 'Unable to delete deal from Supabase Cloud.',
+    };
+  }
+}
+
+interface LeadRow {
+  id: string;
+  company_name: string;
+  contact_name: string | null;
+  email: string | null;
+  phone: string | null;
+  website: string | null;
+  source: string;
+  source_record_id: string | null;
+  stage: string;
+  value: number | null;
+  currency: string | null;
+  last_contacted_at: string | null;
+  next_meeting_at: string | null;
+  next_meeting_title: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface PartnerEnquiryRow {
+  id: string;
+  brand_name: string;
+  email: string;
+  offer_details: string;
+  created_at: string;
+}
+
+interface ContactMessageRow {
+  id: string;
+  user_id: string | null;
+  email: string;
+  subject: string;
+  message: string;
+  created_at: string;
+}
+
+const VALID_LEAD_STAGES = new Set<LeadStage>([
+  'new',
+  'contacted',
+  'meeting_scheduled',
+  'proposal',
+  'won',
+  'lost',
+]);
+
+const VALID_LEAD_SOURCES = new Set<LeadSource>([
+  'business_enquiry',
+  'contact_form',
+  'local_listing',
+  'manual',
+]);
+
+function mapLeadRow(row: LeadRow): LeadRecord {
+  const stage: LeadStage = VALID_LEAD_STAGES.has(row.stage as LeadStage)
+    ? (row.stage as LeadStage)
+    : 'new';
+  const source: LeadSource = VALID_LEAD_SOURCES.has(row.source as LeadSource)
+    ? (row.source as LeadSource)
+    : 'manual';
+  return {
+    id: row.id,
+    companyName: row.company_name || 'Untitled Lead',
+    contactName: row.contact_name ?? '',
+    email: row.email ?? '',
+    phone: row.phone ?? '',
+    website: row.website ?? '',
+    source,
+    sourceRecordId: row.source_record_id ?? null,
+    stage,
+    value: typeof row.value === 'number' && Number.isFinite(row.value) ? row.value : 0,
+    currency: row.currency || 'AUD',
+    lastContactedAt: row.last_contacted_at ?? null,
+    nextMeetingAt: row.next_meeting_at ?? null,
+    nextMeetingTitle: row.next_meeting_title ?? '',
+    notes: row.notes ?? '',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function parsePartnerOfferDetails(raw: string): {
+  contactName: string;
+  phone: string;
+  notes: string;
+} {
+  const lines = (raw || '').split(/\r?\n/);
+  let contactName = '';
+  let phone = '';
+  const kept: string[] = [];
+  for (const line of lines) {
+    if (!contactName && /^contact:\s*/i.test(line)) {
+      contactName = line.replace(/^contact:\s*/i, '').trim();
+    } else if (!phone && /^phone:\s*/i.test(line)) {
+      phone = line.replace(/^phone:\s*/i, '').trim();
+    } else {
+      kept.push(line);
+    }
+  }
+  return { contactName, phone, notes: kept.join('\n').trim() || raw };
+}
+
+export async function fetchAllLeads(): Promise<{
+  leads: LeadRecord[];
+  cloudReady: boolean;
+  error?: string;
+}> {
+  let cloudReady = true;
+  let primaryError: string | undefined;
+  const collected: LeadRecord[] = [];
+  const seenSourceKeys = new Set<string>();
+
+  try {
+    const { data, error } = await supabase
+      .from('leads')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      cloudReady = false;
+      primaryError = error.message;
+    } else {
+      for (const row of (data ?? []) as LeadRow[]) {
+        const mapped = mapLeadRow(row);
+        collected.push(mapped);
+        if (mapped.sourceRecordId) {
+          seenSourceKeys.add(mapped.sourceRecordId);
+        }
+      }
+    }
+  } catch (err) {
+    cloudReady = false;
+    primaryError = err instanceof Error ? err.message : 'Unable to reach Supabase leads table.';
+  }
+
+  // Also pull raw partner_enquiries & contact_messages (if admin SELECT policies exist)
+  // so any enquiries not yet synced into `leads` appear automatically.
+  try {
+    const [partnerRes, contactRes] = await Promise.all([
+      supabase
+        .from('partner_enquiries')
+        .select('id, brand_name, email, offer_details, created_at')
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('contact_messages')
+        .select('id, user_id, email, subject, message, created_at')
+        .order('created_at', { ascending: false }),
+    ]);
+
+    if (!partnerRes.error && Array.isArray(partnerRes.data)) {
+      for (const row of partnerRes.data as PartnerEnquiryRow[]) {
+        const srcKey = `partner_enquiry:${row.id}`;
+        if (seenSourceKeys.has(srcKey)) continue;
+        seenSourceKeys.add(srcKey);
+        const parsed = parsePartnerOfferDetails(row.offer_details);
+        collected.push({
+          id: `partner-${row.id}`,
+          companyName: row.brand_name || 'Business Enquiry',
+          contactName: parsed.contactName,
+          email: row.email || '',
+          phone: parsed.phone,
+          website: '',
+          source: 'business_enquiry',
+          sourceRecordId: srcKey,
+          stage: 'new',
+          value: 0,
+          currency: 'AUD',
+          lastContactedAt: null,
+          nextMeetingAt: null,
+          nextMeetingTitle: '',
+          notes: parsed.notes,
+          createdAt: row.created_at,
+          updatedAt: row.created_at,
+        });
+      }
+    }
+
+    if (!contactRes.error && Array.isArray(contactRes.data)) {
+      for (const row of contactRes.data as ContactMessageRow[]) {
+        const srcKey = `contact_message:${row.id}`;
+        if (seenSourceKeys.has(srcKey)) continue;
+        seenSourceKeys.add(srcKey);
+        collected.push({
+          id: `contact-${row.id}`,
+          companyName: row.subject || 'Contact Form Enquiry',
+          contactName: (row.email || '').split('@')[0] || '',
+          email: row.email || '',
+          phone: '',
+          website: '',
+          source: 'contact_form',
+          sourceRecordId: srcKey,
+          stage: 'new',
+          value: 0,
+          currency: 'AUD',
+          lastContactedAt: null,
+          nextMeetingAt: null,
+          nextMeetingTitle: '',
+          notes: `Subject: ${row.subject}\n\n${row.message}`,
+          createdAt: row.created_at,
+          updatedAt: row.created_at,
+        });
+      }
+    }
+  } catch {
+    // Ignore if partner_enquiries / contact_messages admin read policies aren't enabled yet
+  }
+
+  return {
+    leads: collected.sort(
+      (a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0),
+    ),
+    cloudReady,
+    error: primaryError,
+  };
+}
+
+export async function upsertLeadInCloud(
+  lead: LeadRecord,
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const payload = {
+      id: lead.id,
+      company_name: lead.companyName,
+      contact_name: lead.contactName || null,
+      email: lead.email || null,
+      phone: lead.phone || null,
+      website: lead.website || null,
+      source: lead.source,
+      source_record_id: lead.sourceRecordId ?? null,
+      stage: lead.stage,
+      value: Number.isFinite(lead.value) ? Math.max(0, Math.round(lead.value)) : 0,
+      currency: lead.currency || 'AUD',
+      last_contacted_at: lead.lastContactedAt ?? null,
+      next_meeting_at: lead.nextMeetingAt ?? null,
+      next_meeting_title: lead.nextMeetingTitle || null,
+      notes: lead.notes || null,
+      updated_at: new Date().toISOString(),
+    };
+
+    const { error } = await supabase
+      .from('leads')
+      .upsert(payload, { onConflict: 'id' });
+
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unable to save lead to Supabase Cloud.',
+    };
+  }
+}
+
+export async function deleteLeadInCloud(
+  leadId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { error } = await supabase.from('leads').delete().eq('id', leadId);
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unable to delete lead from Supabase Cloud.',
     };
   }
 }

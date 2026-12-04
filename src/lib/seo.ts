@@ -431,6 +431,12 @@ const STATIC_PAGE_SEO: Record<
     robots: 'noindex, nofollow',
     breadcrumbLabel: 'Admin',
   },
+  '/admin/leads': {
+    title: 'Lead Pipeline Dashboard | Student Wow Deals Admin',
+    description: 'Student Wow Deals CRM lead pipeline dashboard for business enquiries and contact messages.',
+    robots: 'noindex, nofollow',
+    breadcrumbLabel: 'Lead Dashboard',
+  },
   '/admin/login': {
     title: 'Admin Login | Student Wow Deals',
     description: 'Sign in to the Student Wow Deals administrator portal.',

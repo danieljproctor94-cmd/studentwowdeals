@@ -14,6 +14,7 @@ import {
   ExternalLink,
   Globe,
   GraduationCap,
+  Kanban,
   Lock,
   LogOut,
   Mail,
@@ -1135,6 +1136,13 @@ function AdminDealsDashboard({
               <Plus className="h-4 w-4" />
               New Deal
             </button>
+            <Link
+              to="/admin/leads"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#741FA2]/25 bg-[#741FA2]/8 px-3.5 py-2.5 text-xs font-semibold text-[#741FA2] transition hover:bg-[#741FA2] hover:text-white dark:border-purple-500/30 dark:bg-purple-500/15 dark:text-purple-200"
+            >
+              <Kanban className="h-3.5 w-3.5" />
+              Lead Dashboard
+            </Link>
             <button
               type="button"
               onClick={() => setShowSqlModal(true)}

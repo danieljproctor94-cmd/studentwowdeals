@@ -116,3 +116,37 @@ export interface UserProfileRecord {
   createdAt: string;
   updatedAt: string;
 }
+
+export type LeadStage =
+  | 'new'
+  | 'contacted'
+  | 'meeting_scheduled'
+  | 'proposal'
+  | 'won'
+  | 'lost';
+
+export type LeadSource =
+  | 'business_enquiry'
+  | 'contact_form'
+  | 'local_listing'
+  | 'manual';
+
+export interface LeadRecord {
+  id: string;
+  companyName: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  website: string;
+  source: LeadSource;
+  sourceRecordId?: string | null;
+  stage: LeadStage;
+  value: number;
+  currency: string;
+  lastContactedAt: string | null;
+  nextMeetingAt: string | null;
+  nextMeetingTitle: string;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
