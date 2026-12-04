@@ -1272,7 +1272,7 @@ function AdminDealsDashboard({
             </p>
           </div>
           <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-purple-900/50 dark:bg-[#1B1226]">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Online &amp; UK</p>
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Online</p>
             <p className="mt-1 text-2xl font-bold text-[#020202] dark:text-white">
               {stats.online + stats.uk}
             </p>
