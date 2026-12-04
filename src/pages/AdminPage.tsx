@@ -80,7 +80,15 @@ interface AdminPageProps {
   mode?: 'login' | 'dashboard';
 }
 
-type ScopeFilter = 'all' | 'featured' | 'online' | 'local' | 'uk' | 'edited';
+type ScopeFilter =
+  | 'all'
+  | 'featured'
+  | 'verified_login'
+  | 'public_open'
+  | 'online'
+  | 'local'
+  | 'uk'
+  | 'edited';
 type DealSortMode = 'default' | 'impressions' | 'clicks' | 'ctr';
 
 function formatAnalyticsTime(iso: string | null): string {
@@ -914,6 +922,7 @@ function AdminDealsDashboard({
     let local = 0;
     let uk = 0;
     let edited = 0;
+    let verifiedOnly = 0;
     let totalImpressions = 0;
     let totalClicks = 0;
     for (const row of allRows) {
@@ -922,6 +931,7 @@ function AdminDealsDashboard({
       else if (row.record.kind === 'uk') uk++;
       else online++;
       if (row.isLocallyModified) edited++;
+      if (row.record.requiresVerification) verifiedOnly++;
       const a = getAnalyticsForDeal(analyticsMap, row.record.kind, row.record.slug);
       totalImpressions += a.impressions;
       totalClicks += a.clicks;
@@ -933,6 +943,8 @@ function AdminDealsDashboard({
       local,
       uk,
       edited,
+      verifiedOnly,
+      publicOpen: allRows.length - verifiedOnly,
       totalImpressions,
       totalClicks,
     };
@@ -950,6 +962,8 @@ function AdminDealsDashboard({
       if (scopeFilter === 'featured' && !row.isFeaturedSource && !r.featuredCode && !r.featuredLocal) {
         return false;
       }
+      if (scopeFilter === 'verified_login' && !r.requiresVerification) return false;
+      if (scopeFilter === 'public_open' && r.requiresVerification) return false;
       if (scopeFilter === 'online' && r.kind !== 'online') return false;
       if (scopeFilter === 'local' && r.kind !== 'local') return false;
       if (scopeFilter === 'uk' && r.kind !== 'uk') return false;
@@ -1346,9 +1360,16 @@ function AdminDealsDashboard({
               variant="field"
               size="sm"
               menuAlign="right"
-              className="min-w-[205px]"
+              className="min-w-[220px]"
               options={[
                 { value: 'all', label: 'All Deal Types', badge: stats.total },
+                {
+                  value: 'verified_login',
+                  label: 'Verified Login Only',
+                  badge: stats.verifiedOnly,
+                  icon: <Lock className="h-3.5 w-3.5 text-[#741FA2]" />,
+                },
+                { value: 'public_open', label: 'Public / Open', badge: stats.publicOpen },
                 { value: 'featured', label: 'Featured', badge: stats.featured },
                 { value: 'online', label: 'Online Codes', badge: stats.online },
                 { value: 'local', label: 'Local In-Store', badge: stats.local },
