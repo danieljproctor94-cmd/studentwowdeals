@@ -26,8 +26,22 @@ import {
 } from '../data/siteData';
 import type { BlogArticle, CountryItem, Deal, LocalListing } from '../types/deal';
 
+function mergeCloudWithFallbackDeals(cloudRows: Deal[]): Deal[] {
+  const bySlug = new Map<string, Deal>();
+  for (const fallback of FALLBACK_DEALS) {
+    bySlug.set(fallback.slug.toLowerCase(), fallback);
+  }
+  for (const row of cloudRows) {
+    bySlug.set(row.slug.toLowerCase(), row);
+  }
+  return Array.from(bySlug.values());
+}
+
 export function useDeals() {
-  const [rawDeals, setRawDeals] = useState<Deal[]>(() => getCachedDeals() ?? FALLBACK_DEALS);
+  const [rawDeals, setRawDeals] = useState<Deal[]>(() => {
+    const cached = getCachedDeals();
+    return cached ? mergeCloudWithFallbackDeals(cached) : FALLBACK_DEALS;
+  });
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState<boolean>(() => !getCachedDeals());
 
@@ -35,7 +49,7 @@ export function useDeals() {
     let active = true;
     fetchDeals()
       .then((rows) => {
-        if (active && rows.length > 0) setRawDeals(rows);
+        if (active && rows.length > 0) setRawDeals(mergeCloudWithFallbackDeals(rows));
       })
       .catch(() => {
         // Keep fallback data if network is temporarily unreachable
@@ -53,7 +67,7 @@ export function useDeals() {
       setRevision((r) => r + 1);
       fetchDeals(true)
         .then((rows) => {
-          if (rows.length > 0) setRawDeals(rows);
+          if (rows.length > 0) setRawDeals(mergeCloudWithFallbackDeals(rows));
         })
         .catch(() => {});
     };
