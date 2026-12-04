@@ -22,6 +22,7 @@ import {
 } from '../data/blogIndex';
 import { useDeals } from '../hooks/useCloudData';
 import { getDealPath } from '../lib/routes';
+import { PartnerLogo } from '../components/PartnerLogo';
 import { ShareDealButton } from '../components/ShareDealButton';
 import NotFoundPage from './NotFoundPage';
 
@@ -396,15 +397,26 @@ export default function BlogPostPage() {
                     <Link
                       key={deal.id}
                       to={getDealPath(deal)}
-                      className="flex items-center justify-between gap-3 rounded-[9px] border border-slate-100 bg-[#FAFAFA] p-3 transition hover:border-[#741FA2]/45 hover:bg-white dark:border-purple-900/50 dark:bg-[#120B1A]"
+                      className="group flex items-center justify-between gap-3 rounded-[9px] border border-slate-100 bg-[#FAFAFA] p-2.5 transition hover:border-[#741FA2]/45 hover:bg-white dark:border-purple-900/50 dark:bg-[#120B1A] dark:hover:bg-[#1B1226]"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-[#020202] dark:text-white">
-                          {deal.brand}
-                        </p>
-                        <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                          {deal.title}
-                        </p>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <PartnerLogo
+                          name={deal.brand}
+                          logoUrl={deal.logoUrl}
+                          brandInitials={deal.brandInitials}
+                          brandBg={deal.brandBg}
+                          brandText={deal.brandText}
+                          sizeClass="h-10 w-10"
+                          paddingClass="p-1"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-[#020202] transition group-hover:text-[#741FA2] dark:text-white dark:group-hover:text-purple-300">
+                            {deal.brand}
+                          </p>
+                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                            {deal.title}
+                          </p>
+                        </div>
                       </div>
                       <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#741FA2] px-2.5 py-1 text-[11px] font-bold text-white">
                         <Zap className="h-3 w-3 fill-current" />
