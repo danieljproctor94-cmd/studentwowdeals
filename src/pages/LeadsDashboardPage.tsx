@@ -31,6 +31,7 @@ import {
   Trash2,
   TrendingUp,
   User,
+  Users,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -735,6 +736,13 @@ export default function LeadsDashboardPage() {
           >
             <LayoutDashboard className="h-3.5 w-3.5" />
             Deals Admin
+          </Link>
+          <Link
+            to="/admin/users"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#741FA2]/25 bg-[#741FA2]/8 px-4 py-2 text-xs font-semibold text-[#741FA2] transition hover:bg-[#741FA2] hover:text-white dark:border-purple-500/30 dark:bg-purple-500/15 dark:text-purple-200"
+          >
+            <Users className="h-3.5 w-3.5" />
+            Users &amp; Roles
           </Link>
         </div>
       </div>

@@ -437,6 +437,12 @@ const STATIC_PAGE_SEO: Record<
     robots: 'noindex, nofollow',
     breadcrumbLabel: 'Lead Dashboard',
   },
+  '/admin/users': {
+    title: 'Users & Roles | Student Wow Deals Admin',
+    description: 'Student Wow Deals administrator user directory and role management.',
+    robots: 'noindex, nofollow',
+    breadcrumbLabel: 'Users & Roles',
+  },
   '/admin/login': {
     title: 'Admin Login | Student Wow Deals',
     description: 'Sign in to the Student Wow Deals administrator portal.',

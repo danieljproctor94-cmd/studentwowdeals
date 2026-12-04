@@ -29,6 +29,7 @@ const ContactPage = lazy(() => import('./pages/ContactPage'));
 const CountryListPage = lazy(() => import('./pages/CountryListPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
+const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
 const LeadsDashboardPage = lazy(() => import('./pages/LeadsDashboardPage'));
 const VerifyPage = lazy(() => import('./pages/VerifyPage'));
 const SavedPage = lazy(() => import('./pages/SavedPage'));
@@ -179,6 +180,7 @@ export default function App() {
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/admin/login" element={<AdminPage mode="login" />} />
                 <Route path="/admin/leads" element={<LeadsDashboardPage />} />
+                <Route path="/admin/users" element={<AdminUsersPage />} />
                 <Route path="/admin" element={<AdminPage mode="dashboard" />} />
                 <Route path="/join-now" element={<VerifyPage />} />
                 <Route path="/verify" element={<VerifyPage />} />

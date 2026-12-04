@@ -22,6 +22,7 @@ import {
   Shirt,
   Ticket,
   User,
+  Users,
   Utensils,
   X,
 } from 'lucide-react';
@@ -497,6 +498,20 @@ export function Navbar() {
                               </span>
                             </div>
                           </Link>
+                          <Link
+                            to="/admin/users"
+                            role="menuitem"
+                            onClick={() => setAccountMenuOpen(false)}
+                            className="mt-1 flex items-center gap-2.5 rounded-[9px] bg-[#741FA2]/8 px-3 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/15 dark:bg-purple-500/20 dark:text-purple-200 dark:hover:bg-purple-500/30"
+                          >
+                            <Users className="h-4 w-4 shrink-0" />
+                            <div className="min-w-0 flex-1">
+                              <span className="block leading-tight">Users &amp; Roles</span>
+                              <span className="block text-[11px] font-medium text-[#741FA2]/75 dark:text-purple-300/80">
+                                Admin, Business &amp; Student
+                              </span>
+                            </div>
+                          </Link>
                         </>
                       )}
 
@@ -634,6 +649,15 @@ export function Navbar() {
                           >
                             <Kanban className="h-4 w-4 shrink-0" />
                             <span>Lead Dashboard</span>
+                          </Link>
+                          <Link
+                            to="/admin/users"
+                            role="menuitem"
+                            onClick={() => setMobileAccountOpen(false)}
+                            className="mt-1 flex items-center gap-2.5 rounded-[9px] bg-[#741FA2]/8 px-3 py-2 text-sm font-semibold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200"
+                          >
+                            <Users className="h-4 w-4 shrink-0" />
+                            <span>Users &amp; Roles</span>
                           </Link>
                         </>
                       )}
