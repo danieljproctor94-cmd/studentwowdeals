@@ -862,11 +862,21 @@ export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN):
     }
   }
 
-  // 5. All 12 UK-Specific Brand Deal Pages (/uk/:slug)
-  if (segs[0] === 'uk' && segs.length === 2) {
-    const ukEntry = findSitemapDeal('uk', segs[1]);
-    if (ukEntry) {
-      return buildDealSeo(normalizedOrigin, 'uk', ukEntry);
+  // 5. All Country-Specific Brand Deal Pages (/uk/:slug, /au/:slug, /nz/:slug, /us/:slug, /ca/:slug, /studierabatter/:slug, /descuento-estudiantes/:slug, /fr/:slug)
+  const countryDealPrefix = `/${segs[0] ?? ''}`;
+  if (segs.length === 2 && COUNTRY_SLUG_TO_CODE[countryDealPrefix]) {
+    const countryCode = COUNTRY_SLUG_TO_CODE[countryDealPrefix];
+    const dealSlug = segs[1];
+    const matched =
+      (countryCode === 'uk' ? findSitemapDeal('uk', dealSlug) : undefined) ??
+      findSitemapDeal('online', dealSlug) ??
+      findSitemapDeal('local', dealSlug);
+    if (matched) {
+      return buildDealSeo(normalizedOrigin, countryCode === 'uk' ? 'uk' : 'online', {
+        ...matched,
+        path: `${countryDealPrefix}/${dealSlug}`,
+        location: COUNTRY_SEO[countryCode]?.countryName ?? matched.location,
+      });
     }
   }
 

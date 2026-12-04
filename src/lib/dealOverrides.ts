@@ -1,8 +1,139 @@
 import { resolveDealCover } from './media';
-import type { SitemapDealEntry } from '../data/sitemapCatalog';
+import type { SitemapDealEntry, SitemapDealKind } from '../data/sitemapCatalog';
 import type { CategoryId, Deal, DealType } from '../types/deal';
 
-export type DealKind = 'online' | 'local' | 'uk';
+export type DealKind = SitemapDealKind;
+
+export interface DealUrlSectionMeta {
+  kind: DealKind;
+  label: string;
+  shortLabel: string;
+  prefix: string;
+  countryFlagCode?: string;
+  countryName?: string;
+  countryPath?: string;
+  defaultTag: string;
+}
+
+export const DEAL_URL_SECTIONS: DealUrlSectionMeta[] = [
+  {
+    kind: 'online',
+    label: 'Online (/discounts/)',
+    shortLabel: 'Online Code',
+    prefix: '/discounts/',
+    defaultTag: 'Online Code',
+  },
+  {
+    kind: 'local',
+    label: 'Local (/discount/)',
+    shortLabel: 'Local In-Store',
+    prefix: '/discount/',
+    defaultTag: 'In-Store',
+  },
+  {
+    kind: 'au',
+    label: 'Australia (/au/)',
+    shortLabel: 'Australia',
+    prefix: '/au/',
+    countryFlagCode: 'AU',
+    countryName: 'Australia',
+    countryPath: '/au',
+    defaultTag: 'Australia Exclusive',
+  },
+  {
+    kind: 'nz',
+    label: 'New Zealand (/nz/)',
+    shortLabel: 'New Zealand',
+    prefix: '/nz/',
+    countryFlagCode: 'NZ',
+    countryName: 'New Zealand',
+    countryPath: '/nz',
+    defaultTag: 'New Zealand Exclusive',
+  },
+  {
+    kind: 'uk',
+    label: 'United Kingdom (/uk/)',
+    shortLabel: 'United Kingdom',
+    prefix: '/uk/',
+    countryFlagCode: 'GB',
+    countryName: 'United Kingdom',
+    countryPath: '/uk',
+    defaultTag: 'UK Exclusive',
+  },
+  {
+    kind: 'us',
+    label: 'United States (/us/)',
+    shortLabel: 'United States',
+    prefix: '/us/',
+    countryFlagCode: 'US',
+    countryName: 'United States',
+    countryPath: '/us',
+    defaultTag: 'US Exclusive',
+  },
+  {
+    kind: 'ca',
+    label: 'Canada (/ca/)',
+    shortLabel: 'Canada',
+    prefix: '/ca/',
+    countryFlagCode: 'CA',
+    countryName: 'Canada',
+    countryPath: '/ca',
+    defaultTag: 'Canada Exclusive',
+  },
+  {
+    kind: 'dk',
+    label: 'Denmark (/studierabatter/)',
+    shortLabel: 'Denmark',
+    prefix: '/studierabatter/',
+    countryFlagCode: 'DK',
+    countryName: 'Denmark',
+    countryPath: '/studierabatter',
+    defaultTag: 'Denmark Exclusive',
+  },
+  {
+    kind: 'es',
+    label: 'Spain (/descuento-estudiantes/)',
+    shortLabel: 'Spain',
+    prefix: '/descuento-estudiantes/',
+    countryFlagCode: 'ES',
+    countryName: 'Spain',
+    countryPath: '/descuento-estudiantes',
+    defaultTag: 'Spain Exclusive',
+  },
+  {
+    kind: 'fr',
+    label: 'France (/fr/)',
+    shortLabel: 'France',
+    prefix: '/fr/',
+    countryFlagCode: 'FR',
+    countryName: 'France',
+    countryPath: '/fr',
+    defaultTag: 'France Exclusive',
+  },
+];
+
+const SECTION_BY_KIND = new Map<DealKind, DealUrlSectionMeta>(
+  DEAL_URL_SECTIONS.map((s) => [s.kind, s]),
+);
+
+export function getDealSectionMeta(kind: DealKind): DealUrlSectionMeta {
+  return SECTION_BY_KIND.get(kind) ?? DEAL_URL_SECTIONS[0];
+}
+
+export function inferDealKind(deal: Pick<Deal, 'url' | 'location' | 'type'>): DealKind {
+  const url = (deal.url ?? '').toLowerCase();
+  for (const section of DEAL_URL_SECTIONS) {
+    if (url.startsWith(section.prefix)) return section.kind;
+  }
+  if (deal.type === 'local') return 'local';
+  const loc = (deal.location ?? '').trim().toLowerCase();
+  for (const section of DEAL_URL_SECTIONS) {
+    if (section.countryName && loc === section.countryName.toLowerCase()) {
+      return section.kind;
+    }
+  }
+  return 'online';
+}
 
 export interface AdminDealRecord {
   id: string;
@@ -165,12 +296,9 @@ export function adminRecordToDeal(record: AdminDealRecord): Deal {
 }
 
 export function dealToAdminRecord(deal: Deal, catalog?: SitemapDealEntry): AdminDealRecord {
-  const kind: DealKind =
-    catalog?.kind ??
-    (deal.type === 'local' ? 'local' : deal.location === 'United Kingdom' ? 'uk' : 'online');
-  const defaultTags =
-    catalog?.tags ??
-    (kind === 'local' ? ['In-Store'] : kind === 'uk' ? ['UK Exclusive'] : ['Online Code']);
+  const kind: DealKind = catalog?.kind ?? inferDealKind(deal);
+  const section = getDealSectionMeta(kind);
+  const defaultTags = catalog?.tags ?? [section.defaultTag];
 
   return {
     id: deal.id,
@@ -218,12 +346,7 @@ export function catalogEntryToAdminRecord(entry: SitemapDealEntry): AdminDealRec
     category: entry.category,
     type: isLocal ? 'local' : 'code',
     code: isLocal ? undefined : undefined,
-    url:
-      entry.kind === 'local'
-        ? `/discount/${entry.slug}`
-        : entry.kind === 'uk'
-          ? `/uk/${entry.slug}`
-          : `/discounts/${entry.slug}`,
+    url: getDealPathForKind(entry.kind, entry.slug),
     location: entry.location,
     logoUrl: entry.logoUrl,
     coverUrl: resolveDealCover({
@@ -245,10 +368,9 @@ export function catalogEntryToAdminRecord(entry: SitemapDealEntry): AdminDealRec
 }
 
 export function getDealPathForKind(kind: DealKind, slug: string): string {
-  const clean = slug.toLowerCase();
-  if (kind === 'local') return `/discount/${clean}`;
-  if (kind === 'uk') return `/uk/${clean}`;
-  return `/discounts/${clean}`;
+  const clean = slug.toLowerCase().replace(/^\/+|\/+$/g, '');
+  const section = getDealSectionMeta(kind);
+  return `${section.prefix}${clean}`;
 }
 
 export function applyOverridesToDeals(baseDeals: Deal[]): Deal[] {
@@ -338,11 +460,7 @@ export function mergeCatalogEntriesWithOverrides(
       tags:
         record.tags.length > 0
           ? record.tags
-          : record.kind === 'local'
-            ? ['In-Store']
-            : record.kind === 'uk'
-              ? ['UK Exclusive']
-              : ['Online Code'],
+          : [getDealSectionMeta(record.kind).defaultTag],
     });
   }
 
@@ -350,7 +468,7 @@ export function mergeCatalogEntriesWithOverrides(
     const key = deal.slug.toLowerCase();
     if (deleted.has(key) || existingSlugs.has(key)) continue;
     existingSlugs.add(key);
-    const kind: DealKind = deal.type === 'local' ? 'local' : 'online';
+    const kind: DealKind = inferDealKind(deal);
     byKey.set(`${kind}:${key}`, {
       kind,
       slug: key,
@@ -361,7 +479,7 @@ export function mergeCatalogEntriesWithOverrides(
       logoUrl: deal.logoUrl,
       location: deal.location,
       discountBadge: deal.discountBadge,
-      tags: kind === 'local' ? ['In-Store'] : ['Online Code'],
+      tags: [getDealSectionMeta(kind).defaultTag],
     });
   }
 

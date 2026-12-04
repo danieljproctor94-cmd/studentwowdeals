@@ -46,9 +46,11 @@ import {
   adminRecordToDeal,
   catalogEntryToAdminRecord,
   clearAllLocalDealOverrides,
+  DEAL_URL_SECTIONS,
   dealToAdminRecord,
   deleteLocalDealOverride,
   getDealPathForKind,
+  getDealSectionMeta,
   getLocalOverrideCounts,
   notifyDealsUpdated,
   readDealOverrideStore,
@@ -59,6 +61,7 @@ import {
 } from '../lib/dealOverrides';
 import { resolveDealCover } from '../lib/media';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
+import { CountryFlag } from '../components/CountryFlag';
 import { ThemedSelect } from '../components/ThemedSelect';
 import type { CategoryId, DealType, UserProfileRecord, UserRole } from '../types/deal';
 
@@ -1682,21 +1685,31 @@ function AdminDealsDashboard({
                         </td>
 
                         <td className="px-4 py-3 whitespace-nowrap">
-                          <div className="flex items-center gap-1.5 text-xs text-[#3F3F3F] dark:text-slate-300">
-                            {r.kind === 'local' ? (
-                              <>
-                                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#741FA2]" />
-                                <span className="max-w-[160px] truncate">
-                                  {r.location || 'In-Store Local'}
-                                </span>
-                              </>
-                            ) : (
-                              <>
-                                <Globe className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                                <span>{r.kind === 'uk' ? 'UK Online' : 'Online Code'}</span>
-                              </>
-                            )}
-                          </div>
+                          {(() => {
+                            const section = getDealSectionMeta(r.kind);
+                            return (
+                              <div className="flex items-center gap-1.5 text-xs text-[#3F3F3F] dark:text-slate-300">
+                                {r.kind === 'local' ? (
+                                  <>
+                                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#741FA2]" />
+                                    <span className="max-w-[160px] truncate">
+                                      {r.location || 'In-Store Local'}
+                                    </span>
+                                  </>
+                                ) : section.countryFlagCode ? (
+                                  <>
+                                    <CountryFlag code={section.countryFlagCode} className="h-4 w-4 shrink-0" />
+                                    <span>{section.shortLabel}</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Globe className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                                    <span>Online Code</span>
+                                  </>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </td>
 
                         <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -1901,25 +1914,51 @@ function AdminDealsDashboard({
                     value={draft.kind}
                     onChange={(val) => {
                       const nextKind = val as DealKind;
-                      setDraft((prev) => ({
-                        ...prev,
-                        kind: nextKind,
-                        type:
-                          nextKind === 'local'
-                            ? 'local'
-                            : prev.type === 'local'
-                              ? 'code'
-                              : prev.type,
-                      }));
+                      const prevMeta = getDealSectionMeta(draft.kind);
+                      const nextMeta = getDealSectionMeta(nextKind);
+                      setDraft((prev) => {
+                        const prevLoc = (prev.location ?? '').trim();
+                        const shouldAutoLoc =
+                          !prevLoc ||
+                          (prevMeta.countryName &&
+                            prevLoc.toLowerCase() === prevMeta.countryName.toLowerCase());
+                        return {
+                          ...prev,
+                          kind: nextKind,
+                          location: nextMeta.countryName
+                            ? shouldAutoLoc
+                              ? nextMeta.countryName
+                              : prev.location
+                            : shouldAutoLoc
+                              ? ''
+                              : prev.location,
+                          url:
+                            !prev.url || prev.url.startsWith('/')
+                              ? getDealPathForKind(nextKind, prev.slug || 'new-deal')
+                              : prev.url,
+                          type:
+                            nextKind === 'local'
+                              ? 'local'
+                              : prev.type === 'local'
+                                ? 'code'
+                                : prev.type,
+                        };
+                      });
                     }}
                     variant="field"
                     size="sm"
                     className="mt-1.5"
-                    options={[
-                      { value: 'online', label: 'Online (/discounts/)' },
-                      { value: 'local', label: 'Local (/discount/)' },
-                      { value: 'uk', label: 'UK (/uk/)' },
-                    ]}
+                    options={DEAL_URL_SECTIONS.map((s) => ({
+                      value: s.kind,
+                      label: s.label,
+                      icon: s.countryFlagCode ? (
+                        <CountryFlag code={s.countryFlagCode} className="h-4 w-4" />
+                      ) : s.kind === 'local' ? (
+                        <MapPin className="h-3.5 w-3.5 text-[#741FA2]" />
+                      ) : (
+                        <Globe className="h-3.5 w-3.5 text-[#741FA2]" />
+                      ),
+                    }))}
                   />
                 </div>
 

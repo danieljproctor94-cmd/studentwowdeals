@@ -27,8 +27,20 @@ export type RawLocalDealTuple = readonly [
   tags: readonly string[],
 ];
 
+export type SitemapDealKind =
+  | 'online'
+  | 'local'
+  | 'au'
+  | 'nz'
+  | 'uk'
+  | 'us'
+  | 'ca'
+  | 'dk'
+  | 'es'
+  | 'fr';
+
 export interface SitemapDealEntry {
-  kind: 'online' | 'local' | 'uk';
+  kind: SitemapDealKind;
   slug: string;
   path: string;
   title: string;

@@ -25,13 +25,21 @@ const LOCAL_DEAL_SLUGS = new Set([
   'subway-australia',
 ]);
 
+const DEAL_PATH_PREFIXES = [
+  '/discounts/',
+  '/discount/',
+  '/au/',
+  '/nz/',
+  '/uk/',
+  '/us/',
+  '/ca/',
+  '/studierabatter/',
+  '/descuento-estudiantes/',
+  '/fr/',
+];
+
 export function getDealPath(deal: Pick<Deal, 'slug' | 'type'> & { url?: string }): string {
-  if (
-    deal.url &&
-    (deal.url.startsWith('/discounts/') ||
-      deal.url.startsWith('/discount/') ||
-      deal.url.startsWith('/uk/'))
-  ) {
+  if (deal.url && DEAL_PATH_PREFIXES.some((prefix) => deal.url!.startsWith(prefix))) {
     return deal.url;
   }
   const slug = deal.slug.replace(/^\/+|\/+$/g, '');

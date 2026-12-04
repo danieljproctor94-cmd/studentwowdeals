@@ -25,7 +25,12 @@ import {
   type SitemapDealEntry,
 } from '../data/sitemapCatalog';
 import { useCatalogDeals } from '../hooks/useCloudData';
-import { isSlugDeletedLocally } from '../lib/dealOverrides';
+import {
+  getDealPathForKind,
+  getDealSectionMeta,
+  isSlugDeletedLocally,
+  type DealKind,
+} from '../lib/dealOverrides';
 import { useApp } from '../context/AppContext';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
 import { ShareDealButton } from '../components/ShareDealButton';
@@ -35,7 +40,7 @@ import type { Deal } from '../types/deal';
 import NotFoundPage from './NotFoundPage';
 
 interface DealDetailPageProps {
-  kind: 'online' | 'local' | 'uk' | 'jasper';
+  kind: DealKind | 'jasper';
 }
 
 function generateDeterministicCode(slug: string): string {
@@ -91,10 +96,13 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
       DEALS.find((d) => d.slug.toLowerCase() === slug);
     const sitemapEntry =
       catalogEntries.find((c) => c.kind === kind && c.slug.toLowerCase() === slug) ??
-      findSitemapDeal(kind, slug);
+      (kind === 'online' || kind === 'local' || kind === 'uk'
+        ? findSitemapDeal(kind, slug)
+        : undefined);
 
     if (!sitemapEntry && !featured) return null;
 
+    const sectionMeta = getDealSectionMeta(kind);
     const entry: SitemapDealEntry = sitemapEntry
       ? {
           ...sitemapEntry,
@@ -108,14 +116,14 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
       : {
           kind,
           slug,
-          path: kind === 'local' ? `/discount/${slug}` : kind === 'uk' ? `/uk/${slug}` : `/discounts/${slug}`,
+          path: getDealPathForKind(kind, slug),
           title: featured!.title,
           brand: featured!.brand,
           category: featured!.category,
           logoUrl: featured!.logoUrl,
-          location: featured!.location,
+          location: featured!.location ?? sectionMeta.countryName,
           discountBadge: featured!.discountBadge,
-          tags: kind === 'local' ? ['In-Store'] : ['Online Code'],
+          tags: [sectionMeta.defaultTag],
         };
 
     return { entry, featured };
@@ -156,10 +164,16 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     CATEGORIES.find((c) => c.id === 'fashion')!;
 
   const isLocal = kind === 'local';
+  const sectionMeta = kind === 'jasper' ? null : getDealSectionMeta(kind);
   const rawLocation = featured?.location ?? entry.location;
+  const isGenericCountryOnly =
+    Boolean(rawLocation) &&
+    Boolean(sectionMeta?.countryName) &&
+    rawLocation!.trim().toLowerCase() === sectionMeta!.countryName!.toLowerCase();
   const hasPhysicalLocation =
     Boolean(rawLocation) &&
     kind !== 'uk' &&
+    !isGenericCountryOnly &&
     !/^online\b/i.test(rawLocation!.trim());
 
   const googleMapsInfo = (() => {
@@ -329,9 +343,9 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
           <Link to="/local-deals" className="hover:text-[#741FA2] hover:underline">
             Local Deals
           </Link>
-        ) : kind === 'uk' ? (
-          <Link to="/uk" className="hover:text-[#741FA2] hover:underline">
-            United Kingdom
+        ) : sectionMeta?.countryPath && sectionMeta.countryName ? (
+          <Link to={sectionMeta.countryPath} className="hover:text-[#741FA2] hover:underline">
+            {sectionMeta.countryName}
           </Link>
         ) : (
           <>

@@ -117,18 +117,23 @@ export default function App() {
                 {/* All 137 Local In-Store Deal Pages */}
                 <Route path="/discount/:slug" element={<DealDetailPage kind="local" />} />
 
-                {/* UK Country Page + All 12 UK-Specific Brand Deal Pages */}
+                {/* Canonical Country Pages + Country-Specific Deal Pages */}
                 <Route path="/uk" element={<CountryListPage forcedCode="uk" />} />
                 <Route path="/uk/:slug" element={<DealDetailPage kind="uk" />} />
-
-                {/* Canonical Country Pages matching studentwowdeals.com sitemap */}
                 <Route path="/au" element={<CountryListPage forcedCode="au" />} />
+                <Route path="/au/:slug" element={<DealDetailPage kind="au" />} />
                 <Route path="/descuento-estudiantes" element={<CountryListPage forcedCode="es" />} />
+                <Route path="/descuento-estudiantes/:slug" element={<DealDetailPage kind="es" />} />
                 <Route path="/studierabatter" element={<CountryListPage forcedCode="dk" />} />
+                <Route path="/studierabatter/:slug" element={<DealDetailPage kind="dk" />} />
                 <Route path="/nz" element={<CountryListPage forcedCode="nz" />} />
+                <Route path="/nz/:slug" element={<DealDetailPage kind="nz" />} />
                 <Route path="/us" element={<CountryListPage forcedCode="us" />} />
+                <Route path="/us/:slug" element={<DealDetailPage kind="us" />} />
                 <Route path="/ca" element={<CountryListPage forcedCode="ca" />} />
+                <Route path="/ca/:slug" element={<DealDetailPage kind="ca" />} />
                 <Route path="/fr" element={<CountryListPage forcedCode="fr" />} />
+                <Route path="/fr/:slug" element={<DealDetailPage kind="fr" />} />
                 <Route path="/country-list" element={<CountryListPage />} />
                 <Route path="/country/:code" element={<CountryLegacyRedirect />} />
 
