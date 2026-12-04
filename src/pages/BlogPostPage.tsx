@@ -272,6 +272,7 @@ export default function BlogPostPage() {
               title={post.title}
               brand="Student Wow Deals Blog"
               discountBadge={post.categoryLabel}
+              heading="Share this guide"
             />
           </div>
 

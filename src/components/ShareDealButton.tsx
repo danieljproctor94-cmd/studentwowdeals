@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, Link2, Mail, MessageCircle, Share2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
@@ -6,6 +6,7 @@ interface ShareDealButtonProps {
   title: string;
   brand: string;
   discountBadge: string;
+  heading?: string;
   className?: string;
   buttonClassName?: string;
 }
@@ -14,17 +15,53 @@ export function ShareDealButton({
   title,
   brand,
   discountBadge,
+  heading = 'Share this deal',
   className = '',
   buttonClassName = '',
 }: ShareDealButtonProps) {
   const { pushToast } = useApp();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [popoverStyle, setPopoverStyle] = useState<{ left?: number; width: number }>({
+    width: 288,
+  });
   const containerRef = useRef<HTMLDivElement>(null);
 
   const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
   const shareText = `${discountBadge} at ${brand} — ${title} on Student Wow Deals`;
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+  // Keep the popover strictly inside the viewport on every page & screen size
+  useLayoutEffect(() => {
+    if (!open || typeof window === 'undefined') return;
+    const updatePosition = () => {
+      const el = containerRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const margin = 12;
+      const width = Math.min(288, Math.max(220, vw - margin * 2));
+
+      // Prefer right-aligning with the trigger button when it fits cleanly on the left;
+      // otherwise prefer left-aligning; always clamp within [margin, vw - width - margin].
+      const rightAlignedX = rect.right - width;
+      const preferredViewportX =
+        rightAlignedX >= margin ? rightAlignedX : rect.left;
+      const clampedViewportX = Math.max(
+        margin,
+        Math.min(preferredViewportX, vw - width - margin),
+      );
+
+      setPopoverStyle({
+        left: Math.round(clampedViewportX - rect.left),
+        width,
+      });
+    };
+
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    return () => window.removeEventListener('resize', updatePosition);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -92,10 +129,14 @@ export function ShareDealButton({
       {open && (
         <div
           role="menu"
-          className="swd-hero-shadow absolute left-0 top-full z-40 mt-2 w-[min(288px,calc(100vw-3rem))] rounded-[12px] border border-slate-200/90 bg-white p-3.5 text-[#181818] md:left-auto md:right-0 md:w-72 dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-100"
+          style={{
+            left: popoverStyle.left !== undefined ? `${popoverStyle.left}px` : undefined,
+            width: `${popoverStyle.width}px`,
+          }}
+          className="swd-hero-shadow absolute top-full z-40 mt-2 rounded-[12px] border border-slate-200/90 bg-white p-3.5 text-[#181818] dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-100"
         >
           <p className="px-1 text-xs font-bold uppercase tracking-wider text-[#741FA2] dark:text-purple-300">
-            Share this deal
+            {heading}
           </p>
 
           {/* Social Share Grid */}
