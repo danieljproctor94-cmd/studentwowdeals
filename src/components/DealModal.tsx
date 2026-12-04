@@ -20,6 +20,8 @@ export function DealModal() {
   const {
     activeDeal,
     closeDealModal,
+    isAdmin,
+    userRole,
     verifiedEmail,
     isDealSaved,
     toggleSaveDeal,
@@ -54,7 +56,9 @@ export function DealModal() {
 
   const saved = isDealSaved(activeDeal.id);
   const upvoted = upvotedIds.includes(activeDeal.id);
-  const canRevealCode = !activeDeal.requiresVerification || Boolean(verifiedEmail);
+  const isVerifiedStudent =
+    Boolean(verifiedEmail) && (userRole === 'student' || isAdmin);
+  const canRevealCode = !activeDeal.requiresVerification || isVerifiedStudent;
 
   const activeDealKind = activeDeal.type === 'local' ? 'local' : 'online';
 
@@ -269,16 +273,27 @@ export function DealModal() {
             </button>
           </div>
 
-          <a
-            href={activeDeal.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => trackDealEvent(activeDealKind, activeDeal.slug, 'click')}
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#54366D]"
-          >
-            Go to {activeDeal.brand}
-            <ExternalLink className="h-4 w-4" />
-          </a>
+          {canRevealCode ? (
+            <a
+              href={activeDeal.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackDealEvent(activeDealKind, activeDeal.slug, 'click')}
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#54366D]"
+            >
+              Go to {activeDeal.brand}
+              <ExternalLink className="h-4 w-4" />
+            </a>
+          ) : (
+            <Link
+              to="/join-now"
+              onClick={closeDealModal}
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#54366D]"
+            >
+              <Lock className="h-4 w-4" />
+              Verify Student to Claim
+            </Link>
+          )}
         </div>
       </div>
     </div>

@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Copy,
   ExternalLink,
+  Lock,
   MapPin,
   Navigation,
   Pencil,
@@ -73,7 +74,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
   const slug = kind === 'jasper' ? 'jasper-ai' : (paramSlug ?? '').toLowerCase();
 
   const { entries: catalogEntries, deals } = useCatalogDeals();
-  const { isAdmin, isDealSaved, toggleSaveDeal, pushToast } = useApp();
+  const { isAdmin, userRole, verifiedEmail, isDealSaved, toggleSaveDeal, pushToast } = useApp();
 
   const [copied, setCopied] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -268,9 +269,16 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
   };
 
   const saved = isDealSaved(saveableDeal.id);
+  const requiresVerification =
+    getLocalOverrideBySlug(entry.slug)?.requiresVerification ??
+    featured?.requiresVerification ??
+    false;
+  const isVerifiedStudent =
+    Boolean(verifiedEmail) && (userRole === 'student' || isAdmin);
+  const canClaimDeal = !requiresVerification || isVerifiedStudent;
 
   const handleCopyCode = async () => {
-    if (!promoCode) return;
+    if (!promoCode || !canClaimDeal) return;
     const isInitialReveal = !revealed;
     setRevealed(true);
     trackDealEvent(kind, entry.slug, 'code_copy');
@@ -522,10 +530,18 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
             <div className="mt-5 rounded-[10px] border border-[#741FA2]/20 bg-[#741FA2]/[0.03] p-5 dark:border-purple-500/30 dark:bg-purple-950/30">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#741FA2] px-3 py-1 text-xs font-bold text-white">
-                    <Zap className="h-3.5 w-3.5 fill-current" />
-                    {entry.discountBadge}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#741FA2] px-3 py-1 text-xs font-bold text-white">
+                      <Zap className="h-3.5 w-3.5 fill-current" />
+                      {entry.discountBadge}
+                    </span>
+                    {requiresVerification && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#741FA2]/12 px-2.5 py-1 text-[11px] font-bold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
+                        <Lock className="h-3 w-3" />
+                        Verified Students Only
+                      </span>
+                    )}
+                  </div>
                   <h3 className="mt-2.5 text-lg font-bold text-[#020202] dark:text-white">
                     {entry.title}
                   </h3>
@@ -534,7 +550,42 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                   </p>
                 </div>
 
-                {promoCode ? (
+                {!canClaimDeal ? (
+                  <div className="flex shrink-0 flex-col gap-2 sm:items-end">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {promoCode && (
+                        <span className="inline-flex items-center gap-1.5 rounded-[8px] border-2 border-dashed border-[#741FA2]/40 bg-white px-3.5 py-2 font-mono text-xs font-bold tracking-wider text-slate-400 dark:bg-[#120B1A] dark:text-slate-400">
+                          <Lock className="h-3.5 w-3.5 text-[#741FA2]" />
+                          LOCKED
+                        </span>
+                      )}
+                      {verifiedEmail && userRole === 'business' ? (
+                        <span className="rounded-full border border-[#741FA2]/30 bg-white px-4 py-2 text-xs font-semibold text-[#741FA2] dark:bg-[#120B1A] dark:text-purple-200">
+                          Student Account Required
+                        </span>
+                      ) : (
+                        <>
+                          <Link
+                            to="/join-now"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D]"
+                          >
+                            <Lock className="h-3.5 w-3.5" />
+                            Verify &amp; Unlock Free
+                          </Link>
+                          <Link
+                            to="/login"
+                            className="inline-flex items-center justify-center rounded-full border border-[#741FA2]/35 bg-white px-4 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/8 dark:bg-[#120B1A] dark:text-purple-200"
+                          >
+                            Log In
+                          </Link>
+                        </>
+                      )}
+                    </div>
+                    <p className="text-[11px] font-medium text-[#3F3F3F] dark:text-slate-400">
+                      Sign in as a verified student to reveal &amp; claim this offer.
+                    </p>
+                  </div>
+                ) : promoCode ? (
                   <div className="flex shrink-0 flex-col gap-2 sm:items-end">
                     <div className="flex items-center gap-2">
                       <span className="rounded-[8px] border-2 border-dashed border-[#741FA2]/50 bg-white px-4 py-2 font-mono text-sm font-bold tracking-wider text-[#741FA2] dark:bg-[#120B1A] dark:text-[#00E5FF]">

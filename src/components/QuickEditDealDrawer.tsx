@@ -5,6 +5,7 @@ import {
   ExternalLink,
   Globe,
   Image as ImageIcon,
+  Lock,
   MapPin,
   Pencil,
   Sparkles,
@@ -418,6 +419,18 @@ export function QuickEditDealDrawer({
                   className="h-4 w-4 accent-[#741FA2]"
                 />
                 Trending
+              </label>
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#741FA2] cursor-pointer dark:text-purple-200">
+                <input
+                  type="checkbox"
+                  checked={draft.requiresVerification}
+                  onChange={(e) =>
+                    setDraft({ ...draft, requiresVerification: e.target.checked })
+                  }
+                  className="h-4 w-4 accent-[#741FA2]"
+                />
+                <Lock className="h-3.5 w-3.5" />
+                Verified Students Only
               </label>
             </div>
 

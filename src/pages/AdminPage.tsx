@@ -797,6 +797,7 @@ function AdminDealsDashboard({
   const [saving, setSaving] = useState(false);
 
   const [confirmDelete, setConfirmDelete] = useState<UnifiedDealRow | null>(null);
+  const [togglingVerifySlug, setTogglingVerifySlug] = useState<string | null>(null);
   const [showSqlModal, setShowSqlModal] = useState(false);
   const [copiedSql, setCopiedSql] = useState(false);
 
@@ -1132,6 +1133,33 @@ function AdminDealsDashboard({
       title: `Restored "${row.record.brand}"`,
       description: 'Reverted local draft back to catalog default.',
       variant: 'info',
+    });
+  };
+
+  const handleToggleRequiresVerification = async (row: UnifiedDealRow) => {
+    const nextRequired = !row.record.requiresVerification;
+    const updated: AdminDealRecord = {
+      ...row.record,
+      requiresVerification: nextRequired,
+      updatedAt: new Date().toISOString(),
+    };
+    setTogglingVerifySlug(row.record.slug);
+    saveLocalDealOverride(updated);
+    invalidateDealsCache();
+    setRevision((prev) => prev + 1);
+
+    const cloudRes = await upsertDealInCloud(adminRecordToDeal(updated));
+    notifyDealsUpdated();
+    setTogglingVerifySlug(null);
+
+    pushToast({
+      title: nextRequired
+        ? `Student login required for ${updated.brand}`
+        : `${updated.brand} is now open to public`,
+      description: cloudRes.ok
+        ? 'Synced live to Supabase Cloud.'
+        : 'Saved locally — run Cloud SQL to sync across devices.',
+      variant: 'success',
     });
   };
 
@@ -1597,6 +1625,28 @@ function AdminDealsDashboard({
                             onClick={(e) => e.stopPropagation()}
                           >
                             <div className="inline-flex items-center gap-1.5">
+                              <label
+                                title={
+                                  r.requiresVerification
+                                    ? 'Verified Student Only: users must be logged in & verified to claim/reveal'
+                                    : 'Open to Public: anyone can claim/reveal (check to require student login)'
+                                }
+                                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer select-none ${
+                                  r.requiresVerification
+                                    ? 'border-[#741FA2]/45 bg-[#741FA2]/10 text-[#741FA2] dark:border-purple-500/50 dark:bg-purple-500/20 dark:text-purple-200'
+                                    : 'border-slate-200 bg-white text-slate-600 hover:border-[#741FA2]/40 hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-300'
+                                } ${togglingVerifySlug === r.slug ? 'opacity-60 pointer-events-none' : ''}`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(r.requiresVerification)}
+                                  disabled={togglingVerifySlug === r.slug}
+                                  onChange={() => void handleToggleRequiresVerification(row)}
+                                  className="h-3.5 w-3.5 accent-[#741FA2] cursor-pointer"
+                                />
+                                <Lock className="h-3 w-3 shrink-0" />
+                                <span>Verify</span>
+                              </label>
                               <button
                                 type="button"
                                 onClick={() => openEditModal(row)}
