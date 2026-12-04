@@ -367,9 +367,9 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
           </div>
         )}
 
-        <div className="p-6 sm:p-8 lg:p-10">
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex items-start gap-4 sm:gap-5">
+        <div className="p-5 sm:p-8 lg:p-10">
+          <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between md:gap-6">
+            <div className="flex items-start gap-3.5 sm:gap-5">
               <PartnerLogo
                 name={entry.brand}
                 logoUrl={preferredLogo}
@@ -429,23 +429,24 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
               </div>
             </div>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+            <div className="grid w-full grid-cols-2 gap-2.5 border-t border-slate-100 pt-4 md:flex md:w-auto md:shrink-0 md:items-center md:border-t-0 md:pt-0 dark:border-purple-900/40">
               <ShareDealButton
                 title={entry.title}
                 brand={entry.brand}
                 discountBadge={entry.discountBadge}
+                className="w-full md:w-auto"
               />
               <button
                 type="button"
                 onClick={() => toggleSaveDeal(saveableDeal)}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition cursor-pointer ${
+                className={`inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition cursor-pointer md:h-10 md:w-auto ${
                   saved
                     ? 'border-[#741FA2] bg-[#741FA2]/10 text-[#741FA2] dark:text-purple-200'
                     : 'border-slate-200 bg-white text-[#181818] hover:border-[#741FA2] hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-slate-200'
                 }`}
               >
-                <Bookmark className={`h-4 w-4 ${saved ? 'fill-current' : ''}`} />
-                {saved ? 'Saved' : 'Save Deal'}
+                <Bookmark className={`h-4 w-4 shrink-0 ${saved ? 'fill-current' : ''}`} />
+                <span>{saved ? 'Saved' : 'Save Deal'}</span>
               </button>
             </div>
           </div>

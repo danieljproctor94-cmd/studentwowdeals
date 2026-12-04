@@ -6,9 +6,17 @@ interface ShareDealButtonProps {
   title: string;
   brand: string;
   discountBadge: string;
+  className?: string;
+  buttonClassName?: string;
 }
 
-export function ShareDealButton({ title, brand, discountBadge }: ShareDealButtonProps) {
+export function ShareDealButton({
+  title,
+  brand,
+  discountBadge,
+  className = '',
+  buttonClassName = '',
+}: ShareDealButtonProps) {
   const { pushToast } = useApp();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -65,26 +73,26 @@ export function ShareDealButton({ title, brand, discountBadge }: ShareDealButton
   const encodedWhatsapp = encodeURIComponent(`${shareText} ${shareUrl}`);
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className={`relative ${className}`}>
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition cursor-pointer ${
+        className={`inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition cursor-pointer md:h-10 md:w-auto ${
           open
             ? 'border-[#741FA2] bg-[#741FA2]/10 text-[#741FA2] dark:text-purple-200'
             : 'border-slate-200 bg-white text-[#181818] hover:border-[#741FA2] hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-slate-200'
-        }`}
+        } ${buttonClassName}`}
       >
-        <Share2 className="h-4 w-4" />
+        <Share2 className="h-4 w-4 shrink-0" />
         <span>Share</span>
       </button>
 
       {open && (
         <div
           role="menu"
-          className="swd-hero-shadow absolute right-0 top-full z-40 mt-2 w-72 max-w-[90vw] rounded-[12px] border border-slate-200/90 bg-white p-3.5 text-[#181818] dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-100"
+          className="swd-hero-shadow absolute left-0 top-full z-40 mt-2 w-[min(288px,calc(100vw-3rem))] rounded-[12px] border border-slate-200/90 bg-white p-3.5 text-[#181818] md:left-auto md:right-0 md:w-72 dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-100"
         >
           <p className="px-1 text-xs font-bold uppercase tracking-wider text-[#741FA2] dark:text-purple-300">
             Share this deal
