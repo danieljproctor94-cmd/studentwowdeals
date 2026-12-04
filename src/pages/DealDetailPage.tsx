@@ -233,11 +233,13 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     coverUrl: featured?.coverUrl,
     tags: entry.tags,
   });
+  const rawOutbound = featured?.url?.trim();
   const outboundUrl =
-    featured?.url ??
-    (kind === 'jasper'
-      ? 'https://www.jasper.ai/'
-      : `https://www.google.com/search?q=${encodeURIComponent(`${entry.brand} official student discount`)}`);
+    rawOutbound && /^https?:\/\//i.test(rawOutbound)
+      ? rawOutbound
+      : kind === 'jasper'
+        ? 'https://www.jasper.ai/'
+        : `https://www.google.com/search?q=${encodeURIComponent(`${entry.brand} official student discount`)}`;
 
   const saveableDeal: Deal = featured ?? {
     id: `${kind}-${entry.slug}`,
@@ -269,8 +271,15 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
 
   const handleCopyCode = async () => {
     if (!promoCode) return;
+    const isInitialReveal = !revealed;
     setRevealed(true);
     trackDealEvent(kind, entry.slug, 'code_copy');
+
+    if (isInitialReveal && outboundUrl) {
+      trackDealEvent(kind, entry.slug, 'click');
+      window.open(outboundUrl, '_blank', 'noopener,noreferrer');
+    }
+
     try {
       await navigator.clipboard.writeText(promoCode);
       setCopied(true);
