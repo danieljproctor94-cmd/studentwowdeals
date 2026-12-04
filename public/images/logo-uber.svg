@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Uber">
+  <rect width="200" height="200" rx="28" fill="#000000"/>
+  <text
+    x="100"
+    y="118"
+    text-anchor="middle"
+    fill="#FFFFFF"
+    font-family="'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, sans-serif"
+    font-size="60"
+    font-weight="600"
+    letter-spacing="-2.5"
+  >Uber</text>
+</svg>

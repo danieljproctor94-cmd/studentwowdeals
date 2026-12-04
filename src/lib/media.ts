@@ -12,7 +12,7 @@ export const BRAND_FEATURE_COVERS: Record<string, string> = {
   'event-cinemas-student-discount': '/images/local-cinebuzz-cover.jpg',
   'asus-student-discount': '/images/local-asus-cover.png',
   'temu-student-discount-code': '/images/card-temu.png',
-  uber: '/images/card-uber.png',
+  uber: '/images/feat-uber-rides.jpg',
   'wolt-student-discount': '/images/card-wolt.png',
   'grilld-student-discount': '/images/hero-grilld.jpg',
   'anytime-fitness-maroochydore': '/images/blog-gym.avif',
@@ -58,7 +58,7 @@ const CATEGORY_COVER_POOLS: Record<string, string[]> = {
   ],
   'student-travel': [
     '/images/feat-travel-flights.jpg',
-    '/images/card-uber.png',
+    '/images/feat-uber-rides.jpg',
     '/images/blog-europe.avif',
     '/images/country-au.jpg',
     '/images/country-nz.jpg',
@@ -123,9 +123,14 @@ export function resolveDealCover(input: {
   const used = input.usedCovers;
   const isAvailable = (url: string) => !used || !used.has(url);
 
-  if (input.coverUrl && isAvailable(input.coverUrl)) {
-    used?.add(input.coverUrl);
-    return input.coverUrl;
+  const normalizedCoverUrl =
+    input.coverUrl === '/images/card-uber.png'
+      ? '/images/feat-uber-rides.jpg'
+      : input.coverUrl;
+
+  if (normalizedCoverUrl && isAvailable(normalizedCoverUrl)) {
+    used?.add(normalizedCoverUrl);
+    return normalizedCoverUrl;
   }
 
   const slugKey = input.slug.toLowerCase();
@@ -155,7 +160,7 @@ export function resolveDealCover(input: {
     }
   }
 
-  const fallback = input.coverUrl ?? explicit ?? pool[hash % pool.length];
+  const fallback = normalizedCoverUrl ?? explicit ?? pool[hash % pool.length];
   used?.add(fallback);
   return fallback;
 }
