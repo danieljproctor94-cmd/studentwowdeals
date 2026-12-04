@@ -346,8 +346,10 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
             placeholder="Filter by brand, keyword, or tag (e.g. ASOS, Footwear, Pizza...)"
             ariaLabel="Filter deals by brand"
             onSubmitSearch={handleQueryChange}
-            onSelectBrand={(brandName, matchedDeal) => {
-              if (matchedDeal) {
+            onSelectBrand={(brandName, matchedDeal, targetPath) => {
+              if (targetPath) {
+                navigate(targetPath);
+              } else if (matchedDeal) {
                 navigate(getDealPath(matchedDeal));
               } else {
                 handleQueryChange(brandName);

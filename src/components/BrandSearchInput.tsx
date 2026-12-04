@@ -1,18 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X, Zap } from 'lucide-react';
-import { useBrandsAZ, useDeals } from '../hooks/useCloudData';
+import { useCatalogDeals } from '../hooks/useCloudData';
+import { getDealPath } from '../lib/routes';
 import type { Deal } from '../types/deal';
 import { PartnerLogo, resolveBrandLogo } from './PartnerLogo';
 
 interface PredictedBrand {
   key: string;
   name: string;
+  searchText: string;
   discount: string;
+  subtitle?: string;
+  path: string;
   logoUrl?: string;
   brandInitials: string;
   brandBg: string;
   brandText: string;
   deal?: Deal;
+  priority: number;
 }
 
 function BrandIcon({ item }: { item: PredictedBrand }) {
@@ -32,7 +37,7 @@ function BrandIcon({ item }: { item: PredictedBrand }) {
 interface BrandSearchInputProps {
   value: string;
   onChange: (value: string) => void;
-  onSelectBrand: (brandName: string, matchedDeal?: Deal) => void;
+  onSelectBrand: (brandName: string, matchedDeal?: Deal, targetPath?: string) => void;
   onSubmitSearch?: (query: string) => void;
   placeholder?: string;
   ariaLabel?: string;
@@ -71,82 +76,102 @@ export function BrandSearchInput({
   inputHeightClass = 'h-12',
   variant = 'default',
 }: BrandSearchInputProps) {
-  const { deals } = useDeals();
-  const { brands } = useBrandsAZ();
+  const { entries: catalogEntries, deals } = useCatalogDeals();
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Merge all deals + A-Z directory brands with real image icons for every brand
+  // Build exact 1:1 search index across ALL featured deals + 958+ catalog deals
   const allBrands = useMemo<PredictedBrand[]>(() => {
-    const byName = new Map<string, PredictedBrand>();
+    const bySlug = new Map<string, PredictedBrand>();
+    const dealsBySlug = new Map<string, Deal>(deals.map((d) => [d.slug.toLowerCase(), d]));
 
+    // 1. Add featured / cloud deals first (highest priority, exact canonical path)
     for (const d of deals) {
+      const slugKey = d.slug.toLowerCase();
       const cleanName = d.brand.trim();
-      const key = cleanName.toLowerCase();
-      if (!byName.has(key)) {
-        byName.set(key, {
-          key,
+      if (!bySlug.has(slugKey)) {
+        bySlug.set(slugKey, {
+          key: cleanName.toLowerCase(),
           name: cleanName,
+          searchText: `${cleanName} ${d.title} ${d.location ?? ''}`.toLowerCase(),
           discount: d.discountBadge,
+          subtitle: d.location,
+          path: getDealPath(d),
           logoUrl: resolveBrandLogo(cleanName, d.logoUrl),
           brandInitials: d.brandInitials,
           brandBg: d.brandBg,
           brandText: d.brandText,
           deal: d,
+          priority: d.featuredCode || d.featuredLocal ? 2 : 1,
         });
       }
     }
 
-    for (const list of Object.values(brands)) {
-      for (const item of list) {
-        const cleanName = item.name
-          .replace(/\s+Student Discount Code$/i, '')
-          .replace(/\s+Student Discount$/i, '')
-          .replace(/\s+Student Deal$/i, '')
-          .replace(/\s+Student Offer$/i, '')
-          .replace(/\s+CineBuzz Student$/i, '')
-          .trim();
-        const key = cleanName.toLowerCase();
-        if (!byName.has(key)) {
-          const matchedDeal = deals.find((d) => d.slug === item.slug);
-          byName.set(key, {
-            key,
-            name: cleanName,
-            discount: item.discount,
-            logoUrl: resolveBrandLogo(cleanName),
-            brandInitials: cleanName.slice(0, 2).toUpperCase(),
-            brandBg: 'bg-[#741FA2]',
-            brandText: 'text-white',
-            deal: matchedDeal,
-          });
-        }
-      }
+    // 2. Add every real brand/deal from the full 958+ sitemap catalog with its own exact path
+    for (const entry of catalogEntries) {
+      const slugKey = entry.slug.toLowerCase();
+      if (bySlug.has(slugKey)) continue;
+      const cleanName = entry.brand.trim();
+      const initials =
+        cleanName
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((w) => w[0])
+          .join('')
+          .toUpperCase() || cleanName.slice(0, 2).toUpperCase();
+
+      bySlug.set(slugKey, {
+        key: cleanName.toLowerCase(),
+        name: cleanName,
+        searchText: `${cleanName} ${entry.title} ${entry.location ?? ''} ${entry.tags.join(' ')}`.toLowerCase(),
+        discount: entry.discountBadge,
+        subtitle: entry.kind === 'local' ? entry.location : entry.kind === 'uk' ? 'United Kingdom' : undefined,
+        path: entry.path,
+        logoUrl: resolveBrandLogo(cleanName, entry.logoUrl),
+        brandInitials: initials,
+        brandBg: 'bg-[#741FA2]',
+        brandText: 'text-white',
+        deal: dealsBySlug.get(slugKey),
+        priority: 0,
+      });
     }
 
-    return Array.from(byName.values());
-  }, [deals, brands]);
+    return Array.from(bySlug.values());
+  }, [deals, catalogEntries]);
 
-  // Predict brand names starting from the very first typed letter (prefix matches first)
+  // Predict matching brands/deals from the first typed letter (exact/prefix brand matches first)
   const predictions = useMemo(() => {
     const q = value.trim().toLowerCase();
     if (!q) return [];
 
-    const startsWith: PredictedBrand[] = [];
-    const contains: PredictedBrand[] = [];
+    const exactOrStarts: PredictedBrand[] = [];
+    const nameContains: PredictedBrand[] = [];
+    const textContains: PredictedBrand[] = [];
 
     for (const brand of allBrands) {
-      if (brand.key.startsWith(q)) {
-        startsWith.push(brand);
+      if (brand.key === q || brand.key.startsWith(q)) {
+        exactOrStarts.push(brand);
       } else if (brand.key.includes(q)) {
-        contains.push(brand);
+        nameContains.push(brand);
+      } else if (brand.searchText.includes(q)) {
+        textContains.push(brand);
       }
     }
 
-    startsWith.sort((a, b) => a.name.localeCompare(b.name));
-    contains.sort((a, b) => a.name.localeCompare(b.name));
+    const byRank = (a: PredictedBrand, b: PredictedBrand) => {
+      if (a.key === q && b.key !== q) return -1;
+      if (b.key === q && a.key !== q) return 1;
+      if (a.priority !== b.priority) return b.priority - a.priority;
+      return a.name.localeCompare(b.name);
+    };
 
-    return [...startsWith, ...contains].slice(0, 8);
+    exactOrStarts.sort(byRank);
+    nameContains.sort(byRank);
+    textContains.sort(byRank);
+
+    return [...exactOrStarts, ...nameContains, ...textContains].slice(0, 8);
   }, [allBrands, value]);
 
   // Close dropdown on outside click
@@ -166,7 +191,7 @@ export function BrandSearchInput({
     onChange(item.name);
     setOpen(false);
     setActiveIndex(-1);
-    onSelectBrand(item.name, item.deal);
+    onSelectBrand(item.name, item.deal, item.path);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -275,7 +300,7 @@ export function BrandSearchInput({
               {predictions.map((item, idx) => {
                 const isActive = idx === activeIndex;
                 return (
-                  <li key={item.key} role="option" aria-selected={isActive}>
+                  <li key={item.path} role="option" aria-selected={isActive}>
                     <button
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
@@ -289,9 +314,16 @@ export function BrandSearchInput({
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <BrandIcon item={item} />
-                        <span className="truncate text-[15px] font-medium text-[#020202] dark:text-white">
-                          <HighlightMatch text={item.name} query={value} />
-                        </span>
+                        <div className="min-w-0">
+                          <span className="block truncate text-[15px] font-medium text-[#020202] dark:text-white">
+                            <HighlightMatch text={item.name} query={value} />
+                          </span>
+                          {item.subtitle && (
+                            <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">
+                              {item.subtitle}
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#741FA2]/10 px-2.5 py-0.5 text-xs font-semibold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">

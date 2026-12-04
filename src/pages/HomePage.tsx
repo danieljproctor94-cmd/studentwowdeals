@@ -67,8 +67,10 @@ export default function HomePage() {
                   placeholder="Type a brand (e.g. A for ASOS, Apple, AliExpress...)"
                   ariaLabel="Search student discount brands"
                   onSubmitSearch={handleHeroSearchSubmit}
-                  onSelectBrand={(brandName, matchedDeal) => {
-                    if (matchedDeal) {
+                  onSelectBrand={(brandName, matchedDeal, targetPath) => {
+                    if (targetPath) {
+                      navigate(targetPath);
+                    } else if (matchedDeal) {
                       navigate(getDealPath(matchedDeal));
                     } else {
                       navigate(`/discounts?q=${encodeURIComponent(brandName)}`);

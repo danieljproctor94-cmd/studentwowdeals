@@ -308,9 +308,11 @@ export function Navbar() {
                 onSubmitSearch={(q) => {
                   navigate(q ? `/discounts?q=${encodeURIComponent(q)}` : '/discounts');
                 }}
-                onSelectBrand={(brandName, matchedDeal) => {
+                onSelectBrand={(brandName, matchedDeal, targetPath) => {
                   setHeaderQuery('');
-                  if (matchedDeal) {
+                  if (targetPath) {
+                    navigate(targetPath);
+                  } else if (matchedDeal) {
                     navigate(getDealPath(matchedDeal));
                   } else {
                     navigate(`/discounts?q=${encodeURIComponent(brandName)}`);
@@ -760,10 +762,12 @@ export function Navbar() {
                   setMobileOpen(false);
                   navigate(q ? `/discounts?q=${encodeURIComponent(q)}` : '/discounts');
                 }}
-                onSelectBrand={(brandName, matchedDeal) => {
+                onSelectBrand={(brandName, matchedDeal, targetPath) => {
                   setHeaderQuery('');
                   setMobileOpen(false);
-                  if (matchedDeal) {
+                  if (targetPath) {
+                    navigate(targetPath);
+                  } else if (matchedDeal) {
                     navigate(getDealPath(matchedDeal));
                   } else {
                     navigate(`/discounts?q=${encodeURIComponent(brandName)}`);
