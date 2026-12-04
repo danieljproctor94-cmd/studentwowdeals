@@ -17,7 +17,6 @@ import {
   Globe,
   GripVertical,
   Kanban,
-  LayoutDashboard,
   List,
   Lock,
   Mail,
@@ -730,13 +729,6 @@ export default function LeadsDashboardPage() {
             <Database className="h-3.5 w-3.5 text-[#741FA2]" />
             Cloud SQL
           </button>
-          <Link
-            to="/admin"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#741FA2]/25 bg-[#741FA2]/8 px-4 py-2 text-xs font-semibold text-[#741FA2] transition hover:bg-[#741FA2] hover:text-white dark:border-purple-500/30 dark:bg-purple-500/15 dark:text-purple-200"
-          >
-            <LayoutDashboard className="h-3.5 w-3.5" />
-            Deals Admin
-          </Link>
           <Link
             to="/admin/users"
             className="inline-flex items-center gap-1.5 rounded-full border border-[#741FA2]/25 bg-[#741FA2]/8 px-4 py-2 text-xs font-semibold text-[#741FA2] transition hover:bg-[#741FA2] hover:text-white dark:border-purple-500/30 dark:bg-purple-500/15 dark:text-purple-200"
