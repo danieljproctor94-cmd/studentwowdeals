@@ -22,6 +22,7 @@ import type { CategoryId, Deal, DealType } from '../types/deal';
 import { DealCard } from '../components/DealCard';
 import { BrandSearchInput } from '../components/BrandSearchInput';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
+import { ThemedSelect } from '../components/ThemedSelect';
 import { getCountryPath, getDealPath } from '../lib/routes';
 import { resolveDealCover } from '../lib/media';
 
@@ -355,36 +356,35 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
           />
         </div>
 
-        <div className="relative flex items-center">
-          <Filter className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#741FA2] dark:text-purple-300" />
-          <select
-            value={dealType}
-            onChange={(e) => {
-              setDealType(e.target.value as DealType | 'all');
-              setVisibleCount(PAGE_SIZE);
-            }}
-            aria-label="Filter by deal type"
-            className="h-11 w-full rounded-full border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-3 text-sm font-medium text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-slate-200"
-          >
-            <option value="all">All Offer Types</option>
-            <option value="code">Online Student Codes</option>
-            <option value="local">Local In-Store Deals</option>
-          </select>
-        </div>
+        <ThemedSelect
+          value={dealType}
+          onChange={(val) => {
+            setDealType(val as DealType | 'all');
+            setVisibleCount(PAGE_SIZE);
+          }}
+          ariaLabel="Filter by deal type"
+          variant="pill"
+          leftIcon={<Filter className="h-4 w-4" />}
+          options={[
+            { value: 'all', label: 'All Offer Types' },
+            { value: 'code', label: 'Online Student Codes' },
+            { value: 'local', label: 'Local In-Store Deals' },
+          ]}
+        />
 
-        <div className="relative flex items-center">
-          <SlidersHorizontal className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#741FA2] dark:text-purple-300" />
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortOption)}
-            aria-label="Sort deals"
-            className="h-11 w-full rounded-full border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-3 text-sm font-medium text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-slate-200"
-          >
-            <option value="popular">Most Verified</option>
-            <option value="highest">Highest Discount</option>
-            <option value="expiring">Ending Soonest</option>
-          </select>
-        </div>
+        <ThemedSelect
+          value={sortBy}
+          onChange={(val) => setSortBy(val as SortOption)}
+          ariaLabel="Sort deals"
+          variant="pill"
+          menuAlign="right"
+          leftIcon={<SlidersHorizontal className="h-4 w-4" />}
+          options={[
+            { value: 'popular', label: 'Most Verified' },
+            { value: 'highest', label: 'Highest Discount' },
+            { value: 'expiring', label: 'Ending Soonest' },
+          ]}
+        />
       </div>
 
       {/* Featured Brands Section (always 6 per category, no count label) */}

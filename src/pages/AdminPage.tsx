@@ -53,6 +53,7 @@ import {
 } from '../lib/dealOverrides';
 import { resolveDealCover } from '../lib/media';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
+import { ThemedSelect } from '../components/ThemedSelect';
 import type { CategoryId, DealType } from '../types/deal';
 
 interface AdminPageProps {
@@ -1028,33 +1029,37 @@ function AdminDealsDashboard({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <select
-              aria-label="Filter by category"
+            <ThemedSelect
+              ariaLabel="Filter by category"
               value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="h-10 rounded-[10px] border border-slate-200 bg-white px-3 text-sm font-medium text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
-            >
-              <option value="all">All Categories</option>
-              {PRIMARY_CATEGORIES.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              onChange={setCategoryFilter}
+              variant="field"
+              size="sm"
+              leftIcon={<Tag className="h-3.5 w-3.5" />}
+              className="min-w-[185px]"
+              options={[
+                { value: 'all', label: 'All Categories' },
+                ...PRIMARY_CATEGORIES.map((c) => ({ value: c.id, label: c.name })),
+              ]}
+            />
 
-            <select
-              aria-label="Filter by deal scope"
+            <ThemedSelect
+              ariaLabel="Filter by deal scope"
               value={scopeFilter}
-              onChange={(e) => setScopeFilter(e.target.value as ScopeFilter)}
-              className="h-10 rounded-[10px] border border-slate-200 bg-white px-3 text-sm font-medium text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
-            >
-              <option value="all">All Deal Types ({stats.total})</option>
-              <option value="featured">Featured ({stats.featured})</option>
-              <option value="online">Online Codes ({stats.online})</option>
-              <option value="local">Local In-Store ({stats.local})</option>
-              <option value="uk">UK Exclusive ({stats.uk})</option>
-              <option value="edited">Edited / Custom ({stats.edited})</option>
-            </select>
+              onChange={(val) => setScopeFilter(val as ScopeFilter)}
+              variant="field"
+              size="sm"
+              menuAlign="right"
+              className="min-w-[205px]"
+              options={[
+                { value: 'all', label: 'All Deal Types', badge: stats.total },
+                { value: 'featured', label: 'Featured', badge: stats.featured },
+                { value: 'online', label: 'Online Codes', badge: stats.online },
+                { value: 'local', label: 'Local In-Store', badge: stats.local },
+                { value: 'uk', label: 'UK Exclusive', badge: stats.uk },
+                { value: 'edited', label: 'Edited / Custom', badge: stats.edited },
+              ]}
+            />
 
             {(overrideCounts.edited > 0 || overrideCounts.deleted > 0) && (
               <button
@@ -1371,60 +1376,64 @@ function AdminDealsDashboard({
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                     Category
                   </label>
-                  <select
+                  <ThemedSelect
+                    ariaLabel="Deal category"
                     value={draft.category}
-                    onChange={(e) =>
-                      setDraft((prev) => ({ ...prev, category: e.target.value as CategoryId }))
+                    onChange={(val) =>
+                      setDraft((prev) => ({ ...prev, category: val as CategoryId }))
                     }
-                    className="mt-1.5 h-10 w-full rounded-[9px] border border-slate-200 bg-[#FAFAFA] px-2.5 text-sm text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
-                  >
-                    {PRIMARY_CATEGORIES.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    variant="field"
+                    size="sm"
+                    className="mt-1.5"
+                    options={PRIMARY_CATEGORIES.map((c) => ({ value: c.id, label: c.name }))}
+                  />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                     URL Section
                   </label>
-                  <select
+                  <ThemedSelect
+                    ariaLabel="Deal URL section"
                     value={draft.kind}
-                    onChange={(e) => {
-                      const nextKind = e.target.value as DealKind;
+                    onChange={(val) => {
+                      const nextKind = val as DealKind;
                       setDraft((prev) => ({
                         ...prev,
                         kind: nextKind,
-                        type: nextKind === 'local' ? 'local' : prev.type === 'local' ? 'code' : prev.type,
+                        type:
+                          nextKind === 'local'
+                            ? 'local'
+                            : prev.type === 'local'
+                              ? 'code'
+                              : prev.type,
                       }));
                     }}
-                    className="mt-1.5 h-10 w-full rounded-[9px] border border-slate-200 bg-[#FAFAFA] px-2.5 text-sm text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
-                  >
-                    <option value="online">Online (/discounts/)</option>
-                    <option value="local">Local (/discount/)</option>
-                    <option value="uk">UK (/uk/)</option>
-                  </select>
+                    variant="field"
+                    size="sm"
+                    className="mt-1.5"
+                    options={[
+                      { value: 'online', label: 'Online (/discounts/)' },
+                      { value: 'local', label: 'Local (/discount/)' },
+                      { value: 'uk', label: 'UK (/uk/)' },
+                    ]}
+                  />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                     Deal Type
                   </label>
-                  <select
+                  <ThemedSelect
+                    ariaLabel="Deal type"
                     value={draft.type}
-                    onChange={(e) =>
-                      setDraft((prev) => ({ ...prev, type: e.target.value as DealType }))
-                    }
-                    className="mt-1.5 h-10 w-full rounded-[9px] border border-slate-200 bg-[#FAFAFA] px-2.5 text-sm text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
-                  >
-                    {DEAL_TYPES.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setDraft((prev) => ({ ...prev, type: val as DealType }))}
+                    variant="field"
+                    size="sm"
+                    menuAlign="right"
+                    className="mt-1.5"
+                    options={DEAL_TYPES.map((t) => ({ value: t.id, label: t.label }))}
+                  />
                 </div>
               </div>
 

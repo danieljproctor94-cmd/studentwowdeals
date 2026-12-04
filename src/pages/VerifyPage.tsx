@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Lock, LogOut, Mail, ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { CountryFlag } from '../components/CountryFlag';
+import { ThemedSelect } from '../components/ThemedSelect';
 
 const SIGNUP_COUNTRIES: { code: string; name: string }[] = [
   { code: 'AU', name: 'Australia' },
@@ -238,25 +239,23 @@ export default function VerifyPage() {
                 >
                   Select your country
                 </label>
-                <div className="relative mt-1.5">
-                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2">
-                    <CountryFlag code={selectedFlagCode} className="h-5 w-5" />
-                  </span>
-                  <select
+                <div className="mt-1.5">
+                  <ThemedSelect
                     id="join-country"
+                    ariaLabel="Select your country"
                     value={country}
-                    onChange={(e) => {
+                    onChange={(val) => {
                       setUserEditedCountry(true);
-                      setCountry(e.target.value);
+                      setCountry(val);
                     }}
-                    className="h-11 w-full rounded-[8px] border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-11 pr-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
-                  >
-                    {countryOptions.map((c) => (
-                      <option key={c.code} value={c.name}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    variant="field"
+                    leftIcon={<CountryFlag code={selectedFlagCode} className="h-5 w-5" />}
+                    options={countryOptions.map((c) => ({
+                      value: c.name,
+                      label: c.name,
+                      icon: <CountryFlag code={c.code} className="h-5 w-5" />,
+                    }))}
+                  />
                 </div>
               </div>
 
