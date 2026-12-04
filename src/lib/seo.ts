@@ -521,13 +521,21 @@ function buildDealSeo(
   });
   const ogImage = toAbsoluteUrl(origin, coverPath);
 
+  const effectiveBadge = featured?.discountBadge ?? entry.discountBadge;
+  const effectiveBrand = featured?.brand ?? entry.brand;
+  const hasStudentDiscountInTitle = /student discount/i.test(entry.title);
+
   const title = isLocal
-    ? `${entry.title} Student Discount ${CURRENT_YEAR}`
-    : `${entry.discountBadge !== 'Student Code' && !entry.title.toLowerCase().includes(entry.discountBadge.toLowerCase()) ? `${entry.discountBadge} ` : ''}${entry.title} ${CURRENT_MONTH_YEAR}`;
+    ? hasStudentDiscountInTitle
+      ? `${entry.title} ${CURRENT_YEAR}`
+      : `${entry.title} Student Discount ${CURRENT_YEAR}`
+    : `${effectiveBadge !== 'Student Code' && !entry.title.toLowerCase().includes(effectiveBadge.toLowerCase()) ? `${effectiveBadge} ` : ''}${entry.title} ${CURRENT_MONTH_YEAR}`;
 
   const description = isLocal
-    ? `Get the latest ${entry.brand} student discount${entry.location ? ` in ${entry.location}` : ''} at Student Wow Deals. ${entry.title} — verified for ${CURRENT_YEAR}.`
-    : `Save with a verified ${entry.brand} student discount code (${entry.discountBadge}). Apply the promo code at checkout. Visit Student Wow Deals for active ${entry.brand} student discounts.`;
+    ? `Get the latest ${effectiveBrand} student discount${entry.location ? ` in ${entry.location}` : ''} at Student Wow Deals. ${entry.title} — verified for ${CURRENT_YEAR}.`
+    : effectiveBadge !== 'Student Code'
+      ? `Save ${effectiveBadge} with a verified ${effectiveBrand} student discount code. Apply the promo code at checkout. Visit Student Wow Deals for active ${effectiveBrand} student discounts.`
+      : `Save with a verified ${effectiveBrand} student discount code. Apply the promo code at checkout. Visit Student Wow Deals for active ${effectiveBrand} student discounts.`;
 
   const faqs = isLocal
     ? [
