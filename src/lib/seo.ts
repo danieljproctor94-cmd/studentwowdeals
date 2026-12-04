@@ -1,5 +1,11 @@
 import { CATEGORIES, DEALS } from '../data/deals';
-import { BLOG_ARTICLES, COUNTRIES, DISCOUNT_FAQS } from '../data/siteData';
+import { COUNTRIES, DISCOUNT_FAQS } from '../data/siteData';
+import {
+  BLOG_POSTS,
+  getBlogCategoryInfo,
+  getBlogPostBySlug,
+  getBlogPostsByCategory,
+} from '../data/blogIndex';
 import {
   findSitemapDeal,
   getAllLocalDeals,
@@ -864,6 +870,173 @@ export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN):
     }
   }
 
+  // 5b. Blog Our Authors (/blog/our-authors), Blog Categories (/blog/category/:cat), & All 136 Blog Posts (/blog/:slug)
+  if (segs[0] === 'blog' && segs.length === 2 && segs[1] === 'our-authors') {
+    const canonical = `${normalizedOrigin}/blog/our-authors`;
+    const ogImage = toAbsoluteUrl(normalizedOrigin, '/images/why-wow-deals.jpg');
+    return {
+      title: 'Our Authors — Student Wow Deals Blog',
+      description:
+        'Meet Daniel Proctor and the Student Wow Deals editorial team behind our 136+ student money-saving, budgeting, travel, and discount guides.',
+      canonical,
+      robots: 'follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large',
+      ogType: 'website',
+      ogImage,
+      ogImageAlt: 'Student Wow Deals Blog Authors',
+      statusCode: 200,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          ...buildOrgAndWebsiteNodes(normalizedOrigin),
+          {
+            '@type': 'AboutPage',
+            '@id': `${canonical}#webpage`,
+            url: canonical,
+            name: 'Our Authors — Student Wow Deals Blog',
+            description:
+              'Meet the writers and student deal researchers behind Student Wow Deals.',
+            isPartOf: { '@id': `${normalizedOrigin}/#website` },
+            breadcrumb: { '@id': `${canonical}#breadcrumb` },
+            inLanguage: 'en-US',
+          },
+          buildBreadcrumbNode(normalizedOrigin, canonical, [
+            { name: 'Home', path: '/' },
+            { name: 'Blog', path: '/blog' },
+            { name: 'Our Authors', path: '/blog/our-authors' },
+          ]),
+        ],
+      },
+    };
+  }
+
+  if (segs[0] === 'blog' && segs[1] === 'category' && segs.length === 3) {
+    const catSlug = segs[2];
+    const catPosts = getBlogPostsByCategory(catSlug);
+    const catInfo = getBlogCategoryInfo(catSlug);
+    if (catInfo || catPosts.length > 0) {
+      const catName =
+        catInfo?.name ??
+        catSlug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+      const canonical = `${normalizedOrigin}/blog/category/${catInfo?.slug ?? catSlug}`;
+      const description =
+        catInfo?.description ??
+        `Browse ${catPosts.length} ${catName} student guides and money-saving tips on the Student Wow Deals Blog.`;
+      const ogImage = toAbsoluteUrl(
+        normalizedOrigin,
+        catPosts[0]?.image ?? '/images/blog-budget.avif',
+      );
+      return {
+        title: `${catName} — Student Wow Deals Blog`,
+        description,
+        canonical,
+        robots: 'follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large',
+        ogType: 'website',
+        ogImage,
+        ogImageAlt: `${catName} Student Blog Guides`,
+        statusCode: 200,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            ...buildOrgAndWebsiteNodes(normalizedOrigin),
+            {
+              '@type': 'CollectionPage',
+              '@id': `${canonical}#webpage`,
+              url: canonical,
+              name: `${catName} — Student Wow Deals Blog`,
+              description,
+              isPartOf: { '@id': `${normalizedOrigin}/#website` },
+              breadcrumb: { '@id': `${canonical}#breadcrumb` },
+              inLanguage: 'en-US',
+            },
+            buildBreadcrumbNode(normalizedOrigin, canonical, [
+              { name: 'Home', path: '/' },
+              { name: 'Blog', path: '/blog' },
+              { name: catName, path: `/blog/category/${catInfo?.slug ?? catSlug}` },
+            ]),
+            {
+              '@type': 'ItemList',
+              '@id': `${canonical}#posts`,
+              name: `${catName} Blog Posts`,
+              numberOfItems: catPosts.length,
+              itemListElement: catPosts.slice(0, 12).map((p, idx) => ({
+                '@type': 'ListItem',
+                position: idx + 1,
+                name: p.title,
+                url: `${normalizedOrigin}/blog/${p.slug}`,
+              })),
+            },
+          ],
+        },
+      };
+    }
+  }
+
+  if (segs[0] === 'blog' && segs.length === 2) {
+    const blogPost = getBlogPostBySlug(segs[1]);
+    if (blogPost) {
+      const canonical = `${normalizedOrigin}/blog/${blogPost.slug}`;
+      const ogImage = toAbsoluteUrl(normalizedOrigin, blogPost.image);
+      const seoTitle = blogPost.title.includes(SITE_NAME)
+        ? blogPost.title
+        : `${blogPost.title} | ${SITE_NAME}`;
+      return {
+        title: seoTitle,
+        description: blogPost.excerpt,
+        canonical,
+        robots: 'follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large',
+        ogType: 'article',
+        ogImage,
+        ogImageAlt: blogPost.imageAlt || blogPost.title,
+        statusCode: 200,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            ...buildOrgAndWebsiteNodes(normalizedOrigin),
+            {
+              '@type': 'WebPage',
+              '@id': `${canonical}#webpage`,
+              url: canonical,
+              name: seoTitle,
+              description: blogPost.excerpt,
+              isPartOf: { '@id': `${normalizedOrigin}/#website` },
+              breadcrumb: { '@id': `${canonical}#breadcrumb` },
+              datePublished: blogPost.isoDate,
+              dateModified: blogPost.isoModified,
+              inLanguage: 'en-US',
+            },
+            buildBreadcrumbNode(normalizedOrigin, canonical, [
+              { name: 'Home', path: '/' },
+              { name: 'Blog', path: '/blog' },
+              { name: blogPost.categoryLabel, path: `/blog/category/${blogPost.category}` },
+              { name: blogPost.title, path: `/blog/${blogPost.slug}` },
+            ]),
+            {
+              '@type': 'BlogPosting',
+              '@id': `${canonical}#article`,
+              mainEntityOfPage: { '@id': `${canonical}#webpage` },
+              headline: blogPost.title,
+              description: blogPost.excerpt,
+              image: {
+                '@type': 'ImageObject',
+                url: ogImage,
+              },
+              articleSection: blogPost.categoryLabel,
+              datePublished: blogPost.isoDate,
+              dateModified: blogPost.isoModified,
+              author: {
+                '@type': 'Person',
+                name: blogPost.author,
+                url: `${normalizedOrigin}/blog/our-authors`,
+              },
+              publisher: { '@id': `${normalizedOrigin}/#organization` },
+              inLanguage: 'en-US',
+            },
+          ],
+        },
+      };
+    }
+  }
+
   // 6. Static Core, Legal, Tour, Blog & Utility Pages
   const staticMeta = STATIC_PAGE_SEO[lowerPath];
   if (staticMeta) {
@@ -912,15 +1085,20 @@ export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN):
         '@type': 'ItemList',
         '@id': `${canonical}#posts`,
         name: 'Student Wow Deals Blog Articles',
-        itemListElement: BLOG_ARTICLES.map((post, idx) => ({
+        numberOfItems: BLOG_POSTS.length,
+        itemListElement: BLOG_POSTS.slice(0, 12).map((post, idx) => ({
           '@type': 'ListItem',
           position: idx + 1,
+          url: `${normalizedOrigin}/blog/${post.slug}`,
           item: {
             '@type': 'BlogPosting',
             headline: post.title,
             description: post.excerpt,
+            url: `${normalizedOrigin}/blog/${post.slug}`,
+            datePublished: post.isoDate,
+            dateModified: post.isoModified,
             image: toAbsoluteUrl(normalizedOrigin, post.image),
-            author: { '@type': 'Organization', name: SITE_NAME },
+            author: { '@type': 'Person', name: post.author },
             publisher: { '@id': `${normalizedOrigin}/#organization` },
           },
         })),

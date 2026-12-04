@@ -18,6 +18,7 @@ const DealDetailPage = lazy(() => import('./pages/DealDetailPage'));
 const LocalDealsPage = lazy(() => import('./pages/LocalDealsPage'));
 const BrandsPage = lazy(() => import('./pages/BrandsPage'));
 const BlogPage = lazy(() => import('./pages/BlogPage'));
+const BlogPostPage = lazy(() => import('./pages/BlogPostPage'));
 const AccommodationPage = lazy(() => import('./pages/AccommodationPage'));
 const AboutUsPage = lazy(() => import('./pages/AboutUsPage'));
 const HowItWorksPage = lazy(() => import('./pages/HowItWorksPage'));
@@ -159,6 +160,7 @@ export default function App() {
                 <Route path="/brands" element={<BrandsPage />} />
                 <Route path="/blog" element={<BlogPage />} />
                 <Route path="/blog/category/:category" element={<BlogPage />} />
+                <Route path="/blog/:slug" element={<BlogPostPage />} />
                 <Route path="/student-accommodation" element={<AccommodationPage />} />
                 <Route path="/how-it-works" element={<HowItWorksPage />} />
                 <Route path="/about-us" element={<AboutUsPage />} />

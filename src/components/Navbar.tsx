@@ -44,9 +44,11 @@ const BLOG_MENU = [
   { label: 'All Blog Guides', to: '/blog' },
   { label: 'Save Money', to: '/blog/category/save-money' },
   { label: 'Make Money', to: '/blog/category/make-money' },
-  { label: 'Banking & Budgeting', to: '/blog/category/budgeting' },
+  { label: 'Banking & Budgeting', to: '/blog/category/student-banking' },
+  { label: 'Study & Uni Life', to: '/blog/category/study' },
+  { label: 'Student Travel', to: '/blog/category/travel' },
   { label: 'Top 10 List', to: '/blog/category/top-10-deals' },
-  { label: 'Write For Us', to: '/contact' },
+  { label: 'Our Authors', to: '/blog/our-authors' },
 ];
 
 const MORE_MENU = [

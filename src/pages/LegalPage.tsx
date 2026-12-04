@@ -6,6 +6,7 @@ import {
   getAllOnlineDeals,
   getAllUkDeals,
 } from '../data/sitemapCatalog';
+import { BLOG_POSTS } from '../data/blogIndex';
 import {
   PRIVACY_POLICY_HTML,
   PRIVACY_POLICY_LAST_UPDATED,
@@ -50,6 +51,20 @@ export default function LegalPage({ mode }: LegalPageProps) {
           )
         : ukDeals,
     [ukDeals, q],
+  );
+  const filteredBlog = useMemo(
+    () =>
+      mode !== 'sitemap'
+        ? []
+        : q
+          ? BLOG_POSTS.filter(
+              (p) =>
+                p.title.toLowerCase().includes(q) ||
+                p.slug.toLowerCase().includes(q) ||
+                p.categoryLabel.toLowerCase().includes(q),
+            )
+          : BLOG_POSTS,
+    [mode, q],
   );
 
   return (
@@ -195,6 +210,27 @@ export default function LegalPage({ mode }: LegalPageProps) {
                 </ul>
               </div>
             </div>
+
+            {/* Blog Articles (136) */}
+            {filteredBlog.length > 0 && (
+              <div className="mt-10 border-t border-slate-200/80 pt-8 dark:border-purple-900/50">
+                <h2 className="text-lg font-bold text-[#741FA2] dark:text-purple-300">
+                  Student Blog Guides ({filteredBlog.length})
+                </h2>
+                <ul className="mt-4 grid gap-x-6 gap-y-2 text-sm text-[#181818] sm:grid-cols-2 lg:grid-cols-3 dark:text-slate-300">
+                  {filteredBlog.map((post) => (
+                    <li key={post.slug} className="truncate">
+                      <Link
+                        to={`/blog/${post.slug}`}
+                        className="hover:text-[#741FA2] hover:underline"
+                      >
+                        {post.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {/* UK Student Discount Pages (12) */}
             {filteredUk.length > 0 && (

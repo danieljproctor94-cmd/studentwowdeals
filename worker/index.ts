@@ -32,6 +32,8 @@ function resolveLegacyRedirect(pathname: string): string | null {
   const lower = clean.toLowerCase();
 
   if (lower === '/deals') return '/discounts';
+  if (lower === '/blog/category/budgeting') return '/blog/category/student-banking';
+  if (lower === '/blog/student-budget-guide') return '/blog/budget-tips-for-students';
   if (lower.startsWith('/deals/')) {
     const slug = lower.slice('/deals/'.length);
     return LEGACY_CATEGORY_REDIRECTS[slug] ?? `/discounts/${slug}`;
