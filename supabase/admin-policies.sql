@@ -363,3 +363,31 @@ select
   cm.created_at
 from public.contact_messages cm
 on conflict (source_record_id) do nothing;
+
+-- Privacy-safe recent joiners feed for the /join-now popup (first name + last initial + country only)
+create or replace function public.get_recent_join_activity(limit_count integer default 10)
+returns table (
+  display_name text,
+  country text,
+  joined_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    case
+      when nullif(trim(coalesce(last_name, '')), '') is not null
+        then initcap(trim(first_name)) || ' ' || upper(left(trim(last_name), 1)) || '.'
+      else initcap(trim(first_name))
+    end as display_name,
+    coalesce(nullif(trim(country), ''), 'Australia') as country,
+    created_at as joined_at
+  from public.profiles
+  where nullif(trim(coalesce(first_name, '')), '') is not null
+  order by created_at desc
+  limit greatest(1, least(coalesce(limit_count, 10), 25));
+$$;
+
+grant execute on function public.get_recent_join_activity(integer) to anon, authenticated;

@@ -1076,3 +1076,27 @@ export async function deleteLeadInCloud(
     };
   }
 }
+
+export interface RecentJoinerRecord {
+  displayName: string;
+  country: string;
+  joinedAt: string;
+}
+
+export async function fetchRecentJoiners(limitCount = 10): Promise<RecentJoinerRecord[]> {
+  try {
+    const { data, error } = await supabase.rpc('get_recent_join_activity', {
+      limit_count: limitCount,
+    });
+    if (error || !Array.isArray(data)) return [];
+    return (data as { display_name?: string; country?: string; joined_at?: string }[])
+      .filter((row) => Boolean(row.display_name && row.display_name.trim()))
+      .map((row) => ({
+        displayName: (row.display_name ?? '').trim(),
+        country: (row.country ?? 'Australia').trim() || 'Australia',
+        joinedAt: row.joined_at ?? new Date().toISOString(),
+      }));
+  } catch {
+    return [];
+  }
+}

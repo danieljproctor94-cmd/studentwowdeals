@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Lock, LogOut, Mail, ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { CountryFlag } from '../components/CountryFlag';
+import { RecentJoinPopup, recordLocalRecentJoiner } from '../components/RecentJoinPopup';
 import { ThemedSelect } from '../components/ThemedSelect';
 
 const SIGNUP_COUNTRIES: { code: string; name: string }[] = [
@@ -99,6 +100,7 @@ export default function VerifyPage() {
       setError(res.error);
       return;
     }
+    recordLocalRecentJoiner(firstName, lastName, country);
     setFirstName('');
     setLastName('');
     setEmail('');
@@ -314,6 +316,7 @@ export default function VerifyPage() {
           </div>
         )}
       </div>
+      {!verifiedEmail && <RecentJoinPopup preferredCountryCode={selectedFlagCode || countryCode} />}
     </div>
   );
 }
