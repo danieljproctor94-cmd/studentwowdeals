@@ -11,7 +11,7 @@ export const BRAND_FEATURE_COVERS: Record<string, string> = {
   'decathlon-student-discount': '/images/local-decathlon-cover.jpg',
   'event-cinemas-student-discount': '/images/local-cinebuzz-cover.jpg',
   'asus-student-discount': '/images/local-asus-cover.png',
-  'temu-student-discount-code': '/images/card-temu.png',
+  'temu-student-discount-code': '/images/feat-temu-shopping.jpg',
   uber: '/images/feat-uber-rides.jpg',
   'wolt-student-discount': '/images/card-wolt.png',
   'grilld-student-discount': '/images/hero-grilld.jpg',
@@ -26,7 +26,7 @@ const CATEGORY_COVER_POOLS: Record<string, string[]> = {
     '/images/feat-fashion-streetwear.jpg',
     '/images/feat-fashion-boutique.jpg',
     '/images/blog-clothing.avif',
-    '/images/card-temu.png',
+    '/images/feat-temu-shopping.jpg',
     '/images/why-wow-deals.jpg',
     '/images/feat-health-beauty.jpg',
   ],
@@ -126,7 +126,9 @@ export function resolveDealCover(input: {
   const normalizedCoverUrl =
     input.coverUrl === '/images/card-uber.png'
       ? '/images/feat-uber-rides.jpg'
-      : input.coverUrl;
+      : input.coverUrl === '/images/card-temu.png'
+        ? '/images/feat-temu-shopping.jpg'
+        : input.coverUrl;
 
   if (normalizedCoverUrl && isAvailable(normalizedCoverUrl)) {
     used?.add(normalizedCoverUrl);

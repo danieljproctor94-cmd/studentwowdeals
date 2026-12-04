@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Temu">
+  <rect width="200" height="200" rx="34" fill="#FB7701"/>
+  <!-- Minimalist shopping icons row above wordmark -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.96">
+    <!-- Dress / apparel -->
+    <path d="M40 50 L49 50 L53 60 L60 76 L33 76 L40 60 Z"/>
+    <!-- Sneakers / shoe -->
+    <path d="M74 74 L102 74 C104 74 105 70 101 68 L91 63 L85 54 L76 58 L74 74 Z"/>
+    <!-- Shopping bag -->
+    <rect x="115" y="54" width="22" height="22" rx="3"/>
+    <path d="M120 54 C120 46 132 46 132 54"/>
+    <!-- Horse / toy accent -->
+    <path d="M148 75 L154 57 L166 55 L168 63 L161 65 L164 75 M153 66 L161 66"/>
+  </g>
+  <text
+    x="100"
+    y="138"
+    text-anchor="middle"
+    fill="#FFFFFF"
+    font-family="'Helvetica Neue', Helvetica, Arial, -apple-system, BlinkMacSystemFont, sans-serif"
+    font-size="52"
+    font-weight="800"
+    letter-spacing="2.5"
+  >TEMU</text>
+</svg>

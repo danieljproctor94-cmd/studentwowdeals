@@ -14,7 +14,7 @@ export const LOCAL_BRAND_LOGOS: Record<string, string> = {
   "grill'd": '/images/partner-grilld.png',
   'anytime fitness': '/images/partner-anytime.jpg',
   subway: '/images/partner-subway.jpg',
-  temu: '/images/card-temu.png',
+  temu: '/images/logo-temu.svg',
   uber: '/images/logo-uber.svg',
   wolt: '/images/card-wolt.png',
 };
@@ -64,7 +64,13 @@ export const BRAND_DOMAINS: Record<string, string> = {
 };
 
 export function resolveBrandLogo(brandName: string, existingLogo?: string): string | undefined {
-  if (existingLogo && existingLogo !== '/images/card-uber.png') return existingLogo;
+  if (
+    existingLogo &&
+    existingLogo !== '/images/card-uber.png' &&
+    existingLogo !== '/images/card-temu.png'
+  ) {
+    return existingLogo;
+  }
   const key = brandName.trim().toLowerCase();
   if (LOCAL_BRAND_LOGOS[key]) return LOCAL_BRAND_LOGOS[key];
   if (BRAND_DOMAINS[key]) {
