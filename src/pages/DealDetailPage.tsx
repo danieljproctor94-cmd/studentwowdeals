@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Bookmark,
   Check,
@@ -10,6 +10,7 @@ import {
   ExternalLink,
   MapPin,
   Navigation,
+  Pencil,
   ShieldCheck,
   Sparkles,
   Store,
@@ -26,13 +27,18 @@ import {
 } from '../data/sitemapCatalog';
 import { useCatalogDeals } from '../hooks/useCloudData';
 import {
+  catalogEntryToAdminRecord,
+  dealToAdminRecord,
   getDealPathForKind,
   getDealSectionMeta,
+  getLocalOverrideBySlug,
   isSlugDeletedLocally,
+  type AdminDealRecord,
   type DealKind,
 } from '../lib/dealOverrides';
 import { useApp } from '../context/AppContext';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
+import { QuickEditDealDrawer } from '../components/QuickEditDealDrawer';
 import { ShareDealButton } from '../components/ShareDealButton';
 import { incrementDealVerified } from '../lib/api';
 import { trackDealEvent } from '../lib/dealAnalytics';
@@ -63,16 +69,18 @@ function generateVerifiedCount(slug: string): number {
 
 export default function DealDetailPage({ kind }: DealDetailPageProps) {
   const { slug: paramSlug } = useParams<{ slug?: string }>();
+  const navigate = useNavigate();
   const slug = kind === 'jasper' ? 'jasper-ai' : (paramSlug ?? '').toLowerCase();
 
   const { entries: catalogEntries, deals } = useCatalogDeals();
-  const { isDealSaved, toggleSaveDeal, pushToast } = useApp();
+  const { isAdmin, isDealSaved, toggleSaveDeal, pushToast } = useApp();
 
   const [copied, setCopied] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [upvoted, setUpvoted] = useState(false);
   const [extraVotes, setExtraVotes] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [quickEditOpen, setQuickEditOpen] = useState(false);
 
   // Look up rich featured deal OR full sitemap catalog entry (with live admin/cloud overrides)
   const resolved = useMemo(() => {
@@ -136,6 +144,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     setUpvoted(false);
     setExtraVotes(0);
     setOpenFaq(0);
+    setQuickEditOpen(false);
   }, [kind, slug]);
 
   // Track page impression whenever a valid deal page is viewed
@@ -453,6 +462,16 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
             </div>
 
             <div className="grid w-full grid-cols-2 gap-2.5 border-t border-slate-100 pt-4 md:flex md:w-auto md:shrink-0 md:items-center md:border-t-0 md:pt-0 dark:border-purple-900/40">
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setQuickEditOpen(true)}
+                  className="col-span-2 inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#741FA2] px-4 text-sm font-semibold text-white shadow-xs transition hover:bg-[#54366D] cursor-pointer md:col-span-1 md:h-10 md:w-auto"
+                >
+                  <Pencil className="h-4 w-4 shrink-0" />
+                  <span>Quick Edit</span>
+                </button>
+              )}
               <ShareDealButton
                 title={entry.title}
                 brand={entry.brand}
@@ -805,6 +824,35 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
             ))}
           </div>
         </section>
+      )}
+      {isAdmin && quickEditOpen && (
+        <QuickEditDealDrawer
+          open={quickEditOpen}
+          initialRecord={(() => {
+            const override = getLocalOverrideBySlug(entry.slug);
+            if (override) return override;
+            const base: AdminDealRecord = featured
+              ? dealToAdminRecord(featured, entry)
+              : catalogEntryToAdminRecord(entry);
+            return {
+              ...base,
+              kind: kind === 'jasper' ? 'online' : kind,
+              code: base.code ?? promoCode,
+              url: base.url || outboundUrl,
+              logoUrl: base.logoUrl ?? preferredLogo,
+              coverUrl: base.coverUrl ?? heroCoverUrl,
+              location: base.location ?? rawLocation,
+              highlights: base.highlights.length > 0 ? base.highlights : highlights,
+              terms: base.terms.length > 0 ? base.terms : terms,
+            };
+          })()}
+          onClose={() => setQuickEditOpen(false)}
+          onSaved={(savedRecord, newPath) => {
+            if (kind !== 'jasper' && savedRecord.kind !== kind) {
+              navigate(newPath, { replace: true });
+            }
+          }}
+        />
       )}
     </div>
   );
