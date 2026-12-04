@@ -19,7 +19,6 @@ import {
   Globe,
   Kanban,
   Lock,
-  LogOut,
   Mail,
   MapPin,
   MousePointerClick,
@@ -437,7 +436,6 @@ export default function AdminPage({ mode = 'dashboard' }: AdminPageProps) {
     signUpWithSupabase,
     sendMagicLink,
     sendPasswordReset,
-    clearVerification,
     pushToast,
   } = useApp();
   const navigate = useNavigate();
@@ -465,10 +463,6 @@ export default function AdminPage({ mode = 'dashboard' }: AdminPageProps) {
     <AdminDealsDashboard
       userId={user.id}
       userEmail={user.email ?? 'Admin'}
-      onSignOut={async () => {
-        await clearVerification();
-        navigate('/admin/login', { replace: true });
-      }}
       pushToast={pushToast}
     />
   );
@@ -764,12 +758,10 @@ function AdminLoginView({
 function AdminDealsDashboard({
   userId,
   userEmail,
-  onSignOut,
   pushToast,
 }: {
   userId: string;
   userEmail: string;
-  onSignOut: () => Promise<void>;
   pushToast: (toast: { title: string; description?: string; variant?: 'success' | 'info' | 'warning' }) => void;
 }) {
   const { deals: liveDeals } = useDeals();
@@ -1261,14 +1253,6 @@ function AdminDealsDashboard({
             >
               <Database className="h-3.5 w-3.5" />
               Cloud SQL
-            </button>
-            <button
-              type="button"
-              onClick={() => void onSignOut()}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-rose-600 transition hover:border-rose-300 hover:bg-rose-50 cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-rose-400"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Sign Out
             </button>
           </div>
         </div>

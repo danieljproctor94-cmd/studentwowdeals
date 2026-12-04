@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
@@ -12,7 +12,6 @@ import {
   Kanban,
   LayoutDashboard,
   Lock,
-  LogOut,
   RefreshCw,
   Search,
   Shield,
@@ -163,8 +162,7 @@ on conflict (id) do update set
 }
 
 export default function AdminUsersPage() {
-  const { user, isAdmin, verifiedEmail, clearVerification, pushToast } = useApp();
-  const navigate = useNavigate();
+  const { user, isAdmin, verifiedEmail, pushToast } = useApp();
 
   const [cloudAdminVerified, setCloudAdminVerified] = useState(false);
   const [usersList, setUsersList] = useState<UserProfileRecord[]>([]);
@@ -276,11 +274,6 @@ export default function AdminUsersPage() {
     });
   };
 
-  const handleSignOut = async () => {
-    await clearVerification();
-    navigate('/admin/login');
-  };
-
   if (!verifiedEmail) {
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center sm:px-6">
@@ -388,14 +381,6 @@ export default function AdminUsersPage() {
             >
               <Database className="h-3.5 w-3.5" />
               Cloud SQL
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleSignOut()}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-rose-600 transition hover:border-rose-300 hover:bg-rose-50 cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-rose-400"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Sign Out
             </button>
           </div>
         </div>
