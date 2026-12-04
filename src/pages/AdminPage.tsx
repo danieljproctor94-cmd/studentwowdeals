@@ -1262,13 +1262,6 @@ function AdminDealsDashboard({
               <Database className="h-3.5 w-3.5" />
               Cloud SQL
             </button>
-            <Link
-              to="/discounts"
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              View Site
-            </Link>
             <button
               type="button"
               onClick={() => void onSignOut()}
