@@ -14,6 +14,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { trackDealEvent } from '../lib/dealAnalytics';
 
 export function DealModal() {
   const {
@@ -30,6 +31,10 @@ export function DealModal() {
 
   useEffect(() => {
     setCopied(false);
+    if (activeDeal) {
+      const dealKind = activeDeal.type === 'local' ? 'local' : 'online';
+      trackDealEvent(dealKind, activeDeal.slug, 'impression');
+    }
   }, [activeDeal]);
 
   useEffect(() => {
@@ -51,8 +56,11 @@ export function DealModal() {
   const upvoted = upvotedIds.includes(activeDeal.id);
   const canRevealCode = !activeDeal.requiresVerification || Boolean(verifiedEmail);
 
+  const activeDealKind = activeDeal.type === 'local' ? 'local' : 'online';
+
   const handleCopyCode = async () => {
     if (!activeDeal.code) return;
+    trackDealEvent(activeDealKind, activeDeal.slug, 'code_copy');
     try {
       await navigator.clipboard.writeText(activeDeal.code);
       setCopied(true);
@@ -250,7 +258,10 @@ export function DealModal() {
 
             <button
               type="button"
-              onClick={() => toggleSaveDeal(activeDeal)}
+              onClick={() => {
+                if (!saved) trackDealEvent(activeDealKind, activeDeal.slug, 'save');
+                toggleSaveDeal(activeDeal);
+              }}
               className="inline-flex items-center gap-1.5 rounded-full border border-[#A2A2A2]/35 bg-white px-3.5 py-2 text-xs font-medium text-[#181818] transition hover:border-[#741FA2]/40 hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
             >
               <Bookmark className={`h-3.5 w-3.5 ${saved ? 'fill-[#741FA2] text-[#741FA2] dark:fill-purple-300 dark:text-purple-300' : ''}`} />
@@ -262,6 +273,7 @@ export function DealModal() {
             href={activeDeal.url}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackDealEvent(activeDealKind, activeDeal.slug, 'click')}
             className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#54366D]"
           >
             Go to {activeDeal.brand}

@@ -35,6 +35,7 @@ import { useApp } from '../context/AppContext';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
 import { ShareDealButton } from '../components/ShareDealButton';
 import { incrementDealVerified } from '../lib/api';
+import { trackDealEvent } from '../lib/dealAnalytics';
 import { resolveDealCover } from '../lib/media';
 import type { Deal } from '../types/deal';
 import NotFoundPage from './NotFoundPage';
@@ -136,6 +137,13 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     setExtraVotes(0);
     setOpenFaq(0);
   }, [kind, slug]);
+
+  // Track page impression whenever a valid deal page is viewed
+  const resolvedSlug = resolved?.entry.slug;
+  useEffect(() => {
+    if (!resolvedSlug) return;
+    trackDealEvent(kind, resolvedSlug, 'impression');
+  }, [kind, resolvedSlug]);
 
   const relatedDeals = useMemo(() => {
     if (!resolved) return [];
@@ -253,6 +261,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
   const handleCopyCode = async () => {
     if (!promoCode) return;
     setRevealed(true);
+    trackDealEvent(kind, entry.slug, 'code_copy');
     try {
       await navigator.clipboard.writeText(promoCode);
       setCopied(true);
@@ -452,7 +461,10 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
               />
               <button
                 type="button"
-                onClick={() => toggleSaveDeal(saveableDeal)}
+                onClick={() => {
+                  if (!saved) trackDealEvent(kind, entry.slug, 'save');
+                  toggleSaveDeal(saveableDeal);
+                }}
                 className={`inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition cursor-pointer md:h-10 md:w-auto ${
                   saved
                     ? 'border-[#741FA2] bg-[#741FA2]/10 text-[#741FA2] dark:text-purple-200'
@@ -513,6 +525,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                       href={outboundUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() => trackDealEvent(kind, entry.slug, 'click')}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
                     >
                       Go to {entry.brand}
@@ -523,6 +536,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                   <div className="flex shrink-0 flex-col gap-2 sm:items-end">
                     <Link
                       to="/student-wow-deals-app"
+                      onClick={() => trackDealEvent(kind, entry.slug, 'click')}
                       className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#54366D]"
                     >
                       <Store className="h-4 w-4" />
@@ -530,6 +544,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                     </Link>
                     <Link
                       to="/local-deals"
+                      onClick={() => trackDealEvent(kind, entry.slug, 'click')}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
                     >
                       <MapPin className="h-3.5 w-3.5" />
@@ -614,6 +629,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                   href={googleMapsInfo.directionsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackDealEvent(kind, entry.slug, 'click')}
                   className="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#741FA2] px-5 text-sm font-semibold text-white shadow-2xs transition hover:bg-[#54366D]"
                 >
                   <Navigation className="h-4 w-4 shrink-0" />
@@ -623,6 +639,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                   href={googleMapsInfo.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackDealEvent(kind, entry.slug, 'click')}
                   className="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-white px-5 text-sm font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-slate-200"
                 >
                   <span>Open in Google Maps</span>

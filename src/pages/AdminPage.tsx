@@ -1,17 +1,22 @@
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { Fragment, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
+  BarChart3,
+  Bookmark,
   Briefcase,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Cloud,
   Copy,
   Database,
   ExternalLink,
+  Eye,
   Globe,
   GraduationCap,
   Kanban,
@@ -19,6 +24,7 @@ import {
   LogOut,
   Mail,
   MapPin,
+  MousePointerClick,
   Pencil,
   Plus,
   RefreshCw,
@@ -28,6 +34,7 @@ import {
   Sparkles,
   Tag,
   Trash2,
+  TrendingUp,
   Users,
   X,
 } from 'lucide-react';
@@ -60,6 +67,14 @@ import {
   type AdminDealRecord,
   type DealKind,
 } from '../lib/dealOverrides';
+import {
+  computeCtr,
+  fetchAllDealAnalytics,
+  getAnalyticsForDeal,
+  getLastNDaysKeys,
+  getLocalDateKey,
+  type DealAnalyticsStats,
+} from '../lib/dealAnalytics';
 import { resolveDealCover } from '../lib/media';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
 import { CountryFlag } from '../components/CountryFlag';
@@ -71,6 +86,26 @@ interface AdminPageProps {
 }
 
 type ScopeFilter = 'all' | 'featured' | 'online' | 'local' | 'uk' | 'edited';
+type DealSortMode = 'default' | 'impressions' | 'clicks' | 'ctr';
+
+function formatAnalyticsTime(iso: string | null): string {
+  if (!iso) return 'No activity yet';
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return 'No activity yet';
+  const diffMins = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+  if (diffMins < 1) return 'Just now';
+  if (diffMins < 60) return `${diffMins}m ago`;
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays === 1) return 'Yesterday';
+  if (diffDays < 30) return `${diffDays}d ago`;
+  return new Date(ts).toLocaleDateString('en-AU', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
 
 const PAGE_SIZE = 25;
 
@@ -275,7 +310,90 @@ from auth.users u
 on conflict (id) do update set
   email = excluded.email,
   role = case when lower(excluded.email) = lower('${safeEmail}') then 'admin' else public.profiles.role end,
-  is_admin = case when lower(excluded.email) = lower('${safeEmail}') then true else (public.profiles.role = 'admin') end;`;
+  is_admin = case when lower(excluded.email) = lower('${safeEmail}') then true else (public.profiles.role = 'admin') end;
+
+-- Deal Analytics (Impressions, Clicks, Code Copies & Saves per deal page)
+create table if not exists public.deal_analytics (
+  deal_key text primary key,
+  deal_slug text not null,
+  deal_kind text not null default 'online',
+  impressions bigint not null default 0,
+  clicks bigint not null default 0,
+  code_copies bigint not null default 0,
+  saves bigint not null default 0,
+  daily_stats jsonb not null default '{}'::jsonb,
+  last_event_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.deal_analytics enable row level security;
+
+drop policy if exists "Admins read deal analytics" on public.deal_analytics;
+create policy "Admins read deal analytics" on public.deal_analytics
+  for select using (public.is_admin_user());
+
+create or replace function public.track_deal_event(
+  target_deal_key text,
+  target_slug text,
+  target_kind text,
+  event_type text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  day_key text := to_char(now() at time zone 'UTC', 'YYYY-MM-DD');
+  imp_inc integer := case when event_type = 'impression' then 1 else 0 end;
+  clk_inc integer := case when event_type = 'click' then 1 else 0 end;
+  cpy_inc integer := case when event_type = 'code_copy' then 1 else 0 end;
+  sav_inc integer := case when event_type = 'save' then 1 else 0 end;
+  existing_daily jsonb;
+  prev_day jsonb;
+  next_day jsonb;
+begin
+  if event_type not in ('impression', 'click', 'code_copy', 'save') then
+    return;
+  end if;
+
+  select daily_stats into existing_daily
+  from public.deal_analytics
+  where deal_key = target_deal_key;
+
+  prev_day := coalesce(existing_daily -> day_key, '{"impressions":0,"clicks":0}'::jsonb);
+  next_day := jsonb_build_object(
+    'impressions', coalesce((prev_day->>'impressions')::integer, 0) + imp_inc,
+    'clicks', coalesce((prev_day->>'clicks')::integer, 0) + clk_inc
+  );
+
+  insert into public.deal_analytics (
+    deal_key, deal_slug, deal_kind, impressions, clicks, code_copies, saves, daily_stats, last_event_at, updated_at
+  )
+  values (
+    target_deal_key,
+    target_slug,
+    target_kind,
+    imp_inc,
+    clk_inc,
+    cpy_inc,
+    sav_inc,
+    jsonb_build_object(day_key, next_day),
+    now(),
+    now()
+  )
+  on conflict (deal_key) do update set
+    impressions = public.deal_analytics.impressions + imp_inc,
+    clicks = public.deal_analytics.clicks + clk_inc,
+    code_copies = public.deal_analytics.code_copies + cpy_inc,
+    saves = public.deal_analytics.saves + sav_inc,
+    daily_stats = coalesce(public.deal_analytics.daily_stats, '{}'::jsonb) || jsonb_build_object(day_key, next_day),
+    last_event_at = now(),
+    updated_at = now();
+end;
+$$;
+
+grant execute on function public.track_deal_event(text, text, text, text) to anon, authenticated;`;
 }
 
 function createEmptyDealRecord(): AdminDealRecord {
@@ -665,8 +783,15 @@ function AdminDealsDashboard({
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all');
+  const [sortMode, setSortMode] = useState<DealSortMode>('default');
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
+
+  // Deal Analytics & expandable row state
+  const [analyticsMap, setAnalyticsMap] = useState<Record<string, DealAnalyticsStats>>({});
+  const [analyticsCloudReady, setAnalyticsCloudReady] = useState(false);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [expandedDealKey, setExpandedDealKey] = useState<string | null>(null);
 
   // Users & Roles state
   const [usersList, setUsersList] = useState<UserProfileRecord[]>([]);
@@ -702,14 +827,29 @@ function AdminDealsDashboard({
     setUsersLoading(false);
   };
 
+  const loadAnalytics = async () => {
+    setAnalyticsLoading(true);
+    const res = await fetchAllDealAnalytics();
+    setAnalyticsMap(res.statsByKey);
+    setAnalyticsCloudReady(res.cloudReady);
+    setAnalyticsLoading(false);
+  };
+
   useEffect(() => {
     let active = true;
     fetchIsCurrentUserAdmin(userId).then((res) => {
       if (active) setIsCloudAdmin(res.isAdmin);
     });
     void loadUsers();
+    void loadAnalytics();
+
+    const onWindowFocus = () => {
+      void loadAnalytics();
+    };
+    window.addEventListener('focus', onWindowFocus);
     return () => {
       active = false;
+      window.removeEventListener('focus', onWindowFocus);
     };
   }, [userId]);
 
@@ -875,15 +1015,29 @@ function AdminDealsDashboard({
     let local = 0;
     let uk = 0;
     let edited = 0;
+    let totalImpressions = 0;
+    let totalClicks = 0;
     for (const row of allRows) {
       if (row.isFeaturedSource || row.record.featuredCode || row.record.featuredLocal) featured++;
       if (row.record.kind === 'local') local++;
       else if (row.record.kind === 'uk') uk++;
       else online++;
       if (row.isLocallyModified) edited++;
+      const a = getAnalyticsForDeal(analyticsMap, row.record.kind, row.record.slug);
+      totalImpressions += a.impressions;
+      totalClicks += a.clicks;
     }
-    return { total: allRows.length, featured, online, local, uk, edited };
-  }, [allRows]);
+    return {
+      total: allRows.length,
+      featured,
+      online,
+      local,
+      uk,
+      edited,
+      totalImpressions,
+      totalClicks,
+    };
+  }, [allRows, analyticsMap]);
 
   const overrideCounts = useMemo(() => {
     void revision;
@@ -891,7 +1045,7 @@ function AdminDealsDashboard({
   }, [revision]);
 
   const filteredRows = useMemo(() => {
-    return allRows.filter((row) => {
+    const filtered = allRows.filter((row) => {
       const r = row.record;
       if (categoryFilter !== 'all' && r.category !== categoryFilter) return false;
       if (scopeFilter === 'featured' && !row.isFeaturedSource && !r.featuredCode && !r.featuredLocal) {
@@ -912,11 +1066,27 @@ function AdminDealsDashboard({
         r.tags.some((t) => t.toLowerCase().includes(deferredSearch))
       );
     });
-  }, [allRows, categoryFilter, scopeFilter, deferredSearch]);
+
+    if (sortMode === 'default') return filtered;
+
+    return [...filtered].sort((a, b) => {
+      const statsA = getAnalyticsForDeal(analyticsMap, a.record.kind, a.record.slug);
+      const statsB = getAnalyticsForDeal(analyticsMap, b.record.kind, b.record.slug);
+      if (sortMode === 'impressions') {
+        return statsB.impressions - statsA.impressions || statsB.clicks - statsA.clicks;
+      }
+      if (sortMode === 'clicks') {
+        return statsB.clicks - statsA.clicks || statsB.impressions - statsA.impressions;
+      }
+      const ctrA = statsA.impressions > 0 ? statsA.clicks / statsA.impressions : 0;
+      const ctrB = statsB.impressions > 0 ? statsB.clicks / statsB.impressions : 0;
+      return ctrB - ctrA || statsB.clicks - statsA.clicks;
+    });
+  }, [allRows, analyticsMap, categoryFilter, scopeFilter, deferredSearch, sortMode]);
 
   useEffect(() => {
     setPage(1);
-  }, [categoryFilter, scopeFilter, deferredSearch]);
+  }, [categoryFilter, scopeFilter, deferredSearch, sortMode]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -1494,7 +1664,7 @@ function AdminDealsDashboard({
         ) : (
           <>
         {/* Compact KPI Summary */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-purple-900/50 dark:bg-[#1B1226]">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Deals</p>
             <p className="mt-1 text-2xl font-bold text-[#020202] dark:text-white">{stats.total}</p>
@@ -1514,6 +1684,24 @@ function AdminDealsDashboard({
           <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-purple-900/50 dark:bg-[#1B1226]">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Local In-Store</p>
             <p className="mt-1 text-2xl font-bold text-[#020202] dark:text-white">{stats.local}</p>
+          </div>
+          <div className="rounded-xl border border-[#741FA2]/20 bg-[#FAF7FC] p-4 shadow-2xs dark:border-purple-800/60 dark:bg-[#1B1226]">
+            <p className="inline-flex items-center gap-1 text-xs font-medium text-[#741FA2] dark:text-purple-300">
+              <Eye className="h-3.5 w-3.5" />
+              Impressions
+            </p>
+            <p className="mt-1 text-2xl font-bold text-[#020202] dark:text-white">
+              {stats.totalImpressions.toLocaleString()}
+            </p>
+          </div>
+          <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-4 shadow-2xs dark:border-emerald-900/50 dark:bg-[#1B1226]">
+            <p className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+              <MousePointerClick className="h-3.5 w-3.5" />
+              Clicks ({computeCtr(stats.totalImpressions, stats.totalClicks)})
+            </p>
+            <p className="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-300">
+              {stats.totalClicks.toLocaleString()}
+            </p>
           </div>
         </div>
 
@@ -1573,6 +1761,34 @@ function AdminDealsDashboard({
               ]}
             />
 
+            <ThemedSelect
+              ariaLabel="Sort deals"
+              value={sortMode}
+              onChange={(val) => setSortMode(val as DealSortMode)}
+              variant="field"
+              size="sm"
+              menuAlign="right"
+              leftIcon={<BarChart3 className="h-3.5 w-3.5" />}
+              className="min-w-[175px]"
+              options={[
+                { value: 'default', label: 'Default Order' },
+                { value: 'impressions', label: 'Most Viewed' },
+                { value: 'clicks', label: 'Most Clicked' },
+                { value: 'ctr', label: 'Highest CTR' },
+              ]}
+            />
+
+            <button
+              type="button"
+              onClick={() => void loadAnalytics()}
+              disabled={analyticsLoading}
+              title="Refresh impressions & click stats"
+              className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-slate-200 bg-white px-3 text-xs font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${analyticsLoading ? 'animate-spin' : ''}`} />
+              Stats
+            </button>
+
             {(overrideCounts.edited > 0 || overrideCounts.deleted > 0) && (
               <button
                 type="button"
@@ -1598,159 +1814,408 @@ function AdminDealsDashboard({
               of <strong className="text-[#181818] dark:text-white">{filteredRows.length}</strong>{' '}
               deals
             </span>
-            <span>Click any deal to edit title, discount, promo code, category, map location &amp; images</span>
+            <span>Click any deal row to expand analytics (impressions, clicks &amp; 7-day trend)</span>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[780px] text-left text-sm">
+            <table className="w-full min-w-[880px] text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-purple-900/40 dark:bg-[#150E20] dark:text-slate-400">
                   <th className="px-4 py-3">Brand &amp; Deal</th>
                   <th className="px-4 py-3">Category</th>
                   <th className="px-4 py-3">Offer / Code</th>
                   <th className="px-4 py-3">Type / Location</th>
+                  <th className="px-4 py-3">Traffic</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-purple-900/40">
                 {pageRows.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-12 text-center text-sm text-slate-500">
+                    <td colSpan={6} className="px-4 py-12 text-center text-sm text-slate-500">
                       No deals match your current search or filter.
                     </td>
                   </tr>
                 ) : (
                   pageRows.map((row) => {
                     const r = row.record;
+                    const rowKey = `${r.kind}-${r.slug}`;
                     const dealPath = getDealPathForKind(r.kind, r.slug);
                     const resolvedLogo = resolveBrandLogo(r.brand, r.logoUrl);
+                    const dealAnalytics = getAnalyticsForDeal(analyticsMap, r.kind, r.slug);
+                    const isExpanded = expandedDealKey === rowKey;
+                    const todayKey = getLocalDateKey();
+                    const todayBucket = dealAnalytics.daily[todayKey] ?? {
+                      impressions: 0,
+                      clicks: 0,
+                    };
+                    const last7Days = getLastNDaysKeys(7).map((d) => ({
+                      ...d,
+                      impressions: dealAnalytics.daily[d.key]?.impressions ?? 0,
+                      clicks: dealAnalytics.daily[d.key]?.clicks ?? 0,
+                    }));
+                    const maxDailyBar = Math.max(
+                      1,
+                      ...last7Days.map((d) => Math.max(d.impressions, d.clicks)),
+                    );
 
                     return (
-                      <tr
-                        key={`${r.kind}-${r.slug}`}
-                        className="transition hover:bg-[#FAF7FC]/80 dark:hover:bg-purple-950/30"
-                      >
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-3">
-                            <PartnerLogo
-                              name={r.brand}
-                              logoUrl={resolvedLogo}
-                              brandInitials={r.brand.slice(0, 2).toUpperCase()}
-                              sizeClass="h-10 w-10 shrink-0 rounded-lg border border-slate-200/80 dark:border-purple-900/60"
-                              paddingClass="p-1"
-                            />
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="font-semibold text-[#020202] dark:text-white">
-                                  {r.brand}
-                                </span>
-                                {(r.featuredCode || r.featuredLocal) && (
-                                  <span className="inline-flex items-center gap-0.5 rounded-full bg-[#741FA2]/10 px-2 py-0.5 text-[10px] font-bold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
-                                    <Sparkles className="h-2.5 w-2.5" />
-                                    Featured
-                                  </span>
-                                )}
-                                {row.isLocallyModified && (
-                                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
-                                    Edited
-                                  </span>
-                                )}
-                              </div>
-                              <p className="max-w-md truncate text-xs text-[#3F3F3F] dark:text-slate-300">
-                                {r.title}
-                              </p>
-                              <Link
-                                to={dealPath}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-[#741FA2]"
-                              >
-                                <span className="truncate max-w-[260px]">{dealPath}</span>
-                                <ExternalLink className="h-2.5 w-2.5 shrink-0" />
-                              </Link>
-                            </div>
-                          </div>
-                        </td>
-
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-[#181818] dark:bg-[#231833] dark:text-slate-200">
-                            <Tag className="h-3 w-3 text-[#741FA2] dark:text-purple-300" />
-                            {CATEGORY_LABEL_BY_ID[r.category] ?? r.category}
-                          </span>
-                        </td>
-
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <div className="flex flex-col items-start gap-1">
-                            <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-                              {r.discountBadge}
-                            </span>
-                            {r.code && (
-                              <span className="rounded border border-dashed border-[#741FA2]/40 bg-[#741FA2]/5 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#741FA2] dark:text-purple-300">
-                                {r.code}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          {(() => {
-                            const section = getDealSectionMeta(r.kind);
-                            return (
-                              <div className="flex items-center gap-1.5 text-xs text-[#3F3F3F] dark:text-slate-300">
-                                {r.kind === 'local' ? (
-                                  <>
-                                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#741FA2]" />
-                                    <span className="max-w-[160px] truncate">
-                                      {r.location || 'In-Store Local'}
-                                    </span>
-                                  </>
-                                ) : section.countryFlagCode ? (
-                                  <>
-                                    <CountryFlag code={section.countryFlagCode} className="h-4 w-4 shrink-0" />
-                                    <span>{section.shortLabel}</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Globe className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                                    <span>Online Code</span>
-                                  </>
-                                )}
-                              </div>
-                            );
-                          })()}
-                        </td>
-
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => openEditModal(row)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                              Edit
-                            </button>
-                            {row.isLocallyModified && row.isCatalog && (
+                      <Fragment key={rowKey}>
+                        <tr
+                          onClick={() =>
+                            setExpandedDealKey((prev) => (prev === rowKey ? null : rowKey))
+                          }
+                          className={`cursor-pointer transition ${
+                            isExpanded
+                              ? 'bg-[#FAF7FC] dark:bg-purple-950/35'
+                              : 'hover:bg-[#FAF7FC]/80 dark:hover:bg-purple-950/25'
+                          }`}
+                        >
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2.5">
                               <button
                                 type="button"
-                                title="Revert local draft"
-                                onClick={() => handleRevertRow(row)}
-                                className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-1.5 text-slate-500 transition hover:border-amber-400 hover:text-amber-700 cursor-pointer dark:border-purple-900/60 dark:text-slate-400"
+                                aria-expanded={isExpanded}
+                                aria-label={`Toggle analytics for ${r.brand}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setExpandedDealKey((prev) => (prev === rowKey ? null : rowKey));
+                                }}
+                                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition cursor-pointer ${
+                                  isExpanded
+                                    ? 'bg-[#741FA2] text-white'
+                                    : 'text-slate-400 hover:bg-[#741FA2]/10 hover:text-[#741FA2]'
+                                }`}
                               >
-                                <RotateCcw className="h-3.5 w-3.5" />
+                                <ChevronDown
+                                  className={`h-4 w-4 transition-transform duration-200 ${
+                                    isExpanded ? 'rotate-180' : '-rotate-90'
+                                  }`}
+                                />
                               </button>
-                            )}
-                            <button
-                              type="button"
-                              title="Delete deal"
-                              onClick={() => setConfirmDelete(row)}
-                              className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-1.5 text-slate-400 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 cursor-pointer dark:border-purple-900/60 dark:hover:bg-rose-950/40"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
+                              <PartnerLogo
+                                name={r.brand}
+                                logoUrl={resolvedLogo}
+                                brandInitials={r.brand.slice(0, 2).toUpperCase()}
+                                sizeClass="h-10 w-10 shrink-0 rounded-lg border border-slate-200/80 dark:border-purple-900/60"
+                                paddingClass="p-1"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="font-semibold text-[#020202] dark:text-white">
+                                    {r.brand}
+                                  </span>
+                                  {(r.featuredCode || r.featuredLocal) && (
+                                    <span className="inline-flex items-center gap-0.5 rounded-full bg-[#741FA2]/10 px-2 py-0.5 text-[10px] font-bold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
+                                      <Sparkles className="h-2.5 w-2.5" />
+                                      Featured
+                                    </span>
+                                  )}
+                                  {row.isLocallyModified && (
+                                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+                                      Edited
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="max-w-md truncate text-xs text-[#3F3F3F] dark:text-slate-300">
+                                  {r.title}
+                                </p>
+                                <Link
+                                  to={dealPath}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-[#741FA2]"
+                                >
+                                  <span className="max-w-[260px] truncate">{dealPath}</span>
+                                  <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                                </Link>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-[#181818] dark:bg-[#231833] dark:text-slate-200">
+                              <Tag className="h-3 w-3 text-[#741FA2] dark:text-purple-300" />
+                              {CATEGORY_LABEL_BY_ID[r.category] ?? r.category}
+                            </span>
+                          </td>
+
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <div className="flex flex-col items-start gap-1">
+                              <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                                {r.discountBadge}
+                              </span>
+                              {r.code && (
+                                <span className="rounded border border-dashed border-[#741FA2]/40 bg-[#741FA2]/5 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#741FA2] dark:text-purple-300">
+                                  {r.code}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+
+                          <td className="whitespace-nowrap px-4 py-3">
+                            {(() => {
+                              const section = getDealSectionMeta(r.kind);
+                              return (
+                                <div className="flex items-center gap-1.5 text-xs text-[#3F3F3F] dark:text-slate-300">
+                                  {r.kind === 'local' ? (
+                                    <>
+                                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#741FA2]" />
+                                      <span className="max-w-[160px] truncate">
+                                        {r.location || 'In-Store Local'}
+                                      </span>
+                                    </>
+                                  ) : section.countryFlagCode ? (
+                                    <>
+                                      <CountryFlag code={section.countryFlagCode} className="h-4 w-4 shrink-0" />
+                                      <span>{section.shortLabel}</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Globe className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                                      <span>Online Code</span>
+                                    </>
+                                  )}
+                                </div>
+                              );
+                            })()}
+                          </td>
+
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <div className="flex items-center gap-2 text-xs">
+                              <span
+                                title="Page impressions"
+                                className="inline-flex items-center gap-1 rounded-full bg-[#741FA2]/8 px-2 py-0.5 font-semibold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200"
+                              >
+                                <Eye className="h-3 w-3" />
+                                {dealAnalytics.impressions.toLocaleString()}
+                              </span>
+                              <span
+                                title="Outbound & claim clicks"
+                                className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                              >
+                                <MousePointerClick className="h-3 w-3" />
+                                {dealAnalytics.clicks.toLocaleString()}
+                              </span>
+                            </div>
+                          </td>
+
+                          <td
+                            className="whitespace-nowrap px-4 py-3 text-right"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(row)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                                Edit
+                              </button>
+                              {row.isLocallyModified && row.isCatalog && (
+                                <button
+                                  type="button"
+                                  title="Revert local draft"
+                                  onClick={() => handleRevertRow(row)}
+                                  className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-1.5 text-slate-500 transition hover:border-amber-400 hover:text-amber-700 cursor-pointer dark:border-purple-900/60 dark:text-slate-400"
+                                >
+                                  <RotateCcw className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                title="Delete deal"
+                                onClick={() => setConfirmDelete(row)}
+                                className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-1.5 text-slate-400 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 cursor-pointer dark:border-purple-900/60 dark:hover:bg-rose-950/40"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+
+                        {/* Expanded Inline Deal Analytics Panel */}
+                        {isExpanded && (
+                          <tr className="bg-[#FAF7FC]/90 dark:bg-[#140D1E]">
+                            <td colSpan={6} className="px-5 py-5">
+                              <div className="rounded-[12px] border border-[#741FA2]/15 bg-white p-5 shadow-2xs dark:border-purple-900/60 dark:bg-[#1B1226]">
+                                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5 dark:border-purple-900/50">
+                                  <div className="flex flex-wrap items-center gap-2.5">
+                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2]/10 px-3 py-1 text-xs font-bold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
+                                      <BarChart3 className="h-3.5 w-3.5" />
+                                      Deal Page Analytics
+                                    </span>
+                                    <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+                                      <Clock className="h-3.5 w-3.5" />
+                                      Last activity: {formatAnalyticsTime(dealAnalytics.lastEventAt)}
+                                    </span>
+                                    <span
+                                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                        analyticsCloudReady
+                                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                          : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                      }`}
+                                    >
+                                      <Cloud className="h-3 w-3" />
+                                      {analyticsCloudReady
+                                        ? 'Cloud Synced'
+                                        : 'Local Tracking · Run Cloud SQL for All Visitors'}
+                                    </span>
+                                  </div>
+
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => void loadAnalytics()}
+                                      className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:text-slate-200"
+                                    >
+                                      <RefreshCw
+                                        className={`h-3 w-3 ${analyticsLoading ? 'animate-spin' : ''}`}
+                                      />
+                                      Refresh
+                                    </button>
+                                    <Link
+                                      to={dealPath}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-1 rounded-full border border-[#741FA2]/25 bg-[#741FA2]/8 px-3 py-1 text-xs font-semibold text-[#741FA2] transition hover:bg-[#741FA2] hover:text-white dark:text-purple-200"
+                                    >
+                                      Open Live Page
+                                      <ExternalLink className="h-3 w-3" />
+                                    </Link>
+                                    <button
+                                      type="button"
+                                      onClick={() => openEditModal(row)}
+                                      className="inline-flex items-center gap-1 rounded-full bg-[#741FA2] px-3.5 py-1 text-xs font-semibold text-white transition hover:bg-[#54366D] cursor-pointer"
+                                    >
+                                      <Pencil className="h-3 w-3" />
+                                      Edit Deal
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="mt-4 grid gap-4 lg:grid-cols-12">
+                                  {/* 4 Core Metric Tiles */}
+                                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:col-span-7">
+                                    <div className="rounded-[10px] border border-slate-100 bg-[#FAF7FC] p-3.5 dark:border-purple-900/50 dark:bg-[#120B1A]">
+                                      <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                        <Eye className="h-3.5 w-3.5 text-[#741FA2]" />
+                                        Impressions
+                                      </p>
+                                      <p className="mt-1.5 text-2xl font-bold text-[#020202] dark:text-white">
+                                        {dealAnalytics.impressions.toLocaleString()}
+                                      </p>
+                                      <p className="mt-0.5 text-[11px] text-slate-500">
+                                        +{todayBucket.impressions} today
+                                      </p>
+                                    </div>
+
+                                    <div className="rounded-[10px] border border-slate-100 bg-[#FAF7FC] p-3.5 dark:border-purple-900/50 dark:bg-[#120B1A]">
+                                      <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                        <MousePointerClick className="h-3.5 w-3.5 text-emerald-600" />
+                                        Clicks
+                                      </p>
+                                      <p className="mt-1.5 text-2xl font-bold text-emerald-700 dark:text-emerald-300">
+                                        {dealAnalytics.clicks.toLocaleString()}
+                                      </p>
+                                      <p className="mt-0.5 text-[11px] text-slate-500">
+                                        +{todayBucket.clicks} today
+                                      </p>
+                                    </div>
+
+                                    <div className="rounded-[10px] border border-slate-100 bg-[#FAF7FC] p-3.5 dark:border-purple-900/50 dark:bg-[#120B1A]">
+                                      <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                        <TrendingUp className="h-3.5 w-3.5 text-sky-600" />
+                                        Click Rate
+                                      </p>
+                                      <p className="mt-1.5 text-2xl font-bold text-[#741FA2] dark:text-purple-300">
+                                        {computeCtr(dealAnalytics.impressions, dealAnalytics.clicks)}
+                                      </p>
+                                      <p className="mt-0.5 text-[11px] text-slate-500">
+                                        Clicks / Views
+                                      </p>
+                                    </div>
+
+                                    <div className="rounded-[10px] border border-slate-100 bg-[#FAF7FC] p-3.5 dark:border-purple-900/50 dark:bg-[#120B1A]">
+                                      <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                        <Bookmark className="h-3.5 w-3.5 text-amber-600" />
+                                        Copies &amp; Saves
+                                      </p>
+                                      <p className="mt-1.5 text-2xl font-bold text-[#020202] dark:text-white">
+                                        {dealAnalytics.codeCopies.toLocaleString()}
+                                      </p>
+                                      <p className="mt-0.5 text-[11px] text-slate-500">
+                                        {dealAnalytics.saves.toLocaleString()} saved · {r.verifiedCount.toLocaleString()} verified
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  {/* 7-Day Mini Bar Chart */}
+                                  <div className="rounded-[10px] border border-slate-100 bg-[#FAF7FC] p-3.5 lg:col-span-5 dark:border-purple-900/50 dark:bg-[#120B1A]">
+                                    <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                      <span>Last 7 Days Activity</span>
+                                      <span className="flex items-center gap-3 font-medium normal-case">
+                                        <span className="inline-flex items-center gap-1">
+                                          <span className="h-2 w-2 rounded-full bg-[#741FA2]" />
+                                          Views
+                                        </span>
+                                        <span className="inline-flex items-center gap-1">
+                                          <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                                          Clicks
+                                        </span>
+                                      </span>
+                                    </div>
+
+                                    <div className="mt-3 grid h-20 grid-cols-7 items-end gap-2">
+                                      {last7Days.map((day) => {
+                                        const impH =
+                                          day.impressions > 0
+                                            ? Math.max(12, Math.round((day.impressions / maxDailyBar) * 100))
+                                            : 4;
+                                        const clkH =
+                                          day.clicks > 0
+                                            ? Math.max(12, Math.round((day.clicks / maxDailyBar) * 100))
+                                            : 4;
+                                        return (
+                                          <div
+                                            key={day.key}
+                                            title={`${day.key}: ${day.impressions} impressions, ${day.clicks} clicks`}
+                                            className="flex h-full flex-col items-center justify-end gap-1"
+                                          >
+                                            <div className="flex h-14 w-full items-end justify-center gap-1">
+                                              <div
+                                                style={{ height: `${impH}%` }}
+                                                className={`w-2.5 rounded-t-sm transition-all ${
+                                                  day.impressions > 0
+                                                    ? 'bg-[#741FA2]'
+                                                    : 'bg-slate-200 dark:bg-purple-950/60'
+                                                }`}
+                                              />
+                                              <div
+                                                style={{ height: `${clkH}%` }}
+                                                className={`w-2.5 rounded-t-sm transition-all ${
+                                                  day.clicks > 0
+                                                    ? 'bg-emerald-500'
+                                                    : 'bg-slate-200 dark:bg-purple-950/60'
+                                                }`}
+                                              />
+                                            </div>
+                                            <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                                              {day.label}
+                                            </span>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
                     );
                   })
                 )}

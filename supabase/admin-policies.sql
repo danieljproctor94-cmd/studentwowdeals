@@ -391,3 +391,88 @@ as $$
 $$;
 
 grant execute on function public.get_recent_join_activity(integer) to anon, authenticated;
+
+-- ============================================================
+-- Deal Analytics (Impressions, Clicks, Code Copies & Saves)
+-- ============================================================
+create table if not exists public.deal_analytics (
+  deal_key text primary key,
+  deal_slug text not null,
+  deal_kind text not null default 'online',
+  impressions bigint not null default 0,
+  clicks bigint not null default 0,
+  code_copies bigint not null default 0,
+  saves bigint not null default 0,
+  daily_stats jsonb not null default '{}'::jsonb,
+  last_event_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.deal_analytics enable row level security;
+
+drop policy if exists "Admins read deal analytics" on public.deal_analytics;
+create policy "Admins read deal analytics" on public.deal_analytics
+  for select using (public.is_admin_user());
+
+create or replace function public.track_deal_event(
+  target_deal_key text,
+  target_slug text,
+  target_kind text,
+  event_type text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  day_key text := to_char(now() at time zone 'UTC', 'YYYY-MM-DD');
+  imp_inc integer := case when event_type = 'impression' then 1 else 0 end;
+  clk_inc integer := case when event_type = 'click' then 1 else 0 end;
+  cpy_inc integer := case when event_type = 'code_copy' then 1 else 0 end;
+  sav_inc integer := case when event_type = 'save' then 1 else 0 end;
+  existing_daily jsonb;
+  prev_day jsonb;
+  next_day jsonb;
+begin
+  if event_type not in ('impression', 'click', 'code_copy', 'save') then
+    return;
+  end if;
+
+  select daily_stats into existing_daily
+  from public.deal_analytics
+  where deal_key = target_deal_key;
+
+  prev_day := coalesce(existing_daily -> day_key, '{"impressions":0,"clicks":0}'::jsonb);
+  next_day := jsonb_build_object(
+    'impressions', coalesce((prev_day->>'impressions')::integer, 0) + imp_inc,
+    'clicks', coalesce((prev_day->>'clicks')::integer, 0) + clk_inc
+  );
+
+  insert into public.deal_analytics (
+    deal_key, deal_slug, deal_kind, impressions, clicks, code_copies, saves, daily_stats, last_event_at, updated_at
+  )
+  values (
+    target_deal_key,
+    target_slug,
+    target_kind,
+    imp_inc,
+    clk_inc,
+    cpy_inc,
+    sav_inc,
+    jsonb_build_object(day_key, next_day),
+    now(),
+    now()
+  )
+  on conflict (deal_key) do update set
+    impressions = public.deal_analytics.impressions + imp_inc,
+    clicks = public.deal_analytics.clicks + clk_inc,
+    code_copies = public.deal_analytics.code_copies + cpy_inc,
+    saves = public.deal_analytics.saves + sav_inc,
+    daily_stats = coalesce(public.deal_analytics.daily_stats, '{}'::jsonb) || jsonb_build_object(day_key, next_day),
+    last_event_at = now(),
+    updated_at = now();
+end;
+$$;
+
+grant execute on function public.track_deal_event(text, text, text, text) to anon, authenticated;
