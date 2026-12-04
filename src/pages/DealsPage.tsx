@@ -41,7 +41,7 @@ function catalogEntryToDeal(entry: SitemapDealEntry, usedCovers: Set<string>): D
   }
   const pctMatch = entry.discountBadge.match(/(\d+)%/);
   return {
-    id: `cat-${entry.kind}-${entry.slug}`,
+    id: `${entry.kind}-${entry.slug}`,
     slug: entry.slug,
     brand: entry.brand,
     brandInitials: entry.brand

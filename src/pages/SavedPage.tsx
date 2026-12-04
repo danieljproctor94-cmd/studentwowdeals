@@ -15,13 +15,14 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import { useDeals } from '../hooks/useCloudData';
+import { useCatalogDeals } from '../hooks/useCloudData';
 import { useApp } from '../context/AppContext';
 import { DealCard } from '../components/DealCard';
 import { CountryFlag } from '../components/CountryFlag';
 import { ThemedSelect } from '../components/ThemedSelect';
 import { supabase } from '../lib/supabase';
 import { upsertUserProfile } from '../lib/api';
+import { resolveSavedDeals } from '../lib/savedDeals';
 
 const PROFILE_COUNTRIES = [
   { code: 'AU', name: 'Australia' },
@@ -41,13 +42,14 @@ export default function SavedPage() {
     isAdmin,
     verifiedEmail,
     savedIds,
+    clearSavedDeals,
     theme,
     toggleTheme,
     sendPasswordReset,
     clearVerification,
     pushToast,
   } = useApp();
-  const { deals } = useDeals();
+  const { entries: catalogEntries, deals } = useCatalogDeals();
 
   const meta = (user?.user_metadata ?? {}) as {
     first_name?: string;
@@ -68,8 +70,8 @@ export default function SavedPage() {
   }, [meta.first_name, meta.last_name, meta.country]);
 
   const savedDeals = useMemo(
-    () => deals.filter((deal) => savedIds.includes(deal.id)),
-    [deals, savedIds],
+    () => resolveSavedDeals(savedIds, deals, catalogEntries),
+    [savedIds, deals, catalogEntries],
   );
 
   const emailPrefix = (verifiedEmail ?? '').split('@')[0] || 'Account';
@@ -295,17 +297,30 @@ export default function SavedPage() {
         </section>
       )}
 
-      <div className="border-b border-slate-200/80 pb-6 dark:border-purple-900/50">
-        <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#741FA2] dark:text-purple-300">
-          <Bookmark className="h-4 w-4" />
-          Personal Watchlist
+      <div className="flex flex-col gap-3 border-b border-slate-200/80 pb-6 sm:flex-row sm:items-end sm:justify-between dark:border-purple-900/50">
+        <div>
+          <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#741FA2] dark:text-purple-300">
+            <Bookmark className="h-4 w-4" />
+            Personal Watchlist
+          </div>
+          <h1 className="mt-1 text-3xl font-bold text-[#020202] dark:text-white">
+            Saved Deals ({savedDeals.length})
+          </h1>
+          <p className="mt-1 text-sm text-[#3F3F3F] dark:text-slate-300">
+            Bookmark offers you want to redeem later. Saved automatically on this device.
+          </p>
         </div>
-        <h1 className="mt-1 text-3xl font-bold text-[#020202] dark:text-white">
-          Saved Deals ({savedDeals.length})
-        </h1>
-        <p className="mt-1 text-sm text-[#3F3F3F] dark:text-slate-300">
-          Bookmark offers you want to redeem later. Saved automatically on this device.
-        </p>
+
+        {savedDeals.length > 0 && (
+          <button
+            type="button"
+            onClick={clearSavedDeals}
+            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 cursor-pointer sm:self-auto dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-300"
+          >
+            <X className="h-3.5 w-3.5" />
+            Clear All
+          </button>
+        )}
       </div>
 
       {savedDeals.length > 0 ? (

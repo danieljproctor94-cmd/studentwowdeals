@@ -19,12 +19,14 @@ import {
   upsertUserProfile,
 } from '../lib/api';
 import { detectFallbackCountryFromBrowser } from '../components/CountryFlag';
+import { sanitizeSavedIds } from '../lib/savedDeals';
 
 interface AppContextValue {
   user: User | null;
   isAdmin: boolean;
   savedIds: string[];
   toggleSaveDeal: (deal: Deal) => void;
+  clearSavedDeals: () => void;
   isDealSaved: (id: string) => boolean;
   verifiedEmail: string | null;
   signUpWithSupabase: (input: {
@@ -68,7 +70,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [savedIds, setSavedIds] = useState<string[]>(() =>
-    readStorage<string[]>('swd-saved-deals', ['aliexpress-code', 'ubereats-code']),
+    sanitizeSavedIds(readStorage<string[]>('swd-saved-deals', [])),
   );
   const [upvotedIds, setUpvotedIds] = useState<string[]>(() =>
     readStorage<string[]>('swd-upvoted-deals', []),
@@ -147,7 +149,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           .catch(() => {});
         fetchUserSavedDealIds(sessionUser.id)
           .then((cloudIds) => {
-            if (mounted && cloudIds.length > 0) setSavedIds(cloudIds);
+            if (mounted && cloudIds.length > 0) setSavedIds(sanitizeSavedIds(cloudIds));
           })
           .catch(() => {});
       } else {
@@ -167,7 +169,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           .catch(() => {});
         fetchUserSavedDealIds(nextUser.id)
           .then((cloudIds) => {
-            if (mounted && cloudIds.length > 0) setSavedIds(cloudIds);
+            if (mounted && cloudIds.length > 0) setSavedIds(sanitizeSavedIds(cloudIds));
           })
           .catch(() => {});
       } else {
@@ -247,6 +249,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     [pushToast, user],
   );
+
+  const clearSavedDeals = useCallback(() => {
+    setSavedIds((prev) => {
+      if (user) {
+        for (const id of prev) {
+          removeUserDeal(user.id, id).catch(() => {});
+        }
+      }
+      return [];
+    });
+    pushToast({
+      title: 'Cleared saved deals',
+      description: 'Your watchlist is now empty.',
+      variant: 'info',
+    });
+  }, [pushToast, user]);
 
   const isDealSaved = useCallback((id: string) => savedIds.includes(id), [savedIds]);
 
@@ -428,6 +446,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       isAdmin,
       savedIds,
       toggleSaveDeal,
+      clearSavedDeals,
       isDealSaved,
       verifiedEmail,
       signUpWithSupabase,
@@ -454,6 +473,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       isAdmin,
       savedIds,
       toggleSaveDeal,
+      clearSavedDeals,
       isDealSaved,
       verifiedEmail,
       signUpWithSupabase,
