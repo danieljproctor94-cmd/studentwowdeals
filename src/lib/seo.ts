@@ -1,5 +1,6 @@
 import { CATEGORIES, DEALS } from '../data/deals';
 import { COUNTRIES, DISCOUNT_FAQS } from '../data/siteData';
+import { getCountryDetail } from '../data/countryDetails';
 import {
   BLOG_POSTS,
   getBlogCategoryInfo,
@@ -727,8 +728,44 @@ export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN):
     const code = COUNTRY_SLUG_TO_CODE[lowerPath];
     const seo = COUNTRY_SEO[code];
     const country = COUNTRIES.find((c) => c.code === code);
+    const detail = getCountryDetail(code);
     const canonical = `${normalizedOrigin}${lowerPath}`;
     const ogImage = toAbsoluteUrl(normalizedOrigin, country?.image ?? '/images/country-au.jpg');
+    const graph: Record<string, unknown>[] = [
+      ...buildOrgAndWebsiteNodes(normalizedOrigin),
+      {
+        '@type': 'CollectionPage',
+        '@id': `${canonical}#webpage`,
+        url: canonical,
+        name: seo.title,
+        description: seo.description,
+        isPartOf: { '@id': `${normalizedOrigin}/#website` },
+        breadcrumb: { '@id': `${canonical}#breadcrumb` },
+        inLanguage: seo.lang,
+        spatialCoverage: {
+          '@type': 'Country',
+          name: seo.countryName,
+        },
+      },
+      buildBreadcrumbNode(normalizedOrigin, canonical, [
+        { name: 'Home', path: '/' },
+        { name: 'Countries', path: '/country-list' },
+        { name: seo.countryName, path: lowerPath },
+      ]),
+    ];
+
+    if (detail && detail.faqs.length > 0) {
+      graph.push({
+        '@type': 'FAQPage',
+        '@id': `${canonical}#faq`,
+        mainEntity: detail.faqs.map((f) => ({
+          '@type': 'Question',
+          name: f.q,
+          acceptedAnswer: { '@type': 'Answer', text: f.a },
+        })),
+      });
+    }
+
     return {
       title: seo.title,
       description: seo.description,
@@ -741,28 +778,7 @@ export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN):
       hreflangs: buildCountryHreflangs(normalizedOrigin),
       jsonLd: {
         '@context': 'https://schema.org',
-        '@graph': [
-          ...buildOrgAndWebsiteNodes(normalizedOrigin),
-          {
-            '@type': 'CollectionPage',
-            '@id': `${canonical}#webpage`,
-            url: canonical,
-            name: seo.title,
-            description: seo.description,
-            isPartOf: { '@id': `${normalizedOrigin}/#website` },
-            breadcrumb: { '@id': `${canonical}#breadcrumb` },
-            inLanguage: seo.lang,
-            spatialCoverage: {
-              '@type': 'Country',
-              name: seo.countryName,
-            },
-          },
-          buildBreadcrumbNode(normalizedOrigin, canonical, [
-            { name: 'Home', path: '/' },
-            { name: 'Countries', path: '/country-list' },
-            { name: seo.countryName, path: lowerPath },
-          ]),
-        ],
+        '@graph': graph,
       },
     };
   }
