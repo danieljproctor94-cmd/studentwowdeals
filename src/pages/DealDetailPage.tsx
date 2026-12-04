@@ -568,44 +568,23 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
           {googleMapsInfo && (
             <section
               id="location-map"
-              className="swd-card-shadow overflow-hidden rounded-[10px] border border-white bg-white dark:border-purple-900/50 dark:bg-[#1B1226]"
+              className="swd-card-shadow rounded-[12px] border border-white bg-white p-5 sm:p-7 dark:border-purple-900/50 dark:bg-[#1B1226]"
             >
-              <div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-7 dark:border-purple-900/50">
-                <div className="flex items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#741FA2]/10 text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
-                    <MapPin className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <h2 className="text-lg font-bold text-[#020202] dark:text-white">
-                      Location &amp; Map
-                    </h2>
-                    <p className="mt-0.5 text-sm text-[#3F3F3F] dark:text-slate-300">
-                      {entry.brand} &middot; {googleMapsInfo.label}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <a
-                    href={googleMapsInfo.directionsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#54366D]"
-                  >
-                    <Navigation className="h-3.5 w-3.5" />
-                    Get Directions
-                  </a>
-                  <a
-                    href={googleMapsInfo.mapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-slate-200"
-                  >
-                    Open in Google Maps
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
+              <div className="flex items-start gap-3.5">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-[#741FA2]/10 text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
+                  <MapPin className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-lg font-bold text-[#020202] dark:text-white">
+                    Location &amp; Map
+                  </h2>
+                  <p className="mt-1 text-sm leading-snug text-[#3F3F3F] dark:text-slate-300">
+                    {entry.brand} &middot; {googleMapsInfo.label}
+                  </p>
                 </div>
               </div>
-              <div className="relative h-72 w-full bg-slate-100 sm:h-80 dark:bg-[#120B1A]">
+
+              <div className="mt-5 overflow-hidden rounded-[10px] border border-slate-200/80 bg-slate-100 h-64 sm:h-80 dark:border-purple-900/50 dark:bg-[#120B1A]">
                 <iframe
                   title={`${entry.brand} Google Map`}
                   src={googleMapsInfo.embedUrl}
@@ -614,6 +593,27 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                   allowFullScreen
                   className="h-full w-full border-0"
                 />
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <a
+                  href={googleMapsInfo.directionsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#741FA2] px-5 text-sm font-semibold text-white shadow-2xs transition hover:bg-[#54366D]"
+                >
+                  <Navigation className="h-4 w-4 shrink-0" />
+                  <span>Get Directions</span>
+                </a>
+                <a
+                  href={googleMapsInfo.mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-white px-5 text-sm font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-slate-200"
+                >
+                  <span>Open in Google Maps</span>
+                  <ExternalLink className="h-4 w-4 shrink-0" />
+                </a>
               </div>
             </section>
           )}
