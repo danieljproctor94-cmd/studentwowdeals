@@ -19,6 +19,7 @@ interface ThemedSelectProps<T extends string = string> {
   variant?: 'pill' | 'field';
   size?: 'sm' | 'md';
   menuAlign?: 'left' | 'right';
+  menuDirection?: 'down' | 'up';
   className?: string;
   buttonClassName?: string;
 }
@@ -34,6 +35,7 @@ export function ThemedSelect<T extends string = string>({
   variant = 'field',
   size = 'md',
   menuAlign = 'left',
+  menuDirection = 'down',
   className = '',
   buttonClassName = '',
 }: ThemedSelectProps<T>) {
@@ -147,9 +149,9 @@ export function ThemedSelect<T extends string = string>({
           id={listboxId}
           role="listbox"
           aria-label={ariaLabel}
-          className={`swd-hero-shadow absolute top-full z-50 mt-2 max-h-64 min-w-full overflow-y-auto rounded-[12px] border border-[#741FA2]/18 bg-white p-1.5 text-sm dark:border-purple-800/60 dark:bg-[#1B1226] ${
-            menuAlign === 'right' ? 'right-0' : 'left-0'
-          }`}
+          className={`swd-hero-shadow absolute z-50 max-h-64 min-w-full overflow-y-auto rounded-[12px] border border-[#741FA2]/18 bg-white p-1.5 text-sm dark:border-purple-800/60 dark:bg-[#1B1226] ${
+            menuDirection === 'up' ? 'bottom-full mb-2' : 'top-full mt-2'
+          } ${menuAlign === 'right' ? 'right-0' : 'left-0'}`}
         >
           {options.map((opt, idx) => {
             const isSelected = opt.value === value;

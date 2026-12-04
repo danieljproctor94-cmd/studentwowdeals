@@ -29,6 +29,7 @@ import { useApp } from '../context/AppContext';
 import { BrandLogo } from './BrandLogo';
 import { COUNTRY_META, CountryFlag } from './CountryFlag';
 import { BrandSearchInput } from './BrandSearchInput';
+import { ThemedSelect } from './ThemedSelect';
 import { getDealPath } from '../lib/routes';
 
 const DISCOUNT_MENU = [
@@ -971,7 +972,7 @@ export function Navbar() {
               </div>
             </div>
 
-            {/* Quick Country Switcher Strip */}
+            {/* Quick Country Switcher Dropdown */}
             <div className="mt-4 rounded-[12px] border border-slate-100 bg-[#FAFAFA] p-3.5">
               <div className="flex items-center justify-between">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -985,26 +986,29 @@ export function Navbar() {
                   View all
                 </Link>
               </div>
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {QUICK_COUNTRIES.map((item) => {
-                  const active = countryCode === item.code;
-                  return (
-                    <button
-                      key={item.code}
-                      type="button"
-                      onClick={() => handleSelectCountry(item.code, item.to)}
-                      title={item.label}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
-                        active
-                          ? 'border-[#741FA2] bg-[#741FA2]/10 text-[#741FA2]'
-                          : 'border-slate-200 bg-white text-[#3F3F3F] hover:border-[#741FA2]/40'
-                      }`}
-                    >
-                      <CountryFlag code={item.code} className="h-4 w-4" />
-                      <span>{item.code}</span>
-                    </button>
-                  );
-                })}
+              <div className="mt-2.5">
+                <ThemedSelect
+                  ariaLabel="Switch browsing country"
+                  value={
+                    QUICK_COUNTRIES.some((c) => c.code === countryCode)
+                      ? countryCode
+                      : QUICK_COUNTRIES[0].code
+                  }
+                  onChange={(selectedCode) => {
+                    const match = QUICK_COUNTRIES.find((c) => c.code === selectedCode);
+                    if (match) handleSelectCountry(match.code, match.to);
+                  }}
+                  variant="field"
+                  size="sm"
+                  menuDirection="up"
+                  buttonClassName="bg-white"
+                  leftIcon={<CountryFlag code={countryCode} className="h-4 w-4" />}
+                  options={QUICK_COUNTRIES.map((item) => ({
+                    value: item.code,
+                    label: item.label,
+                    icon: <CountryFlag code={item.code} className="h-4 w-4" />,
+                  }))}
+                />
               </div>
             </div>
           </div>
