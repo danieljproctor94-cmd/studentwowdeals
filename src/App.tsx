@@ -5,6 +5,7 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { DealModal } from './components/DealModal';
 import { ToastContainer } from './components/ToastContainer';
+import { RouteSeo } from './components/RouteSeo';
 import {
   CATEGORY_ROUTE_SLUGS,
   getCountryPath,
@@ -97,6 +98,7 @@ export default function App() {
     <AppProvider>
       <BrowserRouter>
         <ScrollToTop />
+        <RouteSeo />
         <div className="flex min-h-screen flex-col">
           <Navbar />
           <main className="flex-1">

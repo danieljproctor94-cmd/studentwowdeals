@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronRight, Compass, Globe, MapPin } from 'lucide-react';
 import { useCountries, useDeals } from '../hooks/useCloudData';
@@ -18,14 +17,6 @@ export default function CountryListPage({ forcedCode }: CountryListPageProps = {
   const { countries } = useCountries();
   const { deals } = useDeals();
   const activeCountry = countries.find((c) => c.code.toLowerCase() === code);
-
-  useEffect(() => {
-    if (activeCountry) {
-      document.title = `Student Discounts in ${activeCountry.name} | Student Wow Deals`;
-    } else {
-      document.title = 'Select Your Country | Student Wow Deals';
-    }
-  }, [activeCountry]);
 
   const ukSpecificDeals = activeCountry?.code === 'uk' ? getAllUkDeals() : [];
   const auLocalHighlights = activeCountry?.code === 'au' ? getAllLocalDeals().slice(0, 12) : [];

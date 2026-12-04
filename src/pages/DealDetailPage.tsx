@@ -114,15 +114,6 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     setOpenFaq(0);
   }, [kind, slug]);
 
-  useEffect(() => {
-    if (resolved) {
-      document.title = `${resolved.entry.title} | Student Wow Deals`;
-    }
-    return () => {
-      document.title = 'Student Wow Deals — Student Discounts, Codes & Local Deals';
-    };
-  }, [resolved]);
-
   const relatedDeals = useMemo(() => {
     if (!resolved) return [];
     const { entry } = resolved;

@@ -1,2 +1,10 @@
 User-agent: *
 Allow: /
+Disallow: /cart
+Disallow: /login
+Disallow: /my-account
+Disallow: /saved
+Disallow: /verify
+
+Sitemap: https://studentwowdeals.spring-tree-2988.workers.dev/sitemap_index.xml
+Sitemap: https://studentwowdeals.spring-tree-2988.workers.dev/sitemap.xml

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronRight, RotateCcw, Search, Tag, X } from 'lucide-react';
 import { CATEGORIES } from '../data/deals';
@@ -24,10 +24,6 @@ export default function BrandsPage() {
     searchParams.get('category') || searchParams.get('tag') ? 'ALL' : 'A',
   );
   const [search, setSearch] = useState(searchParams.get('q') ?? '');
-
-  useEffect(() => {
-    document.title = 'Brands A - Z | Student Wow Deals';
-  }, []);
 
   const allBrands = useMemo<SitemapDealEntry[]>(() => {
     return getAllCatalogDeals().sort((a, b) => a.brand.localeCompare(b.brand));

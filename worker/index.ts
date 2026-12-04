@@ -1,0 +1,134 @@
+import { resolveSeoForPath } from '../src/lib/seo';
+import { CANONICAL_COUNTRY_PATHS, LEGACY_CATEGORY_REDIRECTS } from '../src/lib/routes';
+
+interface AssetsFetcher {
+  fetch(request: Request | string): Promise<Response>;
+}
+
+interface Env {
+  ASSETS: AssetsFetcher;
+}
+
+const STATIC_FILE_RE =
+  /\.(?:js|mjs|css|map|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|eot|xml|txt|json|webmanifest|pdf|kml)$/i;
+
+function escapeAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function resolveLegacyRedirect(pathname: string): string | null {
+  const clean = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
+  const lower = clean.toLowerCase();
+
+  if (lower === '/deals') return '/discounts';
+  if (lower.startsWith('/deals/')) {
+    const slug = lower.slice('/deals/'.length);
+    return LEGACY_CATEGORY_REDIRECTS[slug] ?? `/discounts/${slug}`;
+  }
+  if (lower.startsWith('/discounts/')) {
+    const slug = lower.slice('/discounts/'.length);
+    if (LEGACY_CATEGORY_REDIRECTS[slug]) return LEGACY_CATEGORY_REDIRECTS[slug];
+  }
+  if (lower.startsWith('/country/')) {
+    const code = lower.slice('/country/'.length);
+    return CANONICAL_COUNTRY_PATHS[code] ?? '/country-list';
+  }
+  return null;
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+
+    // 1. Fast-path static files (JS, CSS, images, XML sitemaps, robots.txt, manifest)
+    if (
+      url.pathname.startsWith('/assets/') ||
+      url.pathname.startsWith('/images/') ||
+      STATIC_FILE_RE.test(url.pathname)
+    ) {
+      return env.ASSETS.fetch(request);
+    }
+
+    // 2. Permanent 301 redirects for legacy/mismatched slugs
+    const redirectTarget = resolveLegacyRedirect(url.pathname);
+    if (redirectTarget) {
+      return Response.redirect(new URL(redirectTarget, url.origin).toString(), 301);
+    }
+
+    // 3. Fetch SPA HTML shell and inject exact per-route SEO meta + Schema.org JSON-LD @graph
+    const htmlRequest = new Request(new URL('/index.html', url.origin), {
+      method: 'GET',
+      headers: request.headers,
+    });
+    const assetResponse = await env.ASSETS.fetch(htmlRequest);
+    const seo = resolveSeoForPath(url.pathname, url.origin);
+    const safeJsonLd = JSON.stringify(seo.jsonLd).replace(/<\/script/gi, '<\\/script');
+
+    const hreflangTags = (seo.hreflangs ?? [])
+      .map(
+        (alt) =>
+          `<link rel="alternate" hreflang="${escapeAttr(alt.hreflang)}" href="${escapeAttr(alt.href)}" />`,
+      )
+      .join('\n    ');
+
+    const injectedHead = `
+    <meta name="description" content="${escapeAttr(seo.description)}" />
+    <meta name="robots" content="${escapeAttr(seo.robots)}" />
+    <link rel="canonical" href="${escapeAttr(seo.canonical)}" />
+    ${hreflangTags}
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:type" content="${escapeAttr(seo.ogType)}" />
+    <meta property="og:title" content="${escapeAttr(seo.title)}" />
+    <meta property="og:description" content="${escapeAttr(seo.description)}" />
+    <meta property="og:url" content="${escapeAttr(seo.canonical)}" />
+    <meta property="og:site_name" content="Student Wow Deals" />
+    <meta property="article:publisher" content="https://www.facebook.com/studentwowdeals/" />
+    <meta property="og:image" content="${escapeAttr(seo.ogImage)}" />
+    <meta property="og:image:secure_url" content="${escapeAttr(seo.ogImage)}" />
+    <meta property="og:image:alt" content="${escapeAttr(seo.ogImageAlt)}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${escapeAttr(seo.title)}" />
+    <meta name="twitter:description" content="${escapeAttr(seo.description)}" />
+    <meta name="twitter:image" content="${escapeAttr(seo.ogImage)}" />
+    <script id="swd-schema-jsonld" type="application/ld+json">${safeJsonLd}</script>`;
+
+    const rewriter = new HTMLRewriter()
+      .on('title', {
+        element(el) {
+          el.setInnerContent(escapeHtml(seo.title), { html: true });
+        },
+      })
+      .on('meta[data-swd-seo], link[data-swd-seo], script#swd-schema-jsonld', {
+        element(el) {
+          el.remove();
+        },
+      })
+      .on('head', {
+        element(el) {
+          el.append(injectedHead, { html: true });
+        },
+      });
+
+    const transformed = rewriter.transform(assetResponse);
+    const headers = new Headers(transformed.headers);
+    headers.set('content-type', 'text/html; charset=utf-8');
+    headers.set('x-robots-tag', seo.robots);
+    headers.set('cache-control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');
+
+    return new Response(transformed.body, {
+      status: seo.statusCode,
+      headers,
+    });
+  },
+};

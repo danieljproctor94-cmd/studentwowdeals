@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import {
@@ -18,15 +18,6 @@ interface LegalPageProps {
 
 export default function LegalPage({ mode }: LegalPageProps) {
   const [sitemapFilter, setSitemapFilter] = useState('');
-
-  useEffect(() => {
-    document.title =
-      mode === 'terms'
-        ? 'Terms & Conditions | Student Wow Deals'
-        : mode === 'privacy'
-          ? 'Privacy Policy | Student Wow Deals'
-          : 'Our Sitemap | Student Wow Deals';
-  }, [mode]);
 
   const onlineDeals = useMemo(() => (mode === 'sitemap' ? getAllOnlineDeals() : []), [mode]);
   const localDeals = useMemo(() => (mode === 'sitemap' ? getAllLocalDeals() : []), [mode]);

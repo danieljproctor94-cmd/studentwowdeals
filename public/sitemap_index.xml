@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap>
+    <loc>https://studentwowdeals.spring-tree-2988.workers.dev/page-sitemap.xml</loc>
+    <lastmod>2026-12-04T00:00:00+00:00</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://studentwowdeals.spring-tree-2988.workers.dev/discounts-sitemap.xml</loc>
+    <lastmod>2026-12-04T00:00:00+00:00</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://studentwowdeals.spring-tree-2988.workers.dev/local-deals-sitemap.xml</loc>
+    <lastmod>2026-12-04T00:00:00+00:00</lastmod>
+  </sitemap>
+</sitemapindex>

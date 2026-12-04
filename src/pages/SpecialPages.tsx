@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   BookOpen,
@@ -137,10 +137,6 @@ export function BrisbaneDealsPage() {
       ),
   );
 
-  useEffect(() => {
-    document.title = 'Brisbane Student Discounts | Student Wow Deals';
-  }, []);
-
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="swd-hero-shadow overflow-hidden rounded-[12px] bg-white dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
@@ -213,12 +209,6 @@ export function BrisbaneDealsPage() {
 export function TravelToursPage({ tourSlug }: { tourSlug?: string }) {
   const { pushToast } = useApp();
   const activeTour = tourSlug ? STUDENT_TOURS.find((t) => t.slug === tourSlug) : undefined;
-
-  useEffect(() => {
-    document.title = activeTour
-      ? `${activeTour.title} | Student Wow Deals`
-      : 'Student Travel Tours Sunshine Coast & Brisbane | Student Wow Deals';
-  }, [activeTour]);
 
   const handleAddToCart = (tour: TourDetail) => {
     const cart = readCart();
@@ -426,10 +416,6 @@ export function CartPage() {
   const [items, setItems] = useState<CartItem[]>(() => readCart());
   const [submitted, setSubmitted] = useState(false);
 
-  useEffect(() => {
-    document.title = 'Cart | Student Wow Deals';
-  }, []);
-
   const removeItem = (id: string) => {
     const next = items.filter((i) => i.id !== id);
     setItems(next);
@@ -566,10 +552,6 @@ export function PostTextbooksPage() {
   const [price, setPrice] = useState('');
   const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
-
-  useEffect(() => {
-    document.title = 'Post Textbooks | Student Wow Deals';
-  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

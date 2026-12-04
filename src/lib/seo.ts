@@ -1,0 +1,990 @@
+import { CATEGORIES, DEALS } from '../data/deals';
+import { BLOG_ARTICLES, COUNTRIES, DISCOUNT_FAQS } from '../data/siteData';
+import {
+  findSitemapDeal,
+  getAllLocalDeals,
+  getAllOnlineDeals,
+  getAllUkDeals,
+  type SitemapDealEntry,
+} from '../data/sitemapCatalog';
+import { resolveDealCover } from './media';
+import { CANONICAL_COUNTRY_PATHS, CATEGORY_ROUTE_SLUGS } from './routes';
+
+export interface HreflangAlternate {
+  hreflang: string;
+  href: string;
+}
+
+export interface PageSeoMetadata {
+  title: string;
+  description: string;
+  canonical: string;
+  robots: string;
+  ogType: 'website' | 'article';
+  ogImage: string;
+  ogImageAlt: string;
+  statusCode: 200 | 404;
+  hreflangs?: HreflangAlternate[];
+  jsonLd: Record<string, unknown>;
+}
+
+const DEFAULT_ORIGIN = 'https://studentwowdeals.spring-tree-2988.workers.dev';
+const SITE_NAME = 'Student Wow Deals';
+const ORG_DESCRIPTION =
+  'Founded by Daniel Proctor in 2014 at the University of the Sunshine Coast, Student Wow Deals has grown to become one of Australia’s leading student discount platforms. With over 400,000 members, our mission is to help students live more and spend less by providing exclusive discounts and deals.';
+
+const CURRENT_MONTH_YEAR = 'December 2026';
+const CURRENT_YEAR = '2026';
+
+const COUNTRY_SLUG_TO_CODE: Record<string, string> = {
+  '/au': 'au',
+  '/uk': 'uk',
+  '/descuento-estudiantes': 'es',
+  '/studierabatter': 'dk',
+  '/nz': 'nz',
+  '/us': 'us',
+  '/ca': 'ca',
+  '/fr': 'fr',
+};
+
+const COUNTRY_SEO: Record<
+  string,
+  { title: string; description: string; lang: string; countryName: string }
+> = {
+  au: {
+    title: `Local Student Discounts, Deals & Events In Australia ${CURRENT_YEAR}`,
+    description:
+      "Find local student discounts in Brisbane, Sunshine Coast, Sydney, Melbourne, Perth & Adelaide at Student Wow Deals. Join Now, It's Free for students!",
+    lang: 'en-AU',
+    countryName: 'Australia',
+  },
+  uk: {
+    title: `Student Discounts in United Kingdom ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Discover verified UK student discount codes, promo deals, and local campus offers across London, Manchester, Edinburgh, and top UK brands.',
+    lang: 'en-GB',
+    countryName: 'United Kingdom',
+  },
+  es: {
+    title: `Descuento Estudiantes España ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Encuentra los mejores descuentos para estudiantes en Madrid, Barcelona, Valencia y marcas online europeas con Student Wow Deals.',
+    lang: 'es-ES',
+    countryName: 'Spain',
+  },
+  dk: {
+    title: `Studierabatter Danmark ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Find de bedste studierabatter i København, Aarhus og online hos Wolt, Zalando, tech, transport og lokale studiesteder.',
+    lang: 'da-DK',
+    countryName: 'Denmark',
+  },
+  nz: {
+    title: `Student Discounts in New Zealand ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Save on student discounts across Auckland, Wellington, Christchurch, and Dunedin plus verified online student codes in New Zealand.',
+    lang: 'en-NZ',
+    countryName: 'New Zealand',
+  },
+  us: {
+    title: `Student Discounts in United States ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Browse verified US college student discount codes on tech, fashion, streaming, food delivery, and travel nationwide.',
+    lang: 'en-US',
+    countryName: 'United States',
+  },
+  ca: {
+    title: `Student Discounts in Canada ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Verified student discounts and promo codes for university and college students across Toronto, Vancouver, Montreal, and Canada-wide.',
+    lang: 'en-CA',
+    countryName: 'Canada',
+  },
+  fr: {
+    title: `Réductions Étudiantes France ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Découvrez les meilleures réductions étudiantes et codes promo sur la mode, la culture, les voyages et les essentiels en France.',
+    lang: 'fr-FR',
+    countryName: 'France',
+  },
+};
+
+const CATEGORY_SEO: Record<string, { title: string; description: string; image: string }> = {
+  fashion: {
+    title: `20+ Epic Fashion Student Discount Codes for ${CURRENT_YEAR}`,
+    description:
+      'Enjoy the latest and best fashion student discount codes for your favourite stores online. Save on ASOS, H&M, Zalando, Vans, Nike, Culture Kings & more.',
+    image: '/images/feat-fashion-streetwear.jpg',
+  },
+  'food-drink': {
+    title: `50+ Food & Drink Student Discounts In ${CURRENT_MONTH_YEAR}`,
+    description:
+      'Find the best Food & Drink student discounts online & in-store, exclusive student codes, discounts & offers on Uber Eats, Grill’d, Subway, Domino’s & more.',
+    image: '/images/feat-food-delivery.jpg',
+  },
+  entertainment: {
+    title: `30+ Entertainment Student Discounts In ${CURRENT_MONTH_YEAR}`,
+    description:
+      'Find the best Entertainment, Tech & Study student discounts online & in-store — Event Cinemas, Australia Zoo, ASUS, Canva, Spotify, Grammarly & more.',
+    image: '/images/local-cinebuzz-cover.jpg',
+  },
+  'health-fitness': {
+    title: `40+ Health & Fitness Student Discounts In ${CURRENT_MONTH_YEAR}`,
+    description:
+      'Find the best Health, Fitness & Beauty student discounts online & in-store — Anytime Fitness, Decathlon, Myprotein, Laser Clinics, Skincare & more.',
+    image: '/images/feat-health-fitness.jpg',
+  },
+  'student-travel': {
+    title: `Best Student Travel Discounts, Deals & Codes ${CURRENT_MONTH_YEAR}`,
+    description:
+      'Find the best student travel discounts online. Get student deals at Emirates, Booking.com, Trip.com, Expedia, Uber, FlixBus & island tours with Student Wow Deals.',
+    image: '/images/feat-travel-flights.jpg',
+  },
+};
+
+const STATIC_PAGE_SEO: Record<
+  string,
+  {
+    title: string;
+    description: string;
+    image?: string;
+    ogType?: 'website' | 'article';
+    robots?: string;
+    pageType?: string;
+    breadcrumbLabel: string;
+  }
+> = {
+  '/': {
+    title: 'Student Wow Deals - Best Local Student Discounts & Codes',
+    description:
+      "Find local student discounts and deals from top brands like ASOS, Uber Eats, Decathlon, ASUS, Canva & Grill'd. Join now and save with Student Wow Deals.",
+    image: '/images/hero-grilld.jpg',
+    ogType: 'website',
+    pageType: 'WebPage',
+    breadcrumbLabel: 'Home',
+  },
+  '/discounts': {
+    title: `All Student Discounts & Promo Codes ${CURRENT_MONTH_YEAR} | Student Wow Deals`,
+    description:
+      'Browse 950+ verified student discounts, promo codes, and local deals across fashion, food & drink, entertainment, health & fitness, and travel.',
+    image: '/images/hero-grilld.jpg',
+    pageType: 'CollectionPage',
+    breadcrumbLabel: 'Discounts',
+  },
+  '/local-deals': {
+    title: `Local Student Deals Map & In-Store Discounts ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Use the Student Wow Deals Local Deal Finder map to discover in-store student discounts, events, and student accommodation near your campus.',
+    image: '/images/local-auszoo-cover.jpg',
+    pageType: 'CollectionPage',
+    breadcrumbLabel: 'Local Deals',
+  },
+  '/listings': {
+    title: `All Local Student Deal Listings ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Browse all verified local student deal listings across Sunshine Coast, Brisbane, Gold Coast, Melbourne, and global university cities.',
+    image: '/images/local-auszoo-cover.jpg',
+    pageType: 'CollectionPage',
+    breadcrumbLabel: 'Listings',
+  },
+  '/brands': {
+    title: `Brands A–Z Student Discounts Directory ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Browse over 950 verified student discount brands alphabetically and filter by category or tag on Student Wow Deals.',
+    image: '/images/feat-fashion-boutique.jpg',
+    pageType: 'CollectionPage',
+    breadcrumbLabel: 'Brands A–Z',
+  },
+  '/country-list': {
+    title: 'Select Your Country | Global Student Discounts | Student Wow Deals',
+    description:
+      'Choose your country — Australia, United Kingdom, Spain, Denmark, New Zealand, United States, Canada, or France — to browse local student discounts.',
+    image: '/images/country-au.jpg',
+    pageType: 'CollectionPage',
+    breadcrumbLabel: 'Countries',
+  },
+  '/brisbane-student-discounts': {
+    title: `Brisbane Student Discounts & Campus Deals ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Explore verified Brisbane student discounts for UQ, QUT, Griffith & TAFE students across Toowong, Brisbane City, Chermside & Fortitude Valley.',
+    image: '/images/country-au.jpg',
+    pageType: 'CollectionPage',
+    breadcrumbLabel: 'Brisbane Student Discounts',
+  },
+  '/student-accommodation': {
+    title: `Student Accommodation Deals & Campus Living ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Compare student accommodation options near Sunshine Coast, Brisbane, and major Australian campuses with exclusive Student Wow Deals perks.',
+    image: '/images/why-wow-deals.jpg',
+    pageType: 'CollectionPage',
+    breadcrumbLabel: 'Student Accommodation',
+  },
+  '/student-travel-tours': {
+    title: `Student Travel Tours Sunshine Coast & Brisbane ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Book discounted student travel tours from Brisbane & Sunshine Coast to the Great Barrier Reef, Moreton Island, and Fraser Island (K’gari).',
+    image: '/images/feat-travel-flights.jpg',
+    pageType: 'CollectionPage',
+    breadcrumbLabel: 'Student Travel Tours',
+  },
+  '/great-barrier-reef-tour': {
+    title: `Great Barrier Reef Student Tour Deals ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Save on 3-day Great Barrier Reef student snorkelling and island tours with transfers from Brisbane and Sunshine Coast.',
+    image: '/images/country-au.jpg',
+    pageType: 'WebPage',
+    breadcrumbLabel: 'Great Barrier Reef Tour',
+  },
+  '/moreton-island-2-day-tour': {
+    title: `Moreton Island 2 Day Student Tour ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Transparent kayak the Tangalooma Wrecks, sandboard giant dunes, and camp beachfront on our discounted Moreton Island 2 Day Student Tour.',
+    image: '/images/local-auszoo-cover.jpg',
+    pageType: 'WebPage',
+    breadcrumbLabel: 'Moreton Island 2 Day Tour',
+  },
+  '/fraser-island-tour': {
+    title: `Fraser Island (K'gari) Student Tour ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Swim Lake McKenzie, float Eli Creek, and explore 75 Mile Beach with exclusive student tour rates departing Sunshine Coast & Noosa.',
+    image: '/images/blog-europe.avif',
+    pageType: 'WebPage',
+    breadcrumbLabel: 'Fraser Island Tour',
+  },
+  '/post-textbooks': {
+    title: 'Post Used University Textbooks Free | Student Wow Deals',
+    description:
+      'List your used university or college textbooks for free and sell directly to students on your campus with zero commission.',
+    image: '/images/feat-creative-tech.jpg',
+    pageType: 'WebPage',
+    breadcrumbLabel: 'Post Textbooks',
+  },
+  '/shop': {
+    title: 'Student Shop — Tours, Experiences & Student Deals | Student Wow Deals',
+    description:
+      'Shop discounted Queensland student island tours, campus experiences, and verified student offers.',
+    image: '/images/feat-travel-flights.jpg',
+    pageType: 'CollectionPage',
+    breadcrumbLabel: 'Shop',
+  },
+  '/blog': {
+    title: 'Student Money Saving Blog, Guides & Top 10 Deals | Student Wow Deals',
+    description:
+      'Read practical student guides on how to save money, make money at university, budget smarter, and score top 10 student deals.',
+    image: '/images/blog-budget.avif',
+    pageType: 'Blog',
+    breadcrumbLabel: 'Blog',
+  },
+  '/blog/category/save-money': {
+    title: 'Save Money Student Guides & Tips | Student Wow Deals Blog',
+    description:
+      'Actionable student money-saving tips on groceries, gym memberships, clothing, and everyday university living.',
+    image: '/images/blog-grocery.avif',
+    pageType: 'CollectionPage',
+    breadcrumbLabel: 'Save Money',
+  },
+  '/blog/category/make-money': {
+    title: 'How to Make Money as a Student | Student Wow Deals Blog',
+    description:
+      'Flexible side hustles, campus jobs, and practical ways to earn extra cash while studying.',
+    image: '/images/blog-earn.avif',
+    pageType: 'CollectionPage',
+    breadcrumbLabel: 'Make Money',
+  },
+  '/blog/category/budgeting': {
+    title: 'Student Banking & Budgeting Guides | Student Wow Deals Blog',
+    description:
+      'Smart student budgeting strategies, bank account tips, and financial habits for university life.',
+    image: '/images/blog-budget.avif',
+    pageType: 'CollectionPage',
+    breadcrumbLabel: 'Budgeting',
+  },
+  '/blog/category/top-10-deals': {
+    title: `Top 10 Student Deals ${CURRENT_YEAR} | Student Wow Deals Blog`,
+    description:
+      'Curated roundups of the highest-value student discounts on laptops, fashion, food, and travel.',
+    image: '/images/blog-asus.avif',
+    pageType: 'CollectionPage',
+    breadcrumbLabel: 'Top 10 Deals',
+  },
+  '/how-it-works': {
+    title: 'How It Works | Free Student Discounts | Student Wow Deals',
+    description:
+      'Learn how Student Wow Deals works in 3 easy steps — search verified online codes, flash your student ID in-store, and save 100% free.',
+    image: '/images/why-wow-deals.jpg',
+    pageType: 'WebPage',
+    breadcrumbLabel: 'How It Works',
+  },
+  '/about-us': {
+    title: 'About Us | Student Wow Deals',
+    description:
+      'Student Wow Deals, proudly helping students live more & spend less since 2014. Learn about our mission, awards, and values from founder Daniel Proctor.',
+    image: '/images/daniel-proctor.png',
+    pageType: 'AboutPage',
+    breadcrumbLabel: 'About Us',
+  },
+  '/advertise': {
+    title: 'Advertise With Us & Reach 400,000+ Students | Student Wow Deals',
+    description:
+      'Partner with Student Wow Deals to promote your student discount, local business, campus event, or accommodation to Gen Z university students.',
+    image: '/images/why-wow-deals.jpg',
+    pageType: 'WebPage',
+    breadcrumbLabel: 'Advertise',
+  },
+  '/add-listing': {
+    title: 'Add a Local Student Deal Listing | Student Wow Deals',
+    description:
+      'Submit a local student discount, campus event, or student accommodation listing to reach students near your business.',
+    image: '/images/why-wow-deals.jpg',
+    pageType: 'WebPage',
+    breadcrumbLabel: 'Add Listing',
+  },
+  '/student-wow-deals-app': {
+    title: 'Download the Student Wow Deals App (iOS & Android)',
+    description:
+      'Get instant access to local student discounts near you, digital student ID deals, and exclusive promo codes on the free Student Wow Deals app.',
+    image: '/images/hero-grilld.jpg',
+    pageType: 'WebPage',
+    breadcrumbLabel: 'Download App',
+  },
+  '/contact': {
+    title: 'Contact Us | Student Wow Deals',
+    description:
+      'Get in touch with the Student Wow Deals team for brand partnerships, student support, or feedback.',
+    image: '/images/why-wow-deals.jpg',
+    pageType: 'ContactPage',
+    breadcrumbLabel: 'Contact Us',
+  },
+  '/join-now': {
+    title: "Join Student Wow Deals — It's Free Forever!",
+    description:
+      'Sign up free to Student Wow Deals to unlock verified student discount codes, save favourite brands, and discover local campus deals.',
+    image: '/images/hero-grilld.jpg',
+    pageType: 'WebPage',
+    breadcrumbLabel: 'Join Now',
+  },
+  '/terms-and-conditions': {
+    title: 'Terms & Conditions Updated 2024 | Student Wow Deals',
+    description:
+      'Before you become a member of Student Wow Deals you must read, agree to and accept all of the terms and conditions outlined on this web page.',
+    image: '/images/hero-grilld.jpg',
+    pageType: 'WebPage',
+    breadcrumbLabel: 'Terms & Conditions',
+  },
+  '/privacy-policy': {
+    title: 'Our Privacy Policy | Student Wow Deals',
+    description:
+      'Student Wow Deals respects and is committed to maintaining the privacy of all visitors to this Site. Last updated 04 April 2024.',
+    image: '/images/hero-grilld.jpg',
+    pageType: 'WebPage',
+    breadcrumbLabel: 'Privacy Policy',
+  },
+  '/sitemap': {
+    title: 'Sitemap - Student Wow Deals',
+    description:
+      'Check out the complete Student Wow Deals sitemap to quickly find all 1,000+ student discounts, local deals, country hubs, and guides.',
+    image: '/images/hero-grilld.jpg',
+    pageType: 'CollectionPage',
+    breadcrumbLabel: 'Sitemap',
+  },
+  // Utility / account pages marked noindex, follow to prevent thin-content indexing
+  '/login': {
+    title: 'Login | Student Wow Deals',
+    description: 'Log in to your Student Wow Deals account to access your saved student discounts.',
+    robots: 'noindex, follow',
+    breadcrumbLabel: 'Login',
+  },
+  '/verify': {
+    title: 'Verify Student Status | Student Wow Deals',
+    description: 'Verify your student status to unlock exclusive student discount codes.',
+    robots: 'noindex, follow',
+    breadcrumbLabel: 'Verify',
+  },
+  '/cart': {
+    title: 'Cart | Student Wow Deals',
+    description: 'Review your selected student travel tours and booking items.',
+    robots: 'noindex, follow',
+    breadcrumbLabel: 'Cart',
+  },
+  '/saved': {
+    title: 'Saved Student Deals | Student Wow Deals',
+    description: 'View and manage your bookmarked student discount codes and local deals.',
+    robots: 'noindex, follow',
+    breadcrumbLabel: 'Saved Deals',
+  },
+  '/my-account': {
+    title: 'My Account | Student Wow Deals',
+    description: 'Manage your Student Wow Deals saved offers and member preferences.',
+    robots: 'noindex, follow',
+    breadcrumbLabel: 'My Account',
+  },
+};
+
+function toAbsoluteUrl(origin: string, urlOrPath: string): string {
+  if (/^https?:\/\//i.test(urlOrPath)) return urlOrPath;
+  const clean = urlOrPath.startsWith('/') ? urlOrPath : `/${urlOrPath}`;
+  return `${origin}${clean}`;
+}
+
+function buildOrgAndWebsiteNodes(origin: string) {
+  const logoUrl = `${origin}/student-wow-deals-logo.svg`;
+  return [
+    {
+      '@type': 'Organization',
+      '@id': `${origin}/#organization`,
+      name: SITE_NAME,
+      legalName: 'Wow Deals Pty Limited',
+      taxID: 'ABN 68 857 006 693',
+      url: `${origin}/`,
+      email: 'admin@studentwowdeals.com',
+      foundingDate: '2014',
+      founder: {
+        '@type': 'Person',
+        name: 'Daniel Proctor',
+      },
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: '90 Sippy Downs Drive',
+        addressLocality: 'Sippy Downs',
+        addressRegion: 'QLD',
+        postalCode: '4556',
+        addressCountry: 'AU',
+      },
+      sameAs: [
+        'https://www.facebook.com/studentwowdeals/',
+        'https://www.instagram.com/studentwowdeals/',
+      ],
+      logo: {
+        '@type': 'ImageObject',
+        '@id': `${origin}/#logo`,
+        url: logoUrl,
+        contentUrl: logoUrl,
+        caption: SITE_NAME,
+        inLanguage: 'en-US',
+      },
+      description: ORG_DESCRIPTION,
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${origin}/#website`,
+      url: `${origin}/`,
+      name: SITE_NAME,
+      publisher: { '@id': `${origin}/#organization` },
+      inLanguage: 'en-US',
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: {
+          '@type': 'EntryPoint',
+          urlTemplate: `${origin}/discounts?q={search_term_string}`,
+        },
+        'query-input': 'required name=search_term_string',
+      },
+    },
+  ];
+}
+
+function buildBreadcrumbNode(
+  origin: string,
+  canonical: string,
+  items: Array<{ name: string; path: string }>,
+) {
+  return {
+    '@type': 'BreadcrumbList',
+    '@id': `${canonical}#breadcrumb`,
+    itemListElement: items.map((item, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: item.name,
+      item: toAbsoluteUrl(origin, item.path),
+    })),
+  };
+}
+
+function buildDealSeo(
+  origin: string,
+  kind: 'online' | 'local' | 'uk' | 'jasper',
+  entry: SitemapDealEntry,
+): PageSeoMetadata {
+  const canonical = `${origin}${entry.path}`;
+  const isLocal = kind === 'local';
+  const featured = DEALS.find((d) => d.slug.toLowerCase() === entry.slug.toLowerCase());
+  const categoryInfo =
+    CATEGORIES.find((c) => c.id === entry.category) ??
+    CATEGORIES[0];
+
+  const coverPath = resolveDealCover({
+    slug: entry.slug,
+    brand: entry.brand,
+    category: entry.category,
+    coverUrl: featured?.coverUrl,
+    tags: entry.tags,
+  });
+  const ogImage = toAbsoluteUrl(origin, coverPath);
+
+  const title = isLocal
+    ? `${entry.title} Student Discount ${CURRENT_YEAR}`
+    : `${entry.discountBadge !== 'Student Code' && !entry.title.toLowerCase().includes(entry.discountBadge.toLowerCase()) ? `${entry.discountBadge} ` : ''}${entry.title} ${CURRENT_MONTH_YEAR}`;
+
+  const description = isLocal
+    ? `Get the latest ${entry.brand} student discount${entry.location ? ` in ${entry.location}` : ''} at Student Wow Deals. ${entry.title} — verified for ${CURRENT_YEAR}.`
+    : `Save with a verified ${entry.brand} student discount code (${entry.discountBadge}). Apply the promo code at checkout. Visit Student Wow Deals for active ${entry.brand} student discounts.`;
+
+  const faqs = isLocal
+    ? [
+        {
+          q: `How do I redeem the ${entry.brand} student discount in-store?`,
+          a: `Visit ${entry.brand}${entry.location ? ` in ${entry.location}` : ''} and present your valid student ID card or show this listing on the Student Wow Deals app before ordering or paying.`,
+        },
+        {
+          q: `Is the ${entry.brand} student deal free to use?`,
+          a: 'Yes! Student Wow Deals is 100% free for university, TAFE, college, and high school students. Simply bring your current student ID.',
+        },
+        {
+          q: `Can I combine this ${entry.brand} student offer with other specials?`,
+          a: 'Most local student offers cannot be stacked with other in-store promos or public holiday specials. Check with staff when ordering.',
+        },
+      ]
+    : [
+        {
+          q: `Does ${entry.brand} offer a student discount?`,
+          a: `Yes! Students can unlock savings at ${entry.brand} using our verified student code or direct student offer link on Student Wow Deals.`,
+        },
+        {
+          q: `How do I apply my ${entry.brand} student discount code?`,
+          a: `Click Reveal & Copy Code, shop as usual on ${entry.brand}'s official store, and paste the promo code into the discount or coupon box at checkout.`,
+        },
+        {
+          q: `Do I need a student email to claim the ${entry.brand} deal?`,
+          a: `Some ${entry.brand} offers require quick verification with a university or college email (.edu, .edu.au, .ac.uk) or Student Wow Deals membership, while select codes apply instantly at checkout.`,
+        },
+      ];
+
+  const breadcrumbs = isLocal
+    ? [
+        { name: 'Home', path: '/' },
+        { name: 'Local Deals', path: '/local-deals' },
+        { name: entry.brand, path: entry.path },
+      ]
+    : kind === 'uk'
+      ? [
+          { name: 'Home', path: '/' },
+          { name: 'United Kingdom', path: '/uk' },
+          { name: entry.brand, path: entry.path },
+        ]
+      : [
+          { name: 'Home', path: '/' },
+          { name: 'Discounts', path: '/discounts' },
+          { name: categoryInfo.name, path: `/discounts/${categoryInfo.id}` },
+          { name: entry.brand, path: entry.path },
+        ];
+
+  const offerNode = {
+    '@type': 'Offer',
+    '@id': `${canonical}#offer`,
+    name: entry.title,
+    description,
+    url: canonical,
+    category: categoryInfo.name,
+    availability: 'https://schema.org/InStock',
+    eligibleCustomerType: 'https://schema.org/Student',
+    offeredBy: {
+      '@type': 'Organization',
+      name: entry.brand,
+    },
+    seller: { '@id': `${origin}/#organization` },
+  };
+
+  const faqNode = {
+    '@type': 'FAQPage',
+    '@id': `${canonical}#faq`,
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: f.a,
+      },
+    })),
+  };
+
+  const graph: Record<string, unknown>[] = [
+    ...buildOrgAndWebsiteNodes(origin),
+    {
+      '@type': 'ImageObject',
+      '@id': `${canonical}#primaryimage`,
+      url: ogImage,
+      contentUrl: ogImage,
+      caption: `${entry.brand} student discount`,
+      inLanguage: 'en-US',
+    },
+    {
+      '@type': 'WebPage',
+      '@id': `${canonical}#webpage`,
+      url: canonical,
+      name: title,
+      description,
+      isPartOf: { '@id': `${origin}/#website` },
+      primaryImageOfPage: { '@id': `${canonical}#primaryimage` },
+      breadcrumb: { '@id': `${canonical}#breadcrumb` },
+      inLanguage: 'en-US',
+    },
+    buildBreadcrumbNode(origin, canonical, breadcrumbs),
+    faqNode,
+  ];
+
+  if (isLocal) {
+    const loc = entry.location ?? 'Australia';
+    const mapsQuery = encodeURIComponent(`${entry.brand}, ${loc}`);
+    graph.push({
+      '@type': 'LocalBusiness',
+      '@id': `${canonical}#localbusiness`,
+      name: entry.brand,
+      description,
+      url: canonical,
+      image: ogImage,
+      hasMap: `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`,
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: loc.split(',')[0].trim(),
+        addressRegion: loc.includes(',') ? loc.split(',')[1].trim() : undefined,
+        addressCountry: /united kingdom/i.test(loc)
+          ? 'GB'
+          : /denmark/i.test(loc)
+            ? 'DK'
+            : /germany/i.test(loc)
+              ? 'DE'
+              : 'AU',
+      },
+      makesOffer: offerNode,
+    });
+  } else {
+    graph.push(offerNode);
+  }
+
+  return {
+    title,
+    description,
+    canonical,
+    robots: 'follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large',
+    ogType: 'article',
+    ogImage,
+    ogImageAlt: `${entry.brand} student discount`,
+    statusCode: 200,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': graph,
+    },
+  };
+}
+
+function buildCountryHreflangs(origin: string): HreflangAlternate[] {
+  const list: HreflangAlternate[] = [
+    { hreflang: 'x-default', href: `${origin}/` },
+  ];
+  for (const [code, meta] of Object.entries(COUNTRY_SEO)) {
+    const path = CANONICAL_COUNTRY_PATHS[code];
+    if (path) {
+      list.push({ hreflang: meta.lang, href: `${origin}${path}` });
+    }
+  }
+  return list;
+}
+
+export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN): PageSeoMetadata {
+  const normalizedOrigin = origin.replace(/\/$/, '');
+  const cleanPath =
+    rawPathname === '/' ? '/' : rawPathname.replace(/\/+$/, '') || '/';
+  const lowerPath = cleanPath.toLowerCase();
+
+  // 1. Canonical Country Pages (/au, /uk, /descuento-estudiantes, /studierabatter, /nz, /us, /ca, /fr)
+  if (COUNTRY_SLUG_TO_CODE[lowerPath]) {
+    const code = COUNTRY_SLUG_TO_CODE[lowerPath];
+    const seo = COUNTRY_SEO[code];
+    const country = COUNTRIES.find((c) => c.code === code);
+    const canonical = `${normalizedOrigin}${lowerPath}`;
+    const ogImage = toAbsoluteUrl(normalizedOrigin, country?.image ?? '/images/country-au.jpg');
+    return {
+      title: seo.title,
+      description: seo.description,
+      canonical,
+      robots: 'follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large',
+      ogType: 'website',
+      ogImage,
+      ogImageAlt: `${seo.countryName} Student Discounts`,
+      statusCode: 200,
+      hreflangs: buildCountryHreflangs(normalizedOrigin),
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          ...buildOrgAndWebsiteNodes(normalizedOrigin),
+          {
+            '@type': 'CollectionPage',
+            '@id': `${canonical}#webpage`,
+            url: canonical,
+            name: seo.title,
+            description: seo.description,
+            isPartOf: { '@id': `${normalizedOrigin}/#website` },
+            breadcrumb: { '@id': `${canonical}#breadcrumb` },
+            inLanguage: seo.lang,
+            spatialCoverage: {
+              '@type': 'Country',
+              name: seo.countryName,
+            },
+          },
+          buildBreadcrumbNode(normalizedOrigin, canonical, [
+            { name: 'Home', path: '/' },
+            { name: 'Countries', path: '/country-list' },
+            { name: seo.countryName, path: lowerPath },
+          ]),
+        ],
+      },
+    };
+  }
+
+  // 2. Jasper AI special deal page (/jasper-ai)
+  if (lowerPath === '/jasper-ai') {
+    return buildDealSeo(normalizedOrigin, 'jasper', {
+      kind: 'online',
+      slug: 'jasper-ai',
+      path: '/jasper-ai',
+      title: 'Jasper AI Promo Code & Student Discount',
+      brand: 'Jasper AI',
+      category: 'entertainment',
+      discountBadge: '7-Day Free Trial',
+      tags: ['Software & Study', 'Online Code'],
+    });
+  }
+
+  // 3. Category Pages (/discounts/:category) & All 809 Online Brand Deal Pages (/discounts/:slug)
+  const segs = lowerPath.split('/').filter(Boolean);
+  if (segs[0] === 'discounts' && segs.length === 2) {
+    const slug = segs[1];
+    if (CATEGORY_ROUTE_SLUGS.has(slug)) {
+      const catSeo = CATEGORY_SEO[slug];
+      const catInfo = CATEGORIES.find((c) => c.id === slug)!;
+      const canonical = `${normalizedOrigin}/discounts/${slug}`;
+      const ogImage = toAbsoluteUrl(normalizedOrigin, catSeo.image);
+      const topItems = getAllOnlineDeals()
+        .filter((d) => d.category === slug)
+        .slice(0, 10);
+
+      return {
+        title: catSeo.title,
+        description: catSeo.description,
+        canonical,
+        robots: 'follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large',
+        ogType: 'article',
+        ogImage,
+        ogImageAlt: `${catInfo.name} Student Discounts`,
+        statusCode: 200,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            ...buildOrgAndWebsiteNodes(normalizedOrigin),
+            {
+              '@type': 'CollectionPage',
+              '@id': `${canonical}#webpage`,
+              url: canonical,
+              name: catSeo.title,
+              description: catSeo.description,
+              isPartOf: { '@id': `${normalizedOrigin}/#website` },
+              breadcrumb: { '@id': `${canonical}#breadcrumb` },
+              inLanguage: 'en-US',
+            },
+            buildBreadcrumbNode(normalizedOrigin, canonical, [
+              { name: 'Home', path: '/' },
+              { name: 'Discounts', path: '/discounts' },
+              { name: catInfo.name, path: `/discounts/${slug}` },
+            ]),
+            {
+              '@type': 'ItemList',
+              '@id': `${canonical}#itemlist`,
+              name: `${catInfo.name} Student Discounts`,
+              numberOfItems: topItems.length,
+              itemListElement: topItems.map((item, idx) => ({
+                '@type': 'ListItem',
+                position: idx + 1,
+                name: item.title,
+                url: `${normalizedOrigin}${item.path}`,
+              })),
+            },
+            {
+              '@type': 'FAQPage',
+              '@id': `${canonical}#faq`,
+              mainEntity: DISCOUNT_FAQS.map((f) => ({
+                '@type': 'Question',
+                name: f.q,
+                acceptedAnswer: { '@type': 'Answer', text: f.a },
+              })),
+            },
+          ],
+        },
+      };
+    }
+
+    const onlineEntry = findSitemapDeal('online', slug);
+    if (onlineEntry) {
+      return buildDealSeo(normalizedOrigin, 'online', onlineEntry);
+    }
+  }
+
+  // 4. All 137 Local In-Store Deal Pages (/discount/:slug)
+  if (segs[0] === 'discount' && segs.length === 2) {
+    const localEntry = findSitemapDeal('local', segs[1]);
+    if (localEntry) {
+      return buildDealSeo(normalizedOrigin, 'local', localEntry);
+    }
+  }
+
+  // 5. All 12 UK-Specific Brand Deal Pages (/uk/:slug)
+  if (segs[0] === 'uk' && segs.length === 2) {
+    const ukEntry = findSitemapDeal('uk', segs[1]);
+    if (ukEntry) {
+      return buildDealSeo(normalizedOrigin, 'uk', ukEntry);
+    }
+  }
+
+  // 6. Static Core, Legal, Tour, Blog & Utility Pages
+  const staticMeta = STATIC_PAGE_SEO[lowerPath];
+  if (staticMeta) {
+    const canonical = `${normalizedOrigin}${lowerPath === '/' ? '/' : lowerPath}`;
+    const ogImage = toAbsoluteUrl(normalizedOrigin, staticMeta.image ?? '/images/hero-grilld.jpg');
+    const graph: Record<string, unknown>[] = [
+      ...buildOrgAndWebsiteNodes(normalizedOrigin),
+      {
+        '@type': staticMeta.pageType ?? 'WebPage',
+        '@id': `${canonical}#webpage`,
+        url: canonical,
+        name: staticMeta.title,
+        description: staticMeta.description,
+        isPartOf: { '@id': `${normalizedOrigin}/#website` },
+        breadcrumb: { '@id': `${canonical}#breadcrumb` },
+        inLanguage: 'en-US',
+      },
+      buildBreadcrumbNode(
+        normalizedOrigin,
+        canonical,
+        lowerPath === '/'
+          ? [{ name: 'Home', path: '/' }]
+          : [
+              { name: 'Home', path: '/' },
+              { name: staticMeta.breadcrumbLabel, path: lowerPath },
+            ],
+      ),
+    ];
+
+    // Add FAQPage schema to /discounts hub
+    if (lowerPath === '/discounts') {
+      graph.push({
+        '@type': 'FAQPage',
+        '@id': `${canonical}#faq`,
+        mainEntity: DISCOUNT_FAQS.map((f) => ({
+          '@type': 'Question',
+          name: f.q,
+          acceptedAnswer: { '@type': 'Answer', text: f.a },
+        })),
+      });
+    }
+
+    // Add BlogPosting items on /blog
+    if (lowerPath === '/blog') {
+      graph.push({
+        '@type': 'ItemList',
+        '@id': `${canonical}#posts`,
+        name: 'Student Wow Deals Blog Articles',
+        itemListElement: BLOG_ARTICLES.map((post, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          item: {
+            '@type': 'BlogPosting',
+            headline: post.title,
+            description: post.excerpt,
+            image: toAbsoluteUrl(normalizedOrigin, post.image),
+            author: { '@type': 'Organization', name: SITE_NAME },
+            publisher: { '@id': `${normalizedOrigin}/#organization` },
+          },
+        })),
+      });
+    }
+
+    // Add TouristTrip + Offer schema on dedicated student tour pages
+    const tourPrices: Record<string, number> = {
+      '/great-barrier-reef-tour': 389,
+      '/moreton-island-2-day-tour': 279,
+      '/fraser-island-tour': 329,
+    };
+    if (tourPrices[lowerPath]) {
+      graph.push({
+        '@type': 'TouristTrip',
+        '@id': `${canonical}#tour`,
+        name: staticMeta.breadcrumbLabel,
+        description: staticMeta.description,
+        touristType: 'Students',
+        image: ogImage,
+        offers: {
+          '@type': 'Offer',
+          price: String(tourPrices[lowerPath]),
+          priceCurrency: 'AUD',
+          availability: 'https://schema.org/InStock',
+          url: canonical,
+        },
+      });
+    }
+
+    // Add ItemList counts on /local-deals & /uk & /brands
+    if (lowerPath === '/local-deals') {
+      const sampleLocal = getAllLocalDeals().slice(0, 10);
+      graph.push({
+        '@type': 'ItemList',
+        '@id': `${canonical}#local-list`,
+        name: 'Local Student Deals',
+        itemListElement: sampleLocal.map((item, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: item.title,
+          url: `${normalizedOrigin}${item.path}`,
+        })),
+      });
+    }
+
+    return {
+      title: staticMeta.title,
+      description: staticMeta.description,
+      canonical,
+      robots:
+        staticMeta.robots ??
+        'follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large',
+      ogType: staticMeta.ogType ?? 'website',
+      ogImage,
+      ogImageAlt: staticMeta.title,
+      statusCode: 200,
+      hreflangs: lowerPath === '/' ? buildCountryHreflangs(normalizedOrigin) : undefined,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': graph,
+      },
+    };
+  }
+
+  // 7. True 404 Not Found
+  const canonical = `${normalizedOrigin}${cleanPath}`;
+  return {
+    title: 'Page Not Found | Student Wow Deals',
+    description:
+      'The page you are looking for could not be found. Browse 950+ verified student discounts on Student Wow Deals.',
+    canonical,
+    robots: 'noindex, follow',
+    ogType: 'website',
+    ogImage: `${normalizedOrigin}/images/hero-grilld.jpg`,
+    ogImageAlt: SITE_NAME,
+    statusCode: 404,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': buildOrgAndWebsiteNodes(normalizedOrigin),
+    },
+  };
+}
+
+export function getIndexableSitemapCount(): number {
+  return getAllOnlineDeals().length + getAllLocalDeals().length + getAllUkDeals().length;
+}
