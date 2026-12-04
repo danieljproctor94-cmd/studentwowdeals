@@ -102,3 +102,17 @@ export interface CountryItem {
   image?: string;
   description: string;
 }
+
+export type UserRole = 'admin' | 'business' | 'student';
+
+export interface UserProfileRecord {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  country: string;
+  role: UserRole;
+  isAdmin: boolean;
+  createdAt: string;
+  updatedAt: string;
+}

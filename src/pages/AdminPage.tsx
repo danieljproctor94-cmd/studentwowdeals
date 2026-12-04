@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
+  Briefcase,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -12,18 +13,21 @@ import {
   Database,
   ExternalLink,
   Globe,
+  GraduationCap,
   Lock,
   LogOut,
   Mail,
   MapPin,
   Pencil,
   Plus,
+  RefreshCw,
   RotateCcw,
   Search,
   Shield,
   Sparkles,
   Tag,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import { CATEGORIES, DEALS as STATIC_FEATURED_DEALS } from '../data/deals';
@@ -32,8 +36,10 @@ import { useApp } from '../context/AppContext';
 import { useDeals } from '../hooks/useCloudData';
 import {
   deleteDealInCloud,
+  fetchAllUserProfiles,
   fetchIsCurrentUserAdmin,
   invalidateDealsCache,
+  updateUserRoleInCloud,
   upsertDealInCloud,
 } from '../lib/api';
 import {
@@ -54,7 +60,7 @@ import {
 import { resolveDealCover } from '../lib/media';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
 import { ThemedSelect } from '../components/ThemedSelect';
-import type { CategoryId, DealType } from '../types/deal';
+import type { CategoryId, DealType, UserProfileRecord, UserRole } from '../types/deal';
 
 interface AdminPageProps {
   mode?: 'login' | 'dashboard';
@@ -92,8 +98,7 @@ function slugify(input: string): string {
 
 function buildAdminSqlSnippet(email: string): string {
   const safeEmail = email.replace(/'/g, "''");
-  return `-- Self-contained & idempotent: safe to run in Supabase Dashboard → SQL Editor
-create table if not exists public.deals (
+  return `create table if not exists public.deals (
   id text primary key,
   slug text unique not null,
   brand text not null,
@@ -129,6 +134,7 @@ create table if not exists public.profiles (
   last_name text,
   email text not null,
   country text default 'Australia',
+  role text not null default 'student' check (role in ('admin', 'business', 'student')),
   is_admin boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -136,6 +142,21 @@ create table if not exists public.profiles (
 
 alter table public.profiles
   add column if not exists is_admin boolean not null default false;
+
+alter table public.profiles
+  add column if not exists role text not null default 'student';
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'profiles_role_check'
+  ) then
+    alter table public.profiles
+      add constraint profiles_role_check check (role in ('admin', 'business', 'student'));
+  end if;
+end $$;
+
+update public.profiles set role = 'admin' where is_admin = true and role <> 'admin';
 
 alter table public.deals enable row level security;
 alter table public.profiles enable row level security;
@@ -149,9 +170,62 @@ set search_path = public
 as $$
   select exists (
     select 1 from public.profiles
-    where id = auth.uid() and is_admin = true
+    where id = auth.uid() and (is_admin = true or role = 'admin')
   );
 $$;
+
+create or replace function public.handle_new_auth_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, first_name, last_name, email, country, role, is_admin)
+  values (
+    new.id,
+    nullif(trim(coalesce(new.raw_user_meta_data->>'first_name', '')), ''),
+    nullif(trim(coalesce(new.raw_user_meta_data->>'last_name', '')), ''),
+    coalesce(new.email, ''),
+    coalesce(nullif(trim(coalesce(new.raw_user_meta_data->>'country', '')), ''), 'Australia'),
+    'student',
+    false
+  )
+  on conflict (id) do update set
+    email = excluded.email,
+    first_name = coalesce(excluded.first_name, public.profiles.first_name),
+    last_name = coalesce(excluded.last_name, public.profiles.last_name);
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_auth_user();
+
+create or replace function public.protect_profile_role()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if (new.role is distinct from old.role or new.is_admin is distinct from old.is_admin)
+     and auth.uid() is not null
+     and not public.is_admin_user() then
+    new.role := old.role;
+    new.is_admin := old.is_admin;
+  end if;
+  new.is_admin := (new.role = 'admin');
+  return new;
+end;
+$$;
+
+drop trigger if exists protect_profile_role_trigger on public.profiles;
+create trigger protect_profile_role_trigger
+  before update on public.profiles
+  for each row execute function public.protect_profile_role();
 
 drop policy if exists "Public read deals" on public.deals;
 create policy "Public read deals" on public.deals for select using (true);
@@ -159,11 +233,18 @@ create policy "Public read deals" on public.deals for select using (true);
 drop policy if exists "Users read own profile" on public.profiles;
 create policy "Users read own profile" on public.profiles for select using (auth.uid() = id);
 
+drop policy if exists "Admins read all profiles" on public.profiles;
+create policy "Admins read all profiles" on public.profiles for select using (public.is_admin_user());
+
 drop policy if exists "Users insert own profile" on public.profiles;
 create policy "Users insert own profile" on public.profiles for insert with check (auth.uid() = id);
 
 drop policy if exists "Users update own profile" on public.profiles;
 create policy "Users update own profile" on public.profiles for update using (auth.uid() = id);
+
+drop policy if exists "Admins update all profiles" on public.profiles;
+create policy "Admins update all profiles" on public.profiles
+  for update using (public.is_admin_user()) with check (public.is_admin_user());
 
 drop policy if exists "Admins insert deals" on public.deals;
 create policy "Admins insert deals" on public.deals
@@ -177,12 +258,20 @@ drop policy if exists "Admins delete deals" on public.deals;
 create policy "Admins delete deals" on public.deals
   for delete using (public.is_admin_user());
 
--- Grant admin permissions to your signed-in account:
-insert into public.profiles (id, email, is_admin)
-select id, email, true
-from auth.users
-where lower(email) = lower('${safeEmail}')
-on conflict (id) do update set is_admin = true, email = excluded.email;`;
+insert into public.profiles (id, first_name, last_name, email, country, role, is_admin)
+select
+  u.id,
+  nullif(trim(coalesce(u.raw_user_meta_data->>'first_name', '')), ''),
+  nullif(trim(coalesce(u.raw_user_meta_data->>'last_name', '')), ''),
+  coalesce(u.email, ''),
+  coalesce(nullif(trim(coalesce(u.raw_user_meta_data->>'country', '')), ''), 'Australia'),
+  case when lower(coalesce(u.email, '')) = lower('${safeEmail}') then 'admin' else 'student' end,
+  lower(coalesce(u.email, '')) = lower('${safeEmail}')
+from auth.users u
+on conflict (id) do update set
+  email = excluded.email,
+  role = case when lower(excluded.email) = lower('${safeEmail}') then 'admin' else public.profiles.role end,
+  is_admin = case when lower(excluded.email) = lower('${safeEmail}') then true else (public.profiles.role = 'admin') end;`;
 }
 
 function createEmptyDealRecord(): AdminDealRecord {
@@ -567,12 +656,22 @@ function AdminDealsDashboard({
 }) {
   const { deals: liveDeals } = useDeals();
 
+  const [activeTab, setActiveTab] = useState<'deals' | 'users'>('deals');
   const [isCloudAdmin, setIsCloudAdmin] = useState<boolean | null>(null);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all');
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
+
+  // Users & Roles state
+  const [usersList, setUsersList] = useState<UserProfileRecord[]>([]);
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [usersError, setUsersError] = useState<string | null>(null);
+  const [roleColumnReady, setRoleColumnReady] = useState(true);
+  const [userSearch, setUserSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
+  const [updatingRoleId, setUpdatingRoleId] = useState<string | null>(null);
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
@@ -587,16 +686,96 @@ function AdminDealsDashboard({
   const [copiedSql, setCopiedSql] = useState(false);
 
   const deferredSearch = useDeferredValue(search.trim().toLowerCase());
+  const deferredUserSearch = useDeferredValue(userSearch.trim().toLowerCase());
+
+  const loadUsers = async () => {
+    setUsersLoading(true);
+    setUsersError(null);
+    const res = await fetchAllUserProfiles();
+    setUsersList(res.users);
+    setRoleColumnReady(res.roleColumnReady);
+    if (res.error) setUsersError(res.error);
+    setUsersLoading(false);
+  };
 
   useEffect(() => {
     let active = true;
     fetchIsCurrentUserAdmin(userId).then((res) => {
       if (active) setIsCloudAdmin(res.isAdmin);
     });
+    void loadUsers();
     return () => {
       active = false;
     };
   }, [userId]);
+
+  const userStats = useMemo(() => {
+    let admin = 0;
+    let business = 0;
+    let student = 0;
+    for (const u of usersList) {
+      if (u.role === 'admin') admin++;
+      else if (u.role === 'business') business++;
+      else student++;
+    }
+    return { total: usersList.length, admin, business, student };
+  }, [usersList]);
+
+  const filteredUsers = useMemo(() => {
+    return usersList.filter((u) => {
+      if (roleFilter !== 'all' && u.role !== roleFilter) return false;
+      if (!deferredUserSearch) return true;
+      const fullName = `${u.firstName} ${u.lastName}`.toLowerCase();
+      return (
+        fullName.includes(deferredUserSearch) ||
+        u.email.toLowerCase().includes(deferredUserSearch) ||
+        u.country.toLowerCase().includes(deferredUserSearch) ||
+        u.role.toLowerCase().includes(deferredUserSearch)
+      );
+    });
+  }, [usersList, roleFilter, deferredUserSearch]);
+
+  const handleChangeUserRole = async (targetUser: UserProfileRecord, nextRole: UserRole) => {
+    if (targetUser.role === nextRole) return;
+    if (targetUser.id === userId && nextRole !== 'admin') {
+      pushToast({
+        title: 'Cannot remove your own Admin role',
+        description: 'Have another Admin change your role so you do not lock yourself out.',
+        variant: 'warning',
+      });
+      return;
+    }
+
+    setUpdatingRoleId(targetUser.id);
+    const res = await updateUserRoleInCloud(targetUser.id, nextRole);
+    setUpdatingRoleId(null);
+
+    if (!res.ok) {
+      pushToast({
+        title: 'Could not update role in Supabase',
+        description:
+          res.error || 'Run the updated Cloud SQL once in Supabase SQL Editor to enable role editing.',
+        variant: 'warning',
+      });
+      return;
+    }
+
+    setUsersList((prev) =>
+      prev.map((u) =>
+        u.id === targetUser.id
+          ? { ...u, role: nextRole, isAdmin: nextRole === 'admin' }
+          : u,
+      ),
+    );
+
+    const roleLabel =
+      nextRole === 'admin' ? 'Admin' : nextRole === 'business' ? 'Business' : 'Student';
+    pushToast({
+      title: `Updated role to ${roleLabel}`,
+      description: `${targetUser.email} is now assigned the ${roleLabel} role.`,
+      variant: 'success',
+    });
+  };
 
   // Build unified editable list across ALL 958+ sitemap deals + Supabase deals + custom deals
   const allRows = useMemo<UnifiedDealRow[]>(() => {
@@ -981,6 +1160,328 @@ function AdminDealsDashboard({
       </div>
 
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+        {/* Primary Admin Section Tabs: Deals vs Users & Roles */}
+        <div className="mb-6 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('deals')}
+            className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition cursor-pointer ${
+              activeTab === 'deals'
+                ? 'bg-[#741FA2] text-white shadow-sm'
+                : 'border border-slate-200 bg-white text-[#181818] hover:border-[#741FA2]/50 hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-200'
+            }`}
+          >
+            <Tag className="h-4 w-4" />
+            <span>Deals</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                activeTab === 'deals'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-[#741FA2]/10 text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200'
+              }`}
+            >
+              {stats.total}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('users');
+              void loadUsers();
+            }}
+            className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition cursor-pointer ${
+              activeTab === 'users'
+                ? 'bg-[#741FA2] text-white shadow-sm'
+                : 'border border-slate-200 bg-white text-[#181818] hover:border-[#741FA2]/50 hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-200'
+            }`}
+          >
+            <Users className="h-4 w-4" />
+            <span>Users &amp; Roles</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                activeTab === 'users'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-[#741FA2]/10 text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200'
+              }`}
+            >
+              {userStats.total}
+            </span>
+          </button>
+        </div>
+
+        {activeTab === 'users' ? (
+          <div>
+            {/* Role Breakdown KPI Cards */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-purple-900/50 dark:bg-[#1B1226]">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Users</p>
+                <p className="mt-1 text-2xl font-bold text-[#020202] dark:text-white">
+                  {userStats.total}
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-purple-900/50 dark:bg-[#1B1226]">
+                <p className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  <Shield className="h-3.5 w-3.5 text-[#741FA2]" />
+                  Admins
+                </p>
+                <p className="mt-1 text-2xl font-bold text-[#741FA2] dark:text-purple-300">
+                  {userStats.admin}
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-purple-900/50 dark:bg-[#1B1226]">
+                <p className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  <Briefcase className="h-3.5 w-3.5 text-sky-600" />
+                  Business
+                </p>
+                <p className="mt-1 text-2xl font-bold text-sky-700 dark:text-sky-300">
+                  {userStats.business}
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-purple-900/50 dark:bg-[#1B1226]">
+                <p className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  <GraduationCap className="h-3.5 w-3.5 text-emerald-600" />
+                  Students
+                </p>
+                <p className="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-300">
+                  {userStats.student}
+                </p>
+              </div>
+            </div>
+
+            {(!roleColumnReady || usersError) && (
+              <div className="mt-4 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 sm:flex-row sm:items-center sm:justify-between dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                  <div>
+                    <p className="font-bold">Run the updated Cloud SQL once to enable all-users directory &amp; roles</p>
+                    <p className="mt-0.5 opacity-90">
+                      This adds the <code>role</code> column (Admin / Business / Student), auto-syncs all existing signups, and grants Admins read/edit permissions on <code>public.profiles</code>.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowSqlModal(true)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2 text-xs font-semibold text-white hover:bg-[#54366D] cursor-pointer"
+                >
+                  <Database className="h-3.5 w-3.5" />
+                  Open Cloud SQL
+                </button>
+              </div>
+            )}
+
+            {/* Users Search & Role Filter Toolbar */}
+            <div className="mt-5 flex flex-col gap-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-purple-900/50 dark:bg-[#1B1226] sm:flex-row sm:items-center">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                  placeholder="Search users by name, email, country, or role..."
+                  className="h-10 w-full rounded-[10px] border border-slate-200 bg-[#FAFAFA] pl-10 pr-9 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
+                />
+                {userSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setUserSearch('')}
+                    aria-label="Clear user search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <ThemedSelect
+                  ariaLabel="Filter users by role"
+                  value={roleFilter}
+                  onChange={(val) => setRoleFilter(val as 'all' | UserRole)}
+                  variant="field"
+                  size="sm"
+                  menuAlign="right"
+                  className="min-w-[190px]"
+                  options={[
+                    { value: 'all', label: 'All Roles', badge: userStats.total },
+                    { value: 'admin', label: 'Admin', badge: userStats.admin },
+                    { value: 'business', label: 'Business', badge: userStats.business },
+                    { value: 'student', label: 'Student', badge: userStats.student },
+                  ]}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => void loadUsers()}
+                  disabled={usersLoading}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-slate-200 bg-white px-3.5 text-xs font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] disabled:opacity-50 cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${usersLoading ? 'animate-spin' : ''}`} />
+                  Refresh
+                </button>
+              </div>
+            </div>
+
+            {/* Users Table */}
+            <div className="mt-5 overflow-visible rounded-xl border border-slate-200/80 bg-white shadow-2xs dark:border-purple-900/50 dark:bg-[#1B1226]">
+              <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 text-xs text-slate-500 dark:border-purple-900/40 dark:text-slate-400">
+                <span>
+                  Showing <strong className="text-[#181818] dark:text-white">{filteredUsers.length}</strong>{' '}
+                  {filteredUsers.length === 1 ? 'user' : 'users'}
+                </span>
+                <span>All main Join Now signups default to the Student role</span>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[680px] text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-100 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-purple-900/40 dark:bg-[#150E20] dark:text-slate-400">
+                      <th className="px-4 py-3">User</th>
+                      <th className="px-4 py-3">Country</th>
+                      <th className="px-4 py-3">Joined</th>
+                      <th className="px-4 py-3">Current Role</th>
+                      <th className="px-4 py-3 text-right">Assign Role</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-purple-900/40">
+                    {usersLoading && usersList.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="px-4 py-12 text-center text-sm text-slate-500">
+                          Loading users...
+                        </td>
+                      </tr>
+                    ) : filteredUsers.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="px-4 py-12 text-center text-sm text-slate-500">
+                          No users found.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredUsers.map((u) => {
+                        const name = [u.firstName, u.lastName].filter(Boolean).join(' ').trim();
+                        const displayName = name || u.email.split('@')[0] || 'User';
+                        const initials = (
+                          (u.firstName && u.lastName
+                            ? u.firstName[0] + u.lastName[0]
+                            : displayName.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2)) || 'SW'
+                        ).toUpperCase();
+                        const avatarColor =
+                          u.role === 'admin'
+                            ? 'bg-[#741FA2] text-white'
+                            : u.role === 'business'
+                              ? 'bg-sky-600 text-white'
+                              : 'bg-emerald-600 text-white';
+                        const joinedDate = u.createdAt
+                          ? new Date(u.createdAt).toLocaleDateString('en-US', {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric',
+                            })
+                          : '—';
+
+                        return (
+                          <tr
+                            key={u.id}
+                            className="transition hover:bg-[#FAF7FC]/80 dark:hover:bg-purple-950/30"
+                          >
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-3">
+                                <span
+                                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold shadow-2xs ${avatarColor}`}
+                                >
+                                  {initials}
+                                </span>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="truncate font-semibold text-[#020202] dark:text-white">
+                                      {displayName}
+                                    </span>
+                                    {u.id === userId && (
+                                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-purple-950 dark:text-slate-300">
+                                        You
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                                    {u.email}
+                                  </p>
+                                </div>
+                              </div>
+                            </td>
+
+                            <td className="px-4 py-3 text-xs text-[#3F3F3F] dark:text-slate-300 whitespace-nowrap">
+                              {u.country || 'Australia'}
+                            </td>
+
+                            <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                              {joinedDate}
+                            </td>
+
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              {u.role === 'admin' ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#741FA2] px-2.5 py-1 text-xs font-bold text-white">
+                                  <Shield className="h-3 w-3" />
+                                  Admin
+                                </span>
+                              ) : u.role === 'business' ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-1 text-xs font-bold text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">
+                                  <Briefcase className="h-3 w-3" />
+                                  Business
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                  <GraduationCap className="h-3 w-3" />
+                                  Student
+                                </span>
+                              )}
+                            </td>
+
+                            <td className="px-4 py-3 text-right whitespace-nowrap">
+                              <div className="inline-block w-40">
+                                <ThemedSelect
+                                  ariaLabel={`Role for ${u.email}`}
+                                  value={u.role}
+                                  onChange={(val) =>
+                                    void handleChangeUserRole(u, val as UserRole)
+                                  }
+                                  variant="field"
+                                  size="sm"
+                                  menuAlign="right"
+                                  buttonClassName={
+                                    updatingRoleId === u.id ? 'opacity-60 pointer-events-none' : ''
+                                  }
+                                  options={[
+                                    {
+                                      value: 'admin',
+                                      label: 'Admin',
+                                      icon: <Shield className="h-3.5 w-3.5 text-[#741FA2]" />,
+                                    },
+                                    {
+                                      value: 'business',
+                                      label: 'Business',
+                                      icon: <Briefcase className="h-3.5 w-3.5 text-sky-600" />,
+                                    },
+                                    {
+                                      value: 'student',
+                                      label: 'Student',
+                                      icon: <GraduationCap className="h-3.5 w-3.5 text-emerald-600" />,
+                                    },
+                                  ]}
+                                />
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
         {/* Compact KPI Summary */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-purple-900/50 dark:bg-[#1B1226]">
@@ -1264,6 +1765,8 @@ function AdminDealsDashboard({
             </div>
           )}
         </div>
+          </>
+        )}
       </div>
 
       {/* Slide-Over Deal Editor Drawer */}
@@ -1740,9 +2243,13 @@ function AdminDealsDashboard({
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-6">
-              <pre className="overflow-x-auto rounded-xl bg-slate-950 p-4 text-xs leading-relaxed text-emerald-300">
-                <code>{sqlSnippet}</code>
-              </pre>
+              <textarea
+                readOnly
+                value={sqlSnippet}
+                onClick={(e) => e.currentTarget.select()}
+                aria-label="Supabase Admin Cloud SQL"
+                className="h-80 w-full resize-none rounded-xl bg-slate-950 p-4 font-mono text-xs leading-relaxed text-emerald-300 focus:outline-none"
+              />
             </div>
             <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-6 py-3.5 dark:border-purple-900/50 dark:bg-[#150E20]">
               <span className="text-xs text-slate-500">

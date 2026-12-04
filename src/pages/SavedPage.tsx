@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   Bookmark,
+  Briefcase,
   Check,
+  GraduationCap,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -12,7 +14,6 @@ import {
   Settings,
   Shield,
   Sun,
-  UserCheck,
   X,
 } from 'lucide-react';
 import { useCatalogDeals } from '../hooks/useCloudData';
@@ -39,6 +40,7 @@ const PROFILE_COUNTRIES = [
 export default function SavedPage() {
   const {
     user,
+    userRole,
     isAdmin,
     verifiedEmail,
     savedIds,
@@ -148,15 +150,20 @@ export default function SavedPage() {
                     <Settings className="h-3.5 w-3.5" />
                     My Profile &amp; Settings
                   </span>
-                  {isAdmin ? (
+                  {isAdmin || userRole === 'admin' ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#741FA2] px-2.5 py-0.5 text-[11px] font-bold text-white">
                       <Shield className="h-3 w-3" />
                       Admin
                     </span>
+                  ) : userRole === 'business' ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">
+                      <Briefcase className="h-3 w-3" />
+                      Business
+                    </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                      <UserCheck className="h-3 w-3" />
-                      Verified Member
+                      <GraduationCap className="h-3 w-3" />
+                      Student
                     </span>
                   )}
                 </div>

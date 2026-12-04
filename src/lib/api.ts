@@ -1,6 +1,15 @@
 import { supabase } from './supabase';
 import { resolveDealCover } from './media';
-import type { BlogArticle, CategoryId, CountryItem, Deal, DealType, LocalListing } from '../types/deal';
+import type {
+  BlogArticle,
+  CategoryId,
+  CountryItem,
+  Deal,
+  DealType,
+  LocalListing,
+  UserProfileRecord,
+  UserRole,
+} from '../types/deal';
 
 interface DealRow {
   id: string;
@@ -395,18 +404,28 @@ export async function upsertUserProfile(profile: {
   lastName?: string;
   email: string;
   country?: string;
+  role?: UserRole;
 }) {
-  const { error } = await supabase.from('profiles').upsert(
-    {
-      id: profile.id,
-      first_name: profile.firstName ?? null,
-      last_name: profile.lastName ?? null,
-      email: profile.email,
-      country: profile.country ?? 'Australia',
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'id' },
-  );
+  const payload: Record<string, unknown> = {
+    id: profile.id,
+    first_name: profile.firstName ?? null,
+    last_name: profile.lastName ?? null,
+    email: profile.email,
+    country: profile.country ?? 'Australia',
+    updated_at: new Date().toISOString(),
+  };
+  if (profile.role) {
+    payload.role = profile.role;
+  }
+
+  const { error } = await supabase.from('profiles').upsert(payload, { onConflict: 'id' });
+  if (error && profile.role && (error.code === '42703' || /role/i.test(error.message ?? ''))) {
+    // Graceful fallback if the role column migration hasn't been run yet
+    delete payload.role;
+    const retry = await supabase.from('profiles').upsert(payload, { onConflict: 'id' });
+    if (retry.error) throw retry.error;
+    return;
+  }
   if (error) throw error;
 }
 
@@ -474,30 +493,162 @@ export function invalidateDealsCache(): void {
   dealsCache = null;
 }
 
-export async function fetchIsCurrentUserAdmin(
+function normalizeRole(rawRole: unknown, isAdminFlag: unknown): UserRole {
+  if (rawRole === 'admin' || rawRole === 'business' || rawRole === 'student') {
+    return rawRole;
+  }
+  return Boolean(isAdminFlag) ? 'admin' : 'student';
+}
+
+export async function fetchCurrentUserRole(
   userId: string,
-): Promise<{ isAdmin: boolean; schemaReady: boolean }> {
+): Promise<{ role: UserRole; isAdmin: boolean; schemaReady: boolean }> {
   try {
     const { data, error } = await supabase
       .from('profiles')
-      .select('is_admin')
+      .select('role, is_admin')
       .eq('id', userId)
       .maybeSingle();
 
     if (error) {
-      // Postgres 42703: undefined_column (admin SQL not yet applied)
-      const missingCol =
-        error.code === '42703' ||
-        /is_admin/i.test(error.message ?? '');
-      return { isAdmin: false, schemaReady: !missingCol };
+      // Fallback if role column isn't migrated yet, try is_admin only
+      if (error.code === '42703' || /role/i.test(error.message ?? '')) {
+        const legacy = await supabase
+          .from('profiles')
+          .select('is_admin')
+          .eq('id', userId)
+          .maybeSingle();
+        if (legacy.error) {
+          return { role: 'student', isAdmin: false, schemaReady: false };
+        }
+        const adminFlag = Boolean((legacy.data as { is_admin?: boolean } | null)?.is_admin);
+        return {
+          role: adminFlag ? 'admin' : 'student',
+          isAdmin: adminFlag,
+          schemaReady: false,
+        };
+      }
+      return { role: 'student', isAdmin: false, schemaReady: false };
     }
 
+    const row = data as { role?: string; is_admin?: boolean } | null;
+    const role = normalizeRole(row?.role, row?.is_admin);
     return {
-      isAdmin: Boolean((data as { is_admin?: boolean } | null)?.is_admin),
+      role,
+      isAdmin: role === 'admin' || Boolean(row?.is_admin),
       schemaReady: true,
     };
   } catch {
-    return { isAdmin: false, schemaReady: true };
+    return { role: 'student', isAdmin: false, schemaReady: true };
+  }
+}
+
+export async function fetchIsCurrentUserAdmin(
+  userId: string,
+): Promise<{ isAdmin: boolean; schemaReady: boolean }> {
+  const res = await fetchCurrentUserRole(userId);
+  return { isAdmin: res.isAdmin, schemaReady: res.schemaReady };
+}
+
+interface ProfileRow {
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  email: string;
+  country: string | null;
+  role?: string | null;
+  is_admin?: boolean | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export async function fetchAllUserProfiles(): Promise<{
+  users: UserProfileRecord[];
+  roleColumnReady: boolean;
+  error?: string;
+}> {
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id, first_name, last_name, email, country, role, is_admin, created_at, updated_at')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      // Graceful fallback if `role` column hasn't been added yet
+      if (error.code === '42703' || /role/i.test(error.message ?? '')) {
+        const legacy = await supabase
+          .from('profiles')
+          .select('id, first_name, last_name, email, country, is_admin, created_at, updated_at')
+          .order('created_at', { ascending: false });
+        if (legacy.error) {
+          return { users: [], roleColumnReady: false, error: legacy.error.message };
+        }
+        const mapped = ((legacy.data ?? []) as ProfileRow[]).map((r) => {
+          const role = normalizeRole(undefined, r.is_admin);
+          return {
+            id: r.id,
+            firstName: r.first_name ?? '',
+            lastName: r.last_name ?? '',
+            email: r.email,
+            country: r.country ?? 'Australia',
+            role,
+            isAdmin: role === 'admin',
+            createdAt: r.created_at,
+            updatedAt: r.updated_at,
+          };
+        });
+        return { users: mapped, roleColumnReady: false };
+      }
+      return { users: [], roleColumnReady: false, error: error.message };
+    }
+
+    const mapped = ((data ?? []) as ProfileRow[]).map((r) => {
+      const role = normalizeRole(r.role, r.is_admin);
+      return {
+        id: r.id,
+        firstName: r.first_name ?? '',
+        lastName: r.last_name ?? '',
+        email: r.email,
+        country: r.country ?? 'Australia',
+        role,
+        isAdmin: role === 'admin' || Boolean(r.is_admin),
+        createdAt: r.created_at,
+        updatedAt: r.updated_at,
+      };
+    });
+    return { users: mapped, roleColumnReady: true };
+  } catch (err) {
+    return {
+      users: [],
+      roleColumnReady: false,
+      error: err instanceof Error ? err.message : 'Unable to fetch user profiles.',
+    };
+  }
+}
+
+export async function updateUserRoleInCloud(
+  userId: string,
+  role: UserRole,
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { error } = await supabase
+      .from('profiles')
+      .update({
+        role,
+        is_admin: role === 'admin',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', userId);
+
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unable to update user role.',
+    };
   }
 }
 

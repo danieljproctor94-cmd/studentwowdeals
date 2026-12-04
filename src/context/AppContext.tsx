@@ -8,10 +8,10 @@ import {
   type ReactNode,
 } from 'react';
 import type { User } from '@supabase/supabase-js';
-import type { Deal, ToastMessage } from '../types/deal';
+import type { Deal, ToastMessage, UserRole } from '../types/deal';
 import { supabase } from '../lib/supabase';
 import {
-  fetchIsCurrentUserAdmin,
+  fetchCurrentUserRole,
   fetchUserSavedDealIds,
   incrementDealVerified,
   removeUserDeal,
@@ -23,6 +23,7 @@ import { sanitizeSavedIds } from '../lib/savedDeals';
 
 interface AppContextValue {
   user: User | null;
+  userRole: UserRole;
   isAdmin: boolean;
   savedIds: string[];
   toggleSaveDeal: (deal: Deal) => void;
@@ -68,6 +69,7 @@ function readStorage<T>(key: string, fallback: T): T {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [userRole, setUserRole] = useState<UserRole>('student');
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [savedIds, setSavedIds] = useState<string[]>(() =>
     sanitizeSavedIds(readStorage<string[]>('swd-saved-deals', [])),
@@ -142,9 +144,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const sessionUser = data.session?.user ?? null;
       setUser(sessionUser);
       if (sessionUser) {
-        fetchIsCurrentUserAdmin(sessionUser.id)
+        fetchCurrentUserRole(sessionUser.id)
           .then((res) => {
-            if (mounted) setIsAdmin(res.isAdmin);
+            if (mounted) {
+              setUserRole(res.role);
+              setIsAdmin(res.isAdmin);
+            }
           })
           .catch(() => {});
         fetchUserSavedDealIds(sessionUser.id)
@@ -153,6 +158,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           })
           .catch(() => {});
       } else {
+        setUserRole('student');
         setIsAdmin(false);
       }
     });
@@ -162,9 +168,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const nextUser = session?.user ?? null;
       setUser(nextUser);
       if (nextUser) {
-        fetchIsCurrentUserAdmin(nextUser.id)
+        fetchCurrentUserRole(nextUser.id)
           .then((res) => {
-            if (mounted) setIsAdmin(res.isAdmin);
+            if (mounted) {
+              setUserRole(res.role);
+              setIsAdmin(res.isAdmin);
+            }
           })
           .catch(() => {});
         fetchUserSavedDealIds(nextUser.id)
@@ -173,6 +182,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           })
           .catch(() => {});
       } else {
+        setUserRole('student');
         setIsAdmin(false);
       }
     });
@@ -303,6 +313,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             first_name: input.firstName.trim(),
             last_name: input.lastName.trim(),
             country: input.country,
+            role: 'student',
           },
         },
       });
@@ -316,6 +327,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           lastName: input.lastName.trim(),
           email: normalized,
           country: input.country,
+          role: 'student',
         }).catch(() => {});
       }
       setLocalVerifiedEmail(normalized);
@@ -443,6 +455,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AppContextValue>(
     () => ({
       user,
+      userRole,
       isAdmin,
       savedIds,
       toggleSaveDeal,
@@ -470,6 +483,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }),
     [
       user,
+      userRole,
       isAdmin,
       savedIds,
       toggleSaveDeal,

@@ -137,6 +137,7 @@ function DesktopDropdown({
 export function Navbar() {
   const {
     user,
+    userRole,
     isAdmin,
     savedIds,
     verifiedEmail,
@@ -172,6 +173,18 @@ export function Navbar() {
     : isAdmin
       ? 'Admin'
       : emailPrefix;
+  const roleLabel =
+    isAdmin || userRole === 'admin'
+      ? 'Admin'
+      : userRole === 'business'
+        ? 'Business'
+        : 'Student';
+  const roleBadgeClass =
+    isAdmin || userRole === 'admin'
+      ? 'bg-[#741FA2] text-white'
+      : userRole === 'business'
+        ? 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300'
+        : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300';
   const shortLabel = metaFirst || (isAdmin ? 'Admin' : emailPrefix);
   const avatarInitials = (() => {
     if (metaFirst && metaLast) return `${metaFirst[0]}${metaLast[0]}`.toUpperCase();
@@ -438,14 +451,10 @@ export function Navbar() {
                             {displayName}
                           </p>
                           <span
-                            className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                              isAdmin
-                                ? 'bg-[#741FA2] text-white'
-                                : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                            }`}
+                            className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${roleBadgeClass}`}
                           >
                             {isAdmin && <Shield className="h-2.5 w-2.5" />}
-                            {isAdmin ? 'Admin' : 'Member'}
+                            {roleLabel}
                           </span>
                         </div>
                         <p className="truncate text-xs text-slate-500 dark:text-slate-400">
@@ -576,12 +585,12 @@ export function Navbar() {
                         <p className="truncate text-sm font-bold text-[#020202] dark:text-white">
                           {displayName}
                         </p>
-                        {isAdmin && (
-                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#741FA2] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                            <Shield className="h-2.5 w-2.5" />
-                            Admin
-                          </span>
-                        )}
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${roleBadgeClass}`}
+                        >
+                          {isAdmin && <Shield className="h-2.5 w-2.5" />}
+                          {roleLabel}
+                        </span>
                       </div>
                       <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                         {verifiedEmail}
@@ -983,11 +992,9 @@ export function Navbar() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <p className="truncate text-sm font-bold text-[#020202]">{displayName}</p>
-                      {isAdmin && (
-                        <span className="rounded-full bg-[#741FA2]/12 px-1.5 py-0.5 text-[10px] font-bold text-[#741FA2]">
-                          Admin
-                        </span>
-                      )}
+                      <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${roleBadgeClass}`}>
+                        {roleLabel}
+                      </span>
                     </div>
                     <p className="truncate text-xs text-slate-500">{verifiedEmail}</p>
                   </div>
