@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowDownAZ,
@@ -10,10 +10,14 @@ import {
   Flame,
   Globe,
   HeartPulse,
+  LayoutDashboard,
+  LogOut,
   Menu,
   Navigation,
   Plane,
-  ShieldCheck,
+  PlusCircle,
+  Settings,
+  Shield,
   Shirt,
   Ticket,
   User,
@@ -129,11 +133,23 @@ function DesktopDropdown({
 }
 
 export function Navbar() {
-  const { savedIds, verifiedEmail, countryCode, setCountryCode } = useApp();
+  const {
+    user,
+    isAdmin,
+    savedIds,
+    verifiedEmail,
+    clearVerification,
+    countryCode,
+    setCountryCode,
+  } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileSection, setMobileSection] = useState<'blog' | 'more' | null>(null);
   const [countryMenuOpen, setCountryMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [mobileAccountOpen, setMobileAccountOpen] = useState(false);
   const [headerQuery, setHeaderQuery] = useState('');
+  const desktopAccountRef = useRef<HTMLDivElement>(null);
+  const mobileAccountRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -144,10 +160,75 @@ export function Navbar() {
     location.pathname === '/verify' ||
     location.pathname.startsWith('/admin');
 
-  // Close mobile drawer on route change, Escape key, and lock body scroll while open
+  const metaFirst = (user?.user_metadata as { first_name?: string } | undefined)?.first_name?.trim();
+  const metaLast = (user?.user_metadata as { last_name?: string } | undefined)?.last_name?.trim();
+  const emailPrefix = (verifiedEmail ?? '').split('@')[0] || 'Account';
+  const displayName = metaFirst
+    ? metaLast
+      ? `${metaFirst} ${metaLast}`
+      : metaFirst
+    : isAdmin
+      ? 'Admin'
+      : emailPrefix;
+  const shortLabel = metaFirst || (isAdmin ? 'Admin' : 'Account');
+  const avatarInitials = (() => {
+    if (metaFirst && metaLast) return `${metaFirst[0]}${metaLast[0]}`.toUpperCase();
+    if (metaFirst) return metaFirst.slice(0, 2).toUpperCase();
+    if (isAdmin && !verifiedEmail) return 'AD';
+    const cleaned = emailPrefix.replace(/[^a-zA-Z0-9]/g, '');
+    return (cleaned.slice(0, 2) || 'SW').toUpperCase();
+  })();
+
+  // Close menus on route change
   useEffect(() => {
     setMobileOpen(false);
+    setAccountMenuOpen(false);
+    setMobileAccountOpen(false);
   }, [location.pathname]);
+
+  // Close account dropdowns on outside click or Escape
+  useEffect(() => {
+    if (!accountMenuOpen && !mobileAccountOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        desktopAccountRef.current &&
+        !desktopAccountRef.current.contains(target) &&
+        accountMenuOpen
+      ) {
+        setAccountMenuOpen(false);
+      }
+      if (
+        mobileAccountRef.current &&
+        !mobileAccountRef.current.contains(target) &&
+        mobileAccountOpen
+      ) {
+        setMobileAccountOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setAccountMenuOpen(false);
+        setMobileAccountOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [accountMenuOpen, mobileAccountOpen]);
+
+  const handleSignOut = async () => {
+    setAccountMenuOpen(false);
+    setMobileAccountOpen(false);
+    setMobileOpen(false);
+    await clearVerification();
+    if (location.pathname.startsWith('/admin')) {
+      navigate('/admin/login');
+    }
+  };
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -309,29 +390,244 @@ export function Navbar() {
               </div>
             </div>
 
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[15px] font-medium text-white/95 transition hover:bg-white/15 hover:text-white"
-            >
-              <User className="h-4 w-4" />
-              <span>{verifiedEmail ? 'Account' : 'Login'}</span>
-            </Link>
+            {verifiedEmail ? (
+              <div ref={desktopAccountRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setAccountMenuOpen((prev) => !prev)}
+                  aria-expanded={accountMenuOpen}
+                  aria-haspopup="menu"
+                  aria-label="Open account menu"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 py-1 pl-1.5 pr-3 text-sm font-semibold text-white transition hover:bg-white/25 cursor-pointer"
+                >
+                  <span className="relative flex h-7 w-7 items-center justify-center rounded-full bg-white text-xs font-bold text-[#741FA2] shadow-2xs">
+                    {avatarInitials}
+                    <span
+                      className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#741FA2] ${
+                        isAdmin ? 'bg-[#00E5FF]' : 'bg-emerald-400'
+                      }`}
+                    />
+                  </span>
+                  <span className="max-w-[96px] truncate">{shortLabel}</span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                      accountMenuOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
 
-            <Link
-              to="/join-now"
-              className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-[15px] font-medium transition ${
-                verifiedEmail
-                  ? 'bg-white text-[#741FA2] hover:bg-white/90'
-                  : 'border-2 border-white bg-transparent text-white hover:bg-white hover:text-[#741FA2]'
-              }`}
-            >
-              {verifiedEmail && <ShieldCheck className="h-4 w-4" />}
-              <span>{verifiedEmail ? 'Verified' : 'Join now'}</span>
-            </Link>
+                {accountMenuOpen && (
+                  <div
+                    role="menu"
+                    className="swd-hero-shadow absolute right-0 top-full z-50 mt-2.5 w-64 overflow-hidden rounded-[12px] border border-[#741FA2]/15 bg-white text-[#181818] dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-100"
+                  >
+                    {/* User Identity Header */}
+                    <div className="flex items-center gap-3 border-b border-slate-100 bg-[#FAF7FC] px-4 py-3.5 dark:border-purple-900/50 dark:bg-[#150E20]">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#741FA2] text-sm font-bold text-white shadow-xs">
+                        {avatarInitials}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <p className="truncate text-sm font-bold text-[#020202] dark:text-white">
+                            {displayName}
+                          </p>
+                          <span
+                            className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                              isAdmin
+                                ? 'bg-[#741FA2] text-white'
+                                : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                            }`}
+                          >
+                            {isAdmin && <Shield className="h-2.5 w-2.5" />}
+                            {isAdmin ? 'Admin' : 'Member'}
+                          </span>
+                        </div>
+                        <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                          {verifiedEmail}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Menu Items */}
+                    <div className="p-1.5">
+                      {user && (
+                        <Link
+                          to="/admin"
+                          role="menuitem"
+                          onClick={() => setAccountMenuOpen(false)}
+                          className="flex items-center gap-2.5 rounded-[9px] bg-[#741FA2]/8 px-3 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/15 dark:bg-purple-500/20 dark:text-purple-200 dark:hover:bg-purple-500/30"
+                        >
+                          <LayoutDashboard className="h-4 w-4 shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <span className="block leading-tight">Edit Deals</span>
+                            <span className="block text-[11px] font-medium text-[#741FA2]/75 dark:text-purple-300/80">
+                              Admin dashboard
+                            </span>
+                          </div>
+                        </Link>
+                      )}
+
+                      <Link
+                        to="/my-account"
+                        role="menuitem"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="mt-0.5 flex items-center gap-2.5 rounded-[9px] px-3 py-2 text-sm font-medium text-[#181818] transition hover:bg-[#741FA2]/8 hover:text-[#741FA2] dark:text-slate-200 dark:hover:bg-purple-500/15 dark:hover:text-purple-200"
+                      >
+                        <Settings className="h-4 w-4 shrink-0 text-[#741FA2] dark:text-purple-300" />
+                        <span>Account Settings</span>
+                      </Link>
+
+                      <Link
+                        to="/saved"
+                        role="menuitem"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center justify-between rounded-[9px] px-3 py-2 text-sm font-medium text-[#181818] transition hover:bg-[#741FA2]/8 hover:text-[#741FA2] dark:text-slate-200 dark:hover:bg-purple-500/15 dark:hover:text-purple-200"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Bookmark className="h-4 w-4 shrink-0 text-[#741FA2] dark:text-purple-300" />
+                          <span>Saved Deals</span>
+                        </span>
+                        {savedIds.length > 0 && (
+                          <span className="rounded-full bg-[#741FA2]/12 px-2 py-0.5 text-[11px] font-bold text-[#741FA2] dark:bg-purple-500/25 dark:text-purple-200">
+                            {savedIds.length}
+                          </span>
+                        )}
+                      </Link>
+
+                      <Link
+                        to="/add-listing"
+                        role="menuitem"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center gap-2.5 rounded-[9px] px-3 py-2 text-sm font-medium text-[#181818] transition hover:bg-[#741FA2]/8 hover:text-[#741FA2] dark:text-slate-200 dark:hover:bg-purple-500/15 dark:hover:text-purple-200"
+                      >
+                        <PlusCircle className="h-4 w-4 shrink-0 text-[#741FA2] dark:text-purple-300" />
+                        <span>Add Local Deal</span>
+                      </Link>
+                    </div>
+
+                    {/* Sign Out Footer */}
+                    <div className="border-t border-slate-100 p-1.5 dark:border-purple-900/50">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => void handleSignOut()}
+                        className="flex w-full items-center gap-2.5 rounded-[9px] px-3 py-2 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 cursor-pointer dark:text-rose-400 dark:hover:bg-rose-950/40"
+                      >
+                        <LogOut className="h-4 w-4 shrink-0" />
+                        <span>Sign Out</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[15px] font-medium text-white/95 transition hover:bg-white/15 hover:text-white"
+                >
+                  <User className="h-4 w-4" />
+                  <span>Login</span>
+                </Link>
+
+                <Link
+                  to="/join-now"
+                  className="inline-flex items-center gap-1.5 rounded-full border-2 border-white bg-transparent px-5 py-2 text-[15px] font-medium text-white transition hover:bg-white hover:text-[#741FA2]"
+                >
+                  <span>Join now</span>
+                </Link>
+              </>
+            )}
           </div>
 
-          {/* Mobile Actions: Saved, Current Country Flag, Menu */}
+          {/* Mobile Actions: User Avatar (when logged in), Saved, Current Country Flag, Menu */}
           <div className="flex items-center gap-2 lg:hidden">
+            {verifiedEmail && (
+              <div ref={mobileAccountRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setMobileAccountOpen((prev) => !prev)}
+                  aria-expanded={mobileAccountOpen}
+                  aria-haspopup="menu"
+                  aria-label="Open account menu"
+                  className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white text-xs font-bold text-[#741FA2] ring-2 ring-white/40 cursor-pointer"
+                >
+                  {avatarInitials}
+                  <span
+                    className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#741FA2] ${
+                      isAdmin ? 'bg-[#00E5FF]' : 'bg-emerald-400'
+                    }`}
+                  />
+                </button>
+
+                {mobileAccountOpen && (
+                  <div
+                    role="menu"
+                    className="swd-hero-shadow absolute right-0 top-full z-50 mt-2.5 w-60 overflow-hidden rounded-[12px] border border-[#741FA2]/15 bg-white text-[#181818] dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-100"
+                  >
+                    <div className="border-b border-slate-100 bg-[#FAF7FC] px-3.5 py-3 dark:border-purple-900/50 dark:bg-[#150E20]">
+                      <div className="flex items-center gap-1.5">
+                        <p className="truncate text-sm font-bold text-[#020202] dark:text-white">
+                          {displayName}
+                        </p>
+                        {isAdmin && (
+                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#741FA2] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                            <Shield className="h-2.5 w-2.5" />
+                            Admin
+                          </span>
+                        )}
+                      </div>
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                        {verifiedEmail}
+                      </p>
+                    </div>
+                    <div className="p-1.5">
+                      {user && (
+                        <Link
+                          to="/admin"
+                          role="menuitem"
+                          onClick={() => setMobileAccountOpen(false)}
+                          className="flex items-center gap-2.5 rounded-[9px] bg-[#741FA2]/8 px-3 py-2 text-sm font-semibold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200"
+                        >
+                          <LayoutDashboard className="h-4 w-4 shrink-0" />
+                          <span>Edit Deals</span>
+                        </Link>
+                      )}
+                      <Link
+                        to="/my-account"
+                        role="menuitem"
+                        onClick={() => setMobileAccountOpen(false)}
+                        className="mt-0.5 flex items-center gap-2.5 rounded-[9px] px-3 py-2 text-sm font-medium text-[#181818] hover:bg-[#741FA2]/8 dark:text-slate-200"
+                      >
+                        <Settings className="h-4 w-4 shrink-0 text-[#741FA2] dark:text-purple-300" />
+                        <span>Account Settings</span>
+                      </Link>
+                      <Link
+                        to="/saved"
+                        role="menuitem"
+                        onClick={() => setMobileAccountOpen(false)}
+                        className="flex items-center gap-2.5 rounded-[9px] px-3 py-2 text-sm font-medium text-[#181818] hover:bg-[#741FA2]/8 dark:text-slate-200"
+                      >
+                        <Bookmark className="h-4 w-4 shrink-0 text-[#741FA2] dark:text-purple-300" />
+                        <span>Saved Deals ({savedIds.length})</span>
+                      </Link>
+                    </div>
+                    <div className="border-t border-slate-100 p-1.5 dark:border-purple-900/50">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => void handleSignOut()}
+                        className="flex w-full items-center gap-2.5 rounded-[9px] px-3 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer dark:text-rose-400"
+                      >
+                        <LogOut className="h-4 w-4 shrink-0" />
+                        <span>Sign Out</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             <Link
               to="/saved"
               aria-label={`Saved deals (${savedIds.length})`}
@@ -668,24 +964,81 @@ export function Navbar() {
 
           {/* Clean Sticky White Bottom CTA Footer */}
           <div className="border-t border-slate-100 bg-white px-5 py-4">
-            <div className="grid grid-cols-2 gap-2.5">
-              <Link
-                to="/login"
-                onClick={() => setMobileOpen(false)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#741FA2]/30 bg-white px-4 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/5"
-              >
-                <User className="h-4 w-4" />
-                <span>Login</span>
-              </Link>
-              <Link
-                to="/join-now"
-                onClick={() => setMobileOpen(false)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#54366D]"
-              >
-                {verifiedEmail && <ShieldCheck className="h-4 w-4" />}
-                <span>{verifiedEmail ? 'Verified' : 'Join Free'}</span>
-              </Link>
-            </div>
+            {verifiedEmail ? (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#741FA2] text-xs font-bold text-white">
+                    {avatarInitials}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <p className="truncate text-sm font-bold text-[#020202]">{displayName}</p>
+                      {isAdmin && (
+                        <span className="rounded-full bg-[#741FA2]/12 px-1.5 py-0.5 text-[10px] font-bold text-[#741FA2]">
+                          Admin
+                        </span>
+                      )}
+                    </div>
+                    <p className="truncate text-xs text-slate-500">{verifiedEmail}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleSignOut()}
+                    aria-label="Sign out"
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {user ? (
+                    <Link
+                      to="/admin"
+                      onClick={() => setMobileOpen(false)}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#54366D]"
+                    >
+                      <LayoutDashboard className="h-4 w-4" />
+                      <span>Edit Deals</span>
+                    </Link>
+                  ) : (
+                    <Link
+                      to="/saved"
+                      onClick={() => setMobileOpen(false)}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#54366D]"
+                    >
+                      <Bookmark className="h-4 w-4" />
+                      <span>Saved</span>
+                    </Link>
+                  )}
+                  <Link
+                    to="/my-account"
+                    onClick={() => setMobileOpen(false)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#741FA2]/30 bg-white px-4 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/5"
+                  >
+                    <Settings className="h-4 w-4" />
+                    <span>Settings</span>
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2.5">
+                <Link
+                  to="/login"
+                  onClick={() => setMobileOpen(false)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#741FA2]/30 bg-white px-4 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/5"
+                >
+                  <User className="h-4 w-4" />
+                  <span>Login</span>
+                </Link>
+                <Link
+                  to="/join-now"
+                  onClick={() => setMobileOpen(false)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#54366D]"
+                >
+                  <span>Join Free</span>
+                </Link>
+              </div>
+            )}
           </div>
         </aside>
       </div>

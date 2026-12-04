@@ -11,6 +11,7 @@ import type { User } from '@supabase/supabase-js';
 import type { Deal, ToastMessage } from '../types/deal';
 import { supabase } from '../lib/supabase';
 import {
+  fetchIsCurrentUserAdmin,
   fetchUserSavedDealIds,
   incrementDealVerified,
   removeUserDeal,
@@ -21,6 +22,7 @@ import { detectFallbackCountryFromBrowser } from '../components/CountryFlag';
 
 interface AppContextValue {
   user: User | null;
+  isAdmin: boolean;
   savedIds: string[];
   toggleSaveDeal: (deal: Deal) => void;
   isDealSaved: (id: string) => boolean;
@@ -64,6 +66,7 @@ function readStorage<T>(key: string, fallback: T): T {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [savedIds, setSavedIds] = useState<string[]>(() =>
     readStorage<string[]>('swd-saved-deals', ['aliexpress-code', 'ubereats-code']),
   );
@@ -137,11 +140,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const sessionUser = data.session?.user ?? null;
       setUser(sessionUser);
       if (sessionUser) {
+        fetchIsCurrentUserAdmin(sessionUser.id)
+          .then((res) => {
+            if (mounted) setIsAdmin(res.isAdmin);
+          })
+          .catch(() => {});
         fetchUserSavedDealIds(sessionUser.id)
           .then((cloudIds) => {
             if (mounted && cloudIds.length > 0) setSavedIds(cloudIds);
           })
           .catch(() => {});
+      } else {
+        setIsAdmin(false);
       }
     });
 
@@ -150,11 +160,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const nextUser = session?.user ?? null;
       setUser(nextUser);
       if (nextUser) {
+        fetchIsCurrentUserAdmin(nextUser.id)
+          .then((res) => {
+            if (mounted) setIsAdmin(res.isAdmin);
+          })
+          .catch(() => {});
         fetchUserSavedDealIds(nextUser.id)
           .then((cloudIds) => {
             if (mounted && cloudIds.length > 0) setSavedIds(cloudIds);
           })
           .catch(() => {});
+      } else {
+        setIsAdmin(false);
       }
     });
 
@@ -408,6 +425,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AppContextValue>(
     () => ({
       user,
+      isAdmin,
       savedIds,
       toggleSaveDeal,
       isDealSaved,
@@ -433,6 +451,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }),
     [
       user,
+      isAdmin,
       savedIds,
       toggleSaveDeal,
       isDealSaved,
