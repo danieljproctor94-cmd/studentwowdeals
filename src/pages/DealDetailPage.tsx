@@ -24,7 +24,8 @@ import {
   getAllUkDeals,
   type SitemapDealEntry,
 } from '../data/sitemapCatalog';
-import { useDeals } from '../hooks/useCloudData';
+import { useCatalogDeals } from '../hooks/useCloudData';
+import { isSlugDeletedLocally } from '../lib/dealOverrides';
 import { useApp } from '../context/AppContext';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
 import { ShareDealButton } from '../components/ShareDealButton';
@@ -58,7 +59,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
   const { slug: paramSlug } = useParams<{ slug?: string }>();
   const slug = kind === 'jasper' ? 'jasper-ai' : (paramSlug ?? '').toLowerCase();
 
-  const { deals } = useDeals();
+  const { entries: catalogEntries, deals } = useCatalogDeals();
   const { isDealSaved, toggleSaveDeal, pushToast } = useApp();
 
   const [copied, setCopied] = useState(false);
@@ -67,7 +68,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
   const [extraVotes, setExtraVotes] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  // Look up rich featured deal OR full sitemap catalog entry
+  // Look up rich featured deal OR full sitemap catalog entry (with live admin/cloud overrides)
   const resolved = useMemo(() => {
     if (kind === 'jasper') {
       const entry: SitemapDealEntry = {
@@ -83,28 +84,42 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
       return { entry, featured: undefined as Deal | undefined };
     }
 
+    if (isSlugDeletedLocally(slug)) return null;
+
     const featured =
       deals.find((d) => d.slug.toLowerCase() === slug) ??
       DEALS.find((d) => d.slug.toLowerCase() === slug);
-    const sitemapEntry = findSitemapDeal(kind, slug);
+    const sitemapEntry =
+      catalogEntries.find((c) => c.kind === kind && c.slug.toLowerCase() === slug) ??
+      findSitemapDeal(kind, slug);
 
     if (!sitemapEntry && !featured) return null;
 
-    const entry: SitemapDealEntry = sitemapEntry ?? {
-      kind,
-      slug,
-      path: kind === 'local' ? `/discount/${slug}` : kind === 'uk' ? `/uk/${slug}` : `/discounts/${slug}`,
-      title: featured!.title,
-      brand: featured!.brand,
-      category: featured!.category,
-      logoUrl: featured!.logoUrl,
-      location: featured!.location,
-      discountBadge: featured!.discountBadge,
-      tags: kind === 'local' ? ['In-Store'] : ['Online Code'],
-    };
+    const entry: SitemapDealEntry = sitemapEntry
+      ? {
+          ...sitemapEntry,
+          title: featured?.title ?? sitemapEntry.title,
+          brand: featured?.brand ?? sitemapEntry.brand,
+          category: featured?.category ?? sitemapEntry.category,
+          logoUrl: featured?.logoUrl ?? sitemapEntry.logoUrl,
+          location: featured?.location ?? sitemapEntry.location,
+          discountBadge: featured?.discountBadge ?? sitemapEntry.discountBadge,
+        }
+      : {
+          kind,
+          slug,
+          path: kind === 'local' ? `/discount/${slug}` : kind === 'uk' ? `/uk/${slug}` : `/discounts/${slug}`,
+          title: featured!.title,
+          brand: featured!.brand,
+          category: featured!.category,
+          logoUrl: featured!.logoUrl,
+          location: featured!.location,
+          discountBadge: featured!.discountBadge,
+          tags: kind === 'local' ? ['In-Store'] : ['Online Code'],
+        };
 
     return { entry, featured };
-  }, [kind, slug, deals]);
+  }, [kind, slug, deals, catalogEntries]);
 
   useEffect(() => {
     setCopied(false);

@@ -3,10 +3,10 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronRight, RotateCcw, Search, Tag, X } from 'lucide-react';
 import { CATEGORIES } from '../data/deals';
 import {
-  getAllCatalogDeals,
   getCategoryTags,
   type SitemapDealEntry,
 } from '../data/sitemapCatalog';
+import { useCatalogDeals } from '../hooks/useCloudData';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
 
 const ALPHABET = ['ALL', '#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')];
@@ -25,9 +25,11 @@ export default function BrandsPage() {
   );
   const [search, setSearch] = useState(searchParams.get('q') ?? '');
 
+  const { entries: catalogEntries } = useCatalogDeals();
+
   const allBrands = useMemo<SitemapDealEntry[]>(() => {
-    return getAllCatalogDeals().sort((a, b) => a.brand.localeCompare(b.brand));
-  }, []);
+    return [...catalogEntries].sort((a, b) => a.brand.localeCompare(b.brand));
+  }, [catalogEntries]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { all: allBrands.length };

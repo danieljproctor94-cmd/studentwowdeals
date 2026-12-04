@@ -14,11 +14,10 @@ import {
 import { CATEGORIES } from '../data/deals';
 import { DISCOUNT_FAQS } from '../data/siteData';
 import {
-  getAllCatalogDeals,
   getCategoryTags,
   type SitemapDealEntry,
 } from '../data/sitemapCatalog';
-import { useCountries, useDeals } from '../hooks/useCloudData';
+import { useCatalogDeals, useCountries } from '../hooks/useCloudData';
 import type { CategoryId, Deal, DealType } from '../types/deal';
 import { DealCard } from '../components/DealCard';
 import { BrandSearchInput } from '../components/BrandSearchInput';
@@ -100,13 +99,11 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  const { deals } = useDeals();
+  const { entries: allCatalog, deals } = useCatalogDeals();
   const { countries } = useCountries();
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
   const activeCategory = CATEGORIES.find((c) => c.id === category);
   const topCountries = countries.filter((c) => c.image).slice(0, 4);
-
-  const allCatalog = useMemo(() => getAllCatalogDeals(), []);
 
   // Sync tag & reset pagination when switching categories or URL query params
   useEffect(() => {

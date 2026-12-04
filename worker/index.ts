@@ -124,7 +124,12 @@ export default {
     const headers = new Headers(transformed.headers);
     headers.set('content-type', 'text/html; charset=utf-8');
     headers.set('x-robots-tag', seo.robots);
-    headers.set('cache-control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');
+    headers.set(
+      'cache-control',
+      url.pathname.toLowerCase().startsWith('/admin')
+        ? 'private, no-store'
+        : 'public, max-age=0, s-maxage=300, stale-while-revalidate=600',
+    );
 
     return new Response(transformed.body, {
       status: seo.statusCode,

@@ -141,7 +141,8 @@ export function Navbar() {
   const hideCategoriesBar =
     location.pathname === '/login' ||
     location.pathname === '/join-now' ||
-    location.pathname === '/verify';
+    location.pathname === '/verify' ||
+    location.pathname.startsWith('/admin');
 
   // Close mobile drawer on route change, Escape key, and lock body scroll while open
   useEffect(() => {

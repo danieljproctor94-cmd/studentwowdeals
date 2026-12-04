@@ -418,6 +418,18 @@ const STATIC_PAGE_SEO: Record<
     robots: 'noindex, follow',
     breadcrumbLabel: 'My Account',
   },
+  '/admin': {
+    title: 'Admin Deals Dashboard | Student Wow Deals',
+    description: 'Student Wow Deals administrator dashboard for managing student discounts.',
+    robots: 'noindex, nofollow',
+    breadcrumbLabel: 'Admin',
+  },
+  '/admin/login': {
+    title: 'Admin Login | Student Wow Deals',
+    description: 'Sign in to the Student Wow Deals administrator portal.',
+    robots: 'noindex, nofollow',
+    breadcrumbLabel: 'Admin Login',
+  },
 };
 
 function toAbsoluteUrl(origin: string, urlOrPath: string): string {

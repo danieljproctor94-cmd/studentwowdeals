@@ -469,3 +469,109 @@ export async function submitContactMessage(input: {
   });
   if (error) throw error;
 }
+
+export function invalidateDealsCache(): void {
+  dealsCache = null;
+}
+
+export async function fetchIsCurrentUserAdmin(
+  userId: string,
+): Promise<{ isAdmin: boolean; schemaReady: boolean }> {
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('is_admin')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (error) {
+      // Postgres 42703: undefined_column (admin SQL not yet applied)
+      const missingCol =
+        error.code === '42703' ||
+        /is_admin/i.test(error.message ?? '');
+      return { isAdmin: false, schemaReady: !missingCol };
+    }
+
+    return {
+      isAdmin: Boolean((data as { is_admin?: boolean } | null)?.is_admin),
+      schemaReady: true,
+    };
+  } catch {
+    return { isAdmin: false, schemaReady: true };
+  }
+}
+
+export async function upsertDealInCloud(
+  deal: Deal,
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const row: DealRow = {
+      id: deal.id,
+      slug: deal.slug.toLowerCase(),
+      brand: deal.brand,
+      brand_initials: deal.brandInitials,
+      brand_bg: deal.brandBg || 'bg-[#741FA2]',
+      brand_text: deal.brandText || 'text-white',
+      logo_url: deal.logoUrl ?? null,
+      cover_url: deal.coverUrl ?? null,
+      location: deal.location ?? null,
+      title: deal.title,
+      subtitle: deal.subtitle,
+      discount_badge: deal.discountBadge,
+      discount_value: Number.isFinite(deal.discountValue) ? Math.round(deal.discountValue) : 15,
+      cashback_bonus: deal.cashbackBonus ?? null,
+      category: deal.category,
+      type: deal.type,
+      code: deal.code ?? null,
+      url: deal.url,
+      featured_code: Boolean(deal.featuredCode),
+      featured_local: Boolean(deal.featuredLocal),
+      trending: Boolean(deal.trending),
+      verified_count: Number.isFinite(deal.verifiedCount) ? Math.round(deal.verifiedCount) : 500,
+      expires_in_days: Number.isFinite(deal.expiresInDays) ? Math.round(deal.expiresInDays) : 30,
+      requires_verification: Boolean(deal.requiresVerification),
+      terms: Array.isArray(deal.terms) ? deal.terms : [],
+      highlights: Array.isArray(deal.highlights) ? deal.highlights : [],
+    };
+
+    const { error } = await supabase
+      .from('deals')
+      .upsert(row, { onConflict: 'slug' });
+
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+
+    dealsCache = null;
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unable to save deal to Supabase Cloud.',
+    };
+  }
+}
+
+export async function deleteDealInCloud(
+  dealId: string,
+  slug?: string,
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const query = slug
+      ? supabase.from('deals').delete().eq('slug', slug.toLowerCase())
+      : supabase.from('deals').delete().eq('id', dealId);
+
+    const { error } = await query;
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+
+    dealsCache = null;
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unable to delete deal from Supabase Cloud.',
+    };
+  }
+}

@@ -11,7 +11,13 @@ import {
   getCachedDeals,
   getCachedLocalListings,
 } from '../lib/api';
+import {
+  applyOverridesToDeals,
+  DEALS_UPDATED_EVENT,
+  mergeCatalogEntriesWithOverrides,
+} from '../lib/dealOverrides';
 import { DEALS as FALLBACK_DEALS } from '../data/deals';
+import { getAllCatalogDeals, type SitemapDealEntry } from '../data/sitemapCatalog';
 import {
   BLOG_ARTICLES as FALLBACK_BLOG,
   BRANDS_AZ as FALLBACK_BRANDS,
@@ -21,14 +27,15 @@ import {
 import type { BlogArticle, CountryItem, Deal, LocalListing } from '../types/deal';
 
 export function useDeals() {
-  const [deals, setDeals] = useState<Deal[]>(() => getCachedDeals() ?? FALLBACK_DEALS);
+  const [rawDeals, setRawDeals] = useState<Deal[]>(() => getCachedDeals() ?? FALLBACK_DEALS);
+  const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState<boolean>(() => !getCachedDeals());
 
   useEffect(() => {
     let active = true;
     fetchDeals()
       .then((rows) => {
-        if (active && rows.length > 0) setDeals(rows);
+        if (active && rows.length > 0) setRawDeals(rows);
       })
       .catch(() => {
         // Keep fallback data if network is temporarily unreachable
@@ -41,7 +48,47 @@ export function useDeals() {
     };
   }, []);
 
+  useEffect(() => {
+    const onUpdated = () => {
+      setRevision((r) => r + 1);
+      fetchDeals(true)
+        .then((rows) => {
+          if (rows.length > 0) setRawDeals(rows);
+        })
+        .catch(() => {});
+    };
+    window.addEventListener(DEALS_UPDATED_EVENT, onUpdated);
+    window.addEventListener('storage', onUpdated);
+    return () => {
+      window.removeEventListener(DEALS_UPDATED_EVENT, onUpdated);
+      window.removeEventListener('storage', onUpdated);
+    };
+  }, []);
+
+  // Re-apply local admin overrides whenever rawDeals or revision updates
+  const deals = revision >= 0 ? applyOverridesToDeals(rawDeals) : rawDeals;
+
   return { deals, loading };
+}
+
+export function useCatalogDeals(): { entries: SitemapDealEntry[]; deals: Deal[]; loading: boolean } {
+  const { deals, loading } = useDeals();
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    const onUpdated = () => setRevision((r) => r + 1);
+    window.addEventListener(DEALS_UPDATED_EVENT, onUpdated);
+    window.addEventListener('storage', onUpdated);
+    return () => {
+      window.removeEventListener(DEALS_UPDATED_EVENT, onUpdated);
+      window.removeEventListener('storage', onUpdated);
+    };
+  }, []);
+
+  const entries =
+    revision >= 0 ? mergeCatalogEntriesWithOverrides(getAllCatalogDeals(), deals) : getAllCatalogDeals();
+
+  return { entries, deals, loading };
 }
 
 export function useLocalListings() {

@@ -222,3 +222,32 @@ create policy "Anyone can submit contact message" on public.contact_messages for
 
 drop policy if exists "Anyone can subscribe newsletter" on public.newsletter_subscribers;
 create policy "Anyone can subscribe newsletter" on public.newsletter_subscribers for insert with check (true);
+
+-- Admin Role & Write Policies (for /admin Deals Dashboard)
+alter table public.profiles
+  add column if not exists is_admin boolean not null default false;
+
+create or replace function public.is_admin_user()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and is_admin = true
+  );
+$$;
+
+drop policy if exists "Admins insert deals" on public.deals;
+create policy "Admins insert deals" on public.deals
+  for insert with check (public.is_admin_user());
+
+drop policy if exists "Admins update deals" on public.deals;
+create policy "Admins update deals" on public.deals
+  for update using (public.is_admin_user()) with check (public.is_admin_user());
+
+drop policy if exists "Admins delete deals" on public.deals;
+create policy "Admins delete deals" on public.deals
+  for delete using (public.is_admin_user());
