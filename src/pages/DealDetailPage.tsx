@@ -266,7 +266,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
       : (affiliateCoupon?.code ?? (!isLocal ? generateDeterministicCode(entry.slug) : undefined)));
   const baseVerified = featured?.verifiedCount ?? generateVerifiedCount(entry.slug);
   const verifiedTotal = baseVerified + extraVotes;
-  const preferredLogo = resolveBrandLogo(entry.brand, featured?.logoUrl) ?? entry.logoUrl;
+  const preferredLogo = resolveBrandLogo(entry.brand, featured?.logoUrl ?? entry.logoUrl);
   const heroCoverUrl = resolveDealCover({
     slug: entry.slug,
     brand: entry.brand,

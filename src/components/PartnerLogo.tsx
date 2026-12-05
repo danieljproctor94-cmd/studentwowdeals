@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { BRAND_DOMAINS } from '../data/brandDomains';
+
+export { BRAND_DOMAINS };
 
 export const LOCAL_BRAND_LOGOS: Record<string, string> = {
   aliexpress: '/images/logo-aliexpress.jpg',
@@ -20,53 +23,23 @@ export const LOCAL_BRAND_LOGOS: Record<string, string> = {
   woolworths: '/images/logo-woolworths.svg',
 };
 
-export const BRAND_DOMAINS: Record<string, string> = {
-  acer: 'acer.com',
-  adrenaline: 'adrenaline.com.au',
-  aerie: 'ae.com',
-  airbnb: 'airbnb.com',
-  amazon: 'amazon.com',
-  apple: 'apple.com',
-  'armani beauty': 'giorgioarmanibeauty.com',
-  athleta: 'athleta.gap.com',
-  boohoo: 'boohoo.com',
-  'booking.com': 'booking.com',
-  'boost juice': 'boostjuice.com.au',
-  'city beach': 'citybeach.com',
-  'colette hayman': 'colettehayman.com.au',
-  'culture kings': 'culturekings.com.au',
-  dell: 'dell.com',
-  deliveroo: 'deliveroo.com.au',
-  echt: 'echt.com.au',
-  emirates: 'emirates.com',
-  ettika: 'ettika.com',
-  everlane: 'everlane.com',
-  grammarly: 'grammarly.com',
-  greyhound: 'greyhound.com',
-  hoka: 'hoka.com',
-  'home depot': 'homedepot.com',
-  'hydro flask': 'hydroflask.com',
-  instacart: 'instacart.com',
-  'kate spade': 'katespade.com',
-  "mcdonald's": 'mcdonalds.com',
-  myprotein: 'myprotein.com',
-  nike: 'nike.com',
-  'the north face': 'thenorthface.com',
-  prettylittlething: 'prettylittlething.com',
-  'rally house': 'rallyhouse.com',
-  'rosetta stone': 'rosettastone.com',
-  shefit: 'shefit.com',
-  spotify: 'spotify.com',
-  'steve madden': 'stevemadden.com',
-  vans: 'vans.com',
-  "victoria's secret": 'victoriassecret.com',
-  'white fox': 'whitefoxboutique.com',
-  'yours clothing': 'yoursclothing.co.uk',
-};
+function normalizeBrandLookupKey(brandName: string): string {
+  return brandName
+    .trim()
+    .toLowerCase()
+    .replace(/^\d+%\s*(?:off\s+)?/, '')
+    .replace(/^\$\d+(?:\.\d+)?\s*(?:off\s+)?/, '')
+    .replace(/\s+(?:student\s+discount(?:\s+code)?|student\s+code|student\s+deal|discount\s+code|coupon\s+code|promo\s+code).*$/, '')
+    .trim();
+}
 
 export function resolveBrandLogo(brandName: string, existingLogo?: string): string | undefined {
   const key = brandName.trim().toLowerCase();
+  const cleanKey = normalizeBrandLookupKey(brandName);
+
   if (LOCAL_BRAND_LOGOS[key]) return LOCAL_BRAND_LOGOS[key];
+  if (cleanKey && LOCAL_BRAND_LOGOS[cleanKey]) return LOCAL_BRAND_LOGOS[cleanKey];
+
   if (
     existingLogo &&
     existingLogo !== '/images/card-uber.png' &&
@@ -76,8 +49,10 @@ export function resolveBrandLogo(brandName: string, existingLogo?: string): stri
   ) {
     return existingLogo;
   }
-  if (BRAND_DOMAINS[key]) {
-    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(BRAND_DOMAINS[key])}&sz=128`;
+
+  const domain = BRAND_DOMAINS[key] ?? (cleanKey ? BRAND_DOMAINS[cleanKey] : undefined);
+  if (domain) {
+    return `https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://${encodeURIComponent(domain)}&size=128`;
   }
   return undefined;
 }
@@ -101,8 +76,9 @@ export function PartnerLogo({
   sizeClass = 'h-9 w-9',
   paddingClass = 'p-1',
 }: PartnerLogoProps) {
-  const [imgFailed, setImgFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const resolved = resolveBrandLogo(name, logoUrl);
+  const imgFailed = Boolean(resolved && failedSrc === resolved);
   const initials =
     brandInitials ??
     name
@@ -123,7 +99,7 @@ export function PartnerLogo({
           alt={`${name} logo`}
           loading="lazy"
           decoding="async"
-          onError={() => setImgFailed(true)}
+          onError={() => setFailedSrc(resolved)}
           className="h-full w-full object-contain"
         />
       </div>

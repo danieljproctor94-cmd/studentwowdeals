@@ -21,10 +21,12 @@ export const DealCard = memo(function DealCard({ deal }: DealCardProps) {
     category: deal.category,
     coverUrl: deal.coverUrl,
   });
-  const [coverFailed, setCoverFailed] = useState(false);
-  const [logoFailed, setLogoFailed] = useState(false);
+  const [failedCoverSrc, setFailedCoverSrc] = useState<string | null>(null);
+  const [failedLogoSrc, setFailedLogoSrc] = useState<string | null>(null);
+  const coverFailed = failedCoverSrc === resolvedCover;
   const activeCover = coverFailed ? '/images/why-wow-deals.jpg' : resolvedCover;
   const resolvedLogo = resolveBrandLogo(deal.brand, deal.logoUrl);
+  const logoFailed = Boolean(resolvedLogo && failedLogoSrc === resolvedLogo);
 
   return (
     <article className="swd-card-shadow group relative flex flex-col overflow-hidden rounded-[9px] border border-white bg-white transition duration-200 hover:-translate-y-0.5 hover:border-[#741FA2]/30 dark:border-purple-900/50 dark:bg-[#1B1226] dark:shadow-none">
@@ -38,7 +40,7 @@ export const DealCard = memo(function DealCard({ deal }: DealCardProps) {
           loading="lazy"
           decoding="async"
           onError={() => {
-            if (!coverFailed) setCoverFailed(true);
+            if (!coverFailed) setFailedCoverSrc(resolvedCover);
           }}
           className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
         />
@@ -58,7 +60,7 @@ export const DealCard = memo(function DealCard({ deal }: DealCardProps) {
                   alt={deal.brand}
                   loading="lazy"
                   decoding="async"
-                  onError={() => setLogoFailed(true)}
+                  onError={() => setFailedLogoSrc(resolvedLogo)}
                   className="h-full w-full object-contain"
                 />
               </div>

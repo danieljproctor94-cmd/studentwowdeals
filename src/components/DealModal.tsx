@@ -14,6 +14,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { getDealPath } from '../lib/routes';
 import { trackDealEvent } from '../lib/dealAnalytics';
+import { PartnerLogo } from './PartnerLogo';
 
 export function DealModal() {
   const {
@@ -106,21 +107,15 @@ export function DealModal() {
 
         {/* Header */}
         <div className="flex items-center gap-3.5 pr-10">
-          {activeDeal.logoUrl ? (
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-slate-100 bg-white p-1.5 shadow-xs">
-              <img
-                src={activeDeal.logoUrl}
-                alt={activeDeal.brand}
-                className="h-full w-full object-contain"
-              />
-            </div>
-          ) : (
-            <div
-              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-[8px] text-base font-bold shadow-xs ${activeDeal.brandBg} ${activeDeal.brandText}`}
-            >
-              {activeDeal.brandInitials}
-            </div>
-          )}
+          <PartnerLogo
+            name={activeDeal.brand}
+            logoUrl={activeDeal.logoUrl}
+            brandInitials={activeDeal.brandInitials}
+            brandBg={activeDeal.brandBg}
+            brandText={activeDeal.brandText}
+            sizeClass="h-14 w-14"
+            paddingClass="p-1.5"
+          />
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-semibold text-[#741FA2] dark:text-purple-300">

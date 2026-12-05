@@ -33,6 +33,7 @@ import { useApp } from '../context/AppContext';
 import { useCatalogDeals } from '../hooks/useCloudData';
 import { CATEGORIES } from '../data/deals';
 import { resolveDealCover } from '../lib/media';
+import { resolveBrandLogo } from '../components/PartnerLogo';
 import { getDealPath } from '../lib/routes';
 import { resolveSavedDeals } from '../lib/savedDeals';
 import { trackDealEvent } from '../lib/dealAnalytics';
@@ -144,23 +145,26 @@ function PortalDealCard({
 
         {/* Brand badge anchored bottom-left */}
         <div className="absolute bottom-3 left-3 flex items-center gap-2.5">
-          {deal.logoUrl && !logoFailed ? (
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-white/80 bg-white p-1 shadow-sm">
-              <img
-                src={deal.logoUrl}
-                alt={deal.brand}
-                loading="lazy"
-                onError={() => setLogoFailed(true)}
-                className="h-full w-full object-contain"
-              />
-            </div>
-          ) : (
-            <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] text-xs font-bold shadow-sm ${deal.brandBg} ${deal.brandText}`}
-            >
-              {deal.brandInitials}
-            </div>
-          )}
+          {(() => {
+            const resolvedLogo = resolveBrandLogo(deal.brand, deal.logoUrl);
+            return resolvedLogo && !logoFailed ? (
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-white/80 bg-white p-1 shadow-sm">
+                <img
+                  src={resolvedLogo}
+                  alt={deal.brand}
+                  loading="lazy"
+                  onError={() => setLogoFailed(true)}
+                  className="h-full w-full object-contain"
+                />
+              </div>
+            ) : (
+              <div
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] text-xs font-bold shadow-sm ${deal.brandBg} ${deal.brandText}`}
+              >
+                {deal.brandInitials}
+              </div>
+            );
+          })()}
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-white drop-shadow-xs">{deal.brand}</p>
             <p className="flex items-center gap-1 text-[11px] font-medium text-white/90">

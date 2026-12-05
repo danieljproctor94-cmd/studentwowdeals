@@ -6,6 +6,7 @@ import { useDeals } from '../hooks/useCloudData';
 import { useApp } from '../context/AppContext';
 import { BrandSearchInput } from '../components/BrandSearchInput';
 import { CountryFlag } from '../components/CountryFlag';
+import { resolveBrandLogo } from '../components/PartnerLogo';
 import { getDealPath } from '../lib/routes';
 import {
   getCountryDisplayName,
@@ -185,34 +186,37 @@ export default function HomePage() {
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          {studentCodes.map((deal) => (
-            <Link
-              key={deal.id}
-              to={getDealPath(deal)}
-              className="group flex flex-col items-center text-center focus:outline-none"
-            >
-              <div className="swd-card-shadow flex h-28 w-full items-center justify-center overflow-hidden rounded-[6px] bg-white p-4 transition duration-200 group-hover:-translate-y-0.5 dark:bg-white">
-                {deal.logoUrl ? (
-                  <img
-                    src={deal.logoUrl}
-                    alt={`${deal.brand} student discount`}
-                    loading="lazy"
-                    decoding="async"
-                    className="max-h-16 w-auto max-w-full object-contain"
-                  />
-                ) : (
-                  <span className="text-lg font-bold text-[#741FA2]">{deal.brand}</span>
-                )}
-              </div>
-              <span className="mt-3 inline-flex items-center gap-1 text-[16px] font-semibold text-black transition group-hover:text-[#741FA2] dark:text-white dark:group-hover:text-purple-300">
-                <Zap className="h-4 w-4 fill-current text-black transition group-hover:text-[#741FA2] dark:text-[#00E5FF]" />
-                {deal.discountBadge}
-              </span>
-              <span className="mt-0.5 text-xs text-[#3F3F3F] dark:text-slate-400">
-                {deal.brand}
-              </span>
-            </Link>
-          ))}
+          {studentCodes.map((deal) => {
+            const resolvedLogo = resolveBrandLogo(deal.brand, deal.logoUrl);
+            return (
+              <Link
+                key={deal.id}
+                to={getDealPath(deal)}
+                className="group flex flex-col items-center text-center focus:outline-none"
+              >
+                <div className="swd-card-shadow flex h-28 w-full items-center justify-center overflow-hidden rounded-[6px] bg-white p-4 transition duration-200 group-hover:-translate-y-0.5 dark:bg-white">
+                  {resolvedLogo ? (
+                    <img
+                      src={resolvedLogo}
+                      alt={`${deal.brand} student discount`}
+                      loading="lazy"
+                      decoding="async"
+                      className="max-h-16 w-auto max-w-full object-contain"
+                    />
+                  ) : (
+                    <span className="text-lg font-bold text-[#741FA2]">{deal.brand}</span>
+                  )}
+                </div>
+                <span className="mt-3 inline-flex items-center gap-1 text-[16px] font-semibold text-black transition group-hover:text-[#741FA2] dark:text-white dark:group-hover:text-purple-300">
+                  <Zap className="h-4 w-4 fill-current text-black transition group-hover:text-[#741FA2] dark:text-[#00E5FF]" />
+                  {deal.discountBadge}
+                </span>
+                <span className="mt-0.5 text-xs text-[#3F3F3F] dark:text-slate-400">
+                  {deal.brand}
+                </span>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
@@ -234,44 +238,47 @@ export default function HomePage() {
         </div>
 
         <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {localDeals.map((deal) => (
-            <Link
-              key={deal.id}
-              to={getDealPath(deal)}
-              className="swd-card-shadow group flex flex-col overflow-hidden rounded-[6px] border border-white bg-white text-left transition duration-200 hover:-translate-y-0.5 dark:border-purple-900/50 dark:bg-[#1B1226]"
-            >
-              <div className="relative h-44 w-full overflow-hidden bg-slate-100">
-                {deal.coverUrl && (
-                  <img
-                    src={deal.coverUrl}
-                    alt={`${deal.brand} ${deal.title}`}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full rounded-t-[5px] object-cover transition duration-300 group-hover:scale-105"
-                  />
-                )}
-                {deal.logoUrl && (
-                  <div className="absolute bottom-3 left-3 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white p-1 shadow-md">
+          {localDeals.map((deal) => {
+            const resolvedLogo = resolveBrandLogo(deal.brand, deal.logoUrl);
+            return (
+              <Link
+                key={deal.id}
+                to={getDealPath(deal)}
+                className="swd-card-shadow group flex flex-col overflow-hidden rounded-[6px] border border-white bg-white text-left transition duration-200 hover:-translate-y-0.5 dark:border-purple-900/50 dark:bg-[#1B1226]"
+              >
+                <div className="relative h-44 w-full overflow-hidden bg-slate-100">
+                  {deal.coverUrl && (
                     <img
-                      src={deal.logoUrl}
-                      alt={deal.brand}
+                      src={deal.coverUrl}
+                      alt={`${deal.brand} ${deal.title}`}
                       loading="lazy"
                       decoding="async"
-                      className="h-full w-full object-contain"
+                      className="h-full w-full rounded-t-[5px] object-cover transition duration-300 group-hover:scale-105"
                     />
-                  </div>
-                )}
-              </div>
-              <div className="flex flex-1 flex-col p-4">
-                <h3 className="text-[20px] font-bold leading-snug text-[#040C06] transition group-hover:text-[#741FA2] dark:text-white dark:group-hover:text-purple-300">
-                  {deal.title}
-                </h3>
-                <p className="mt-1.5 text-[16px] font-normal text-[#741FA2] dark:text-purple-300">
-                  {deal.subtitle}
-                </p>
-              </div>
-            </Link>
-          ))}
+                  )}
+                  {resolvedLogo && (
+                    <div className="absolute bottom-3 left-3 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white p-1 shadow-md">
+                      <img
+                        src={resolvedLogo}
+                        alt={deal.brand}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-1 flex-col p-4">
+                  <h3 className="text-[20px] font-bold leading-snug text-[#040C06] transition group-hover:text-[#741FA2] dark:text-white dark:group-hover:text-purple-300">
+                    {deal.title}
+                  </h3>
+                  <p className="mt-1.5 text-[16px] font-normal text-[#741FA2] dark:text-purple-300">
+                    {deal.subtitle}
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
