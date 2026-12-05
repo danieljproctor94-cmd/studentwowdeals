@@ -115,7 +115,8 @@ type ScopeFilter =
   | 'online'
   | 'local'
   | 'uk'
-  | 'edited';
+  | 'edited'
+  | 'deleted';
 type DealSortMode = 'default' | 'impressions' | 'clicks' | 'ctr';
 
 function formatAnalyticsTime(iso: string | null): string {
@@ -831,6 +832,7 @@ function AdminDealsDashboard({
 
   const [confirmDelete, setConfirmDelete] = useState<UnifiedDealRow | null>(null);
   const [deletingDeal, setDeletingDeal] = useState(false);
+  const [restoringDeletedSlug, setRestoringDeletedSlug] = useState<string | null>(null);
   const [lastDeletedRedirect, setLastDeletedRedirect] = useState<{
     brand: string;
     slug: string;
@@ -1069,7 +1071,22 @@ function AdminDealsDashboard({
     return getLocalOverrideCounts();
   }, [revision]);
 
+  const filteredDeletedDeals = useMemo(() => {
+    return deletedDeals.filter((entry) => {
+      if (categoryFilter !== 'all' && entry.category !== categoryFilter) return false;
+      if (!deferredSearch) return true;
+      return (
+        entry.brand.toLowerCase().includes(deferredSearch) ||
+        entry.title.toLowerCase().includes(deferredSearch) ||
+        entry.slug.toLowerCase().includes(deferredSearch) ||
+        entry.redirectTo.toLowerCase().includes(deferredSearch) ||
+        getCategoryDisplayName(entry.category).toLowerCase().includes(deferredSearch)
+      );
+    });
+  }, [deletedDeals, categoryFilter, deferredSearch]);
+
   const filteredRows = useMemo(() => {
+    if (scopeFilter === 'deleted') return [];
     const filtered = allRows.filter((row) => {
       const r = row.record;
       if (categoryFilter !== 'all' && r.category !== categoryFilter) return false;
@@ -1779,6 +1796,12 @@ function AdminDealsDashboard({
                 { value: 'local', label: 'Local In-Store', badge: stats.local },
                 { value: 'uk', label: 'UK Exclusive', badge: stats.uk },
                 { value: 'edited', label: 'Edited / Custom', badge: stats.edited },
+                {
+                  value: 'deleted',
+                  label: 'Deleted (301 Redirect)',
+                  badge: deletedDeals.length,
+                  icon: <Trash2 className="h-3.5 w-3.5 text-rose-600" />,
+                },
               ]}
             />
 
@@ -1825,21 +1848,159 @@ function AdminDealsDashboard({
 
         {/* Deals Table */}
         <div className="mt-5 overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-2xs dark:border-purple-900/50 dark:bg-[#1B1226]">
-          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 text-xs text-slate-500 dark:border-purple-900/40 dark:text-slate-400">
-            <span>
-              Showing{' '}
-              <strong className="text-[#181818] dark:text-white">
-                {filteredRows.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1}–
-                {Math.min(safePage * PAGE_SIZE, filteredRows.length)}
-              </strong>{' '}
-              of <strong className="text-[#181818] dark:text-white">{filteredRows.length}</strong>{' '}
-              deals
-            </span>
-            <span>Click any deal row to expand analytics (impressions, clicks &amp; 7-day trend)</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 text-xs text-slate-500 dark:border-purple-900/40 dark:text-slate-400">
+            {scopeFilter === 'deleted' ? (
+              <>
+                <span>
+                  Showing{' '}
+                  <strong className="text-[#181818] dark:text-white">
+                    {filteredDeletedDeals.length}
+                  </strong>{' '}
+                  deleted {filteredDeletedDeals.length === 1 ? 'deal' : 'deals'} (301 redirects active)
+                </span>
+                <span>Click Restore Deal on any row to undo deletion and remove its 301 redirect</span>
+              </>
+            ) : (
+              <>
+                <span>
+                  Showing{' '}
+                  <strong className="text-[#181818] dark:text-white">
+                    {filteredRows.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1}–
+                    {Math.min(safePage * PAGE_SIZE, filteredRows.length)}
+                  </strong>{' '}
+                  of <strong className="text-[#181818] dark:text-white">{filteredRows.length}</strong>{' '}
+                  deals
+                </span>
+                <span>Click any deal row to expand analytics (impressions, clicks &amp; 7-day trend)</span>
+              </>
+            )}
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[880px] text-left text-sm">
+          {scopeFilter === 'deleted' ? (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-100 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-purple-900/40 dark:bg-[#150E20] dark:text-slate-400">
+                    <th className="px-4 py-3">Deleted Brand &amp; Deal</th>
+                    <th className="px-4 py-3">Category</th>
+                    <th className="px-4 py-3">Active 301 Redirect</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-purple-900/40">
+                  {filteredDeletedDeals.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-12 text-center text-sm text-slate-500">
+                        {deletedDeals.length === 0
+                          ? 'No deleted deals yet. When you delete a deal, it will stay here with an active 301 redirect so you can restore it anytime.'
+                          : 'No deleted deals match your current search or category filter.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredDeletedDeals.map((entry) => {
+                      const isRestoring = restoringDeletedSlug === entry.slug;
+                      const resolvedLogo = resolveBrandLogo(entry.brand, entry.logoUrl);
+                      const categoryLabel = getCategoryDisplayName(entry.category);
+                      return (
+                        <tr
+                          key={entry.slug}
+                          className="transition hover:bg-[#FAF7FC]/80 dark:hover:bg-purple-950/25"
+                        >
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-3">
+                              <PartnerLogo
+                                name={entry.brand}
+                                logoUrl={resolvedLogo}
+                                brandInitials={entry.brand.slice(0, 2).toUpperCase()}
+                                sizeClass="h-10 w-10 shrink-0 rounded-lg border border-slate-200/80 dark:border-purple-900/60"
+                                paddingClass="p-1"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="font-semibold text-[#020202] dark:text-white">
+                                    {entry.brand}
+                                  </span>
+                                  <span className="inline-flex items-center rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">
+                                    Deleted
+                                  </span>
+                                </div>
+                                <p className="mt-0.5 max-w-xs truncate text-xs text-[#3F3F3F] dark:text-slate-300">
+                                  {entry.title}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="inline-flex rounded-full bg-[#741FA2]/10 px-2.5 py-1 text-xs font-semibold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
+                              {categoryLabel}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                              <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">
+                                301
+                              </span>
+                              <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-700 dark:bg-purple-950/60 dark:text-slate-300">
+                                {entry.fromPath}
+                              </code>
+                              <span className="text-slate-400">&rarr;</span>
+                              <code className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                {entry.redirectTo}
+                              </code>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                                entry.source === 'cloud'
+                                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                  : 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                              }`}
+                            >
+                              <Cloud className="h-3 w-3" />
+                              {entry.source === 'cloud' ? 'Global 301 Active' : 'Local Only'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="inline-flex items-center justify-end gap-2">
+                              <a
+                                href={`${entry.fromPath}?verify_redirect=1`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                                Test 301
+                              </a>
+                              <button
+                                type="button"
+                                disabled={isRestoring}
+                                onClick={async () => {
+                                  setRestoringDeletedSlug(entry.slug);
+                                  try {
+                                    await handleRestoreDeletedDeal(entry);
+                                  } finally {
+                                    setRestoringDeletedSlug(null);
+                                  }
+                                }}
+                                className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-[#54366D] cursor-pointer disabled:opacity-60"
+                              >
+                                <RotateCcw className={`h-3.5 w-3.5 ${isRestoring ? 'animate-spin' : ''}`} />
+                                {isRestoring ? 'Restoring...' : 'Restore Deal'}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[880px] text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-purple-900/40 dark:bg-[#150E20] dark:text-slate-400">
                   <th className="px-4 py-3">Brand &amp; Deal</th>
@@ -2318,9 +2479,10 @@ function AdminDealsDashboard({
               </tbody>
             </table>
           </div>
+          )}
 
           {/* Pagination */}
-          {totalPages > 1 && (
+          {scopeFilter !== 'deleted' && totalPages > 1 && (
             <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 dark:border-purple-900/40">
               <button
                 type="button"
