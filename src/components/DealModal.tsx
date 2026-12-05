@@ -1,10 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Bookmark,
-  Check,
   CheckCircle2,
-  Copy,
   ExternalLink,
   Lock,
   ShieldCheck,
@@ -14,6 +12,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { getDealPath } from '../lib/routes';
 import { trackDealEvent } from '../lib/dealAnalytics';
 
 export function DealModal() {
@@ -26,12 +25,9 @@ export function DealModal() {
     toggleSaveDeal,
     upvotedIds,
     upvoteDeal,
-    pushToast,
   } = useApp();
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    setCopied(false);
     if (activeDeal) {
       const dealKind = activeDeal.type === 'local' ? 'local' : 'online';
       trackDealEvent(dealKind, activeDeal.slug, 'impression');
@@ -59,26 +55,32 @@ export function DealModal() {
   const unlockPath = verifiedEmail ? '/verify' : '/join-now';
 
   const activeDealKind = activeDeal.type === 'local' ? 'local' : 'online';
+  const dealPath = getDealPath(activeDeal);
 
-  const handleCopyCode = async () => {
+  const handleRevealCode = () => {
     if (!activeDeal.code) return;
-    trackDealEvent(activeDealKind, activeDeal.slug, 'code_copy');
-    try {
-      await navigator.clipboard.writeText(activeDeal.code);
-      setCopied(true);
-      pushToast({
-        title: `Copied ${activeDeal.code}`,
-        description: `Paste this code at ${activeDeal.brand} checkout.`,
-        variant: 'success',
-      });
-      window.setTimeout(() => setCopied(false), 2500);
-    } catch {
-      pushToast({
-        title: 'Copy manually',
-        description: `Code: ${activeDeal.code}`,
-        variant: 'info',
-      });
+    trackDealEvent(activeDealKind, activeDeal.slug, 'click');
+
+    // Open the deal page with the revealed code in a new active tab (no auto-copy),
+    // and load the affiliate link in the current tab.
+    const revealUrl = new URL(`${dealPath}?reveal=1`, window.location.origin).toString();
+    const newTab = window.open(revealUrl, '_blank');
+
+    if (newTab) {
+      try {
+        newTab.opener = null;
+        newTab.focus();
+      } catch {
+        // Ignore cross-window restrictions
+      }
+      if (activeDeal.url && /^https?:\/\//i.test(activeDeal.url)) {
+        window.location.assign(activeDeal.url);
+        return;
+      }
     }
+
+    closeDealModal();
+    window.location.assign(revealUrl);
   };
 
   return (
@@ -160,16 +162,16 @@ export function DealModal() {
                   </span>
                 </div>
                 <div className="mt-2.5 flex items-center gap-2">
-                  <div className="flex-1 rounded-[8px] border-2 border-dashed border-[#741FA2]/50 bg-white px-4 py-2.5 text-center font-mono text-lg font-extrabold tracking-widest text-[#020202] dark:bg-[#120B1A] dark:text-white">
-                    {activeDeal.code}
+                  <div className="flex-1 rounded-[8px] border-2 border-dashed border-[#741FA2]/50 bg-white px-4 py-2.5 text-center font-mono text-lg font-extrabold tracking-widest text-[#741FA2] dark:bg-[#120B1A] dark:text-[#00E5FF]">
+                    {`${activeDeal.code.slice(0, 3)}••••`}
                   </div>
                   <button
                     type="button"
-                    onClick={handleCopyCode}
+                    onClick={handleRevealCode}
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#54366D] cursor-pointer"
                   >
-                    {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                    {copied ? 'Copied' : 'Copy'}
+                    <Sparkles className="h-4 w-4 text-[#00E5FF]" />
+                    Reveal Code
                   </button>
                 </div>
               </div>

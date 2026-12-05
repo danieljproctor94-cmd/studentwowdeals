@@ -639,7 +639,7 @@ function buildDealSeo(
         },
         {
           q: `How do I apply my ${entry.brand} student discount code?`,
-          a: `Click Reveal & Copy Code, shop as usual on ${entry.brand}'s official store, and paste the promo code into the discount or coupon box at checkout.`,
+          a: `Click Reveal Code to view your code and open ${entry.brand}'s official store, then enter the promo code into the discount or coupon box at checkout.`,
         },
         {
           q: `Do I need a student email to claim the ${entry.brand} deal?`,

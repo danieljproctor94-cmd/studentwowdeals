@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Bookmark,
   Check,
@@ -73,6 +73,8 @@ function generateVerifiedCount(slug: string): number {
 
 export default function DealDetailPage({ kind }: DealDetailPageProps) {
   const { slug: paramSlug } = useParams<{ slug?: string }>();
+  const [searchParams] = useSearchParams();
+  const isRevealParam = searchParams.get('reveal') === '1';
   const navigate = useNavigate();
   const slug = kind === 'jasper' ? 'jasper-ai' : (paramSlug ?? '').toLowerCase();
 
@@ -93,7 +95,8 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
   } = useApp();
 
   const [copied, setCopied] = useState(false);
-  const [revealed, setRevealed] = useState(false);
+  const [revealed, setRevealed] = useState(isRevealParam);
+  const [codeModalOpen, setCodeModalOpen] = useState(isRevealParam);
   const [upvoted, setUpvoted] = useState(false);
   const [extraVotes, setExtraVotes] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -158,12 +161,13 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
 
   useEffect(() => {
     setCopied(false);
-    setRevealed(false);
+    setRevealed(isRevealParam);
+    setCodeModalOpen(isRevealParam);
     setUpvoted(false);
     setExtraVotes(0);
     setOpenFaq(0);
     setQuickEditOpen(false);
-  }, [kind, slug]);
+  }, [kind, slug, isRevealParam]);
 
   // Track page impression whenever a valid deal page is viewed
   const resolvedSlug = resolved?.entry.slug;
@@ -299,17 +303,39 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     false;
   const canClaimDeal = !requiresVerification || isStudentVerified;
 
-  const handleCopyCode = async () => {
-    if (!promoCode || !canClaimDeal) return;
-    const isInitialReveal = !revealed;
-    setRevealed(true);
-    trackDealEvent(kind, entry.slug, 'code_copy');
+  const isCodeRevealed = (revealed || isRevealParam) && canClaimDeal;
 
-    if (isInitialReveal && outboundUrl) {
-      trackDealEvent(kind, entry.slug, 'click');
-      window.open(outboundUrl, '_blank', 'noopener,noreferrer');
+  const handleRevealCode = () => {
+    if (!promoCode || !canClaimDeal) return;
+    trackDealEvent(kind, entry.slug, 'click');
+
+    // Open the code reveal view in a new active tab (without auto-copying to clipboard)
+    // and load the affiliate link in the current tab.
+    const revealUrl = new URL(window.location.href);
+    revealUrl.searchParams.set('reveal', '1');
+    const newTab = window.open(revealUrl.toString(), '_blank');
+
+    if (newTab) {
+      try {
+        newTab.opener = null;
+        newTab.focus();
+      } catch {
+        // Ignore cross-window restrictions
+      }
+      if (outboundUrl) {
+        window.location.assign(outboundUrl);
+        return;
+      }
     }
 
+    // Fallback if a popup blocker prevented opening the new tab
+    setRevealed(true);
+    setCodeModalOpen(true);
+  };
+
+  const handleManualCopyCode = async () => {
+    if (!promoCode || !canClaimDeal) return;
+    trackDealEvent(kind, entry.slug, 'code_copy');
     try {
       await navigator.clipboard.writeText(promoCode);
       setCopied(true);
@@ -352,7 +378,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
         },
         {
           q: `How do I apply my ${entry.brand} student discount code?`,
-          a: `Click "Reveal & Copy Code", shop as usual on ${entry.brand}'s official store, and paste the promo code into the discount/coupon box at checkout.`,
+          a: `Click "Reveal Code" to view your code and open ${entry.brand}'s official store, then enter the promo code into the discount/coupon box at checkout.`,
         },
         {
           q: `Do I need a student email to claim the ${entry.brand} deal?`,
@@ -618,17 +644,28 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                 ) : promoCode ? (
                   <div className="flex shrink-0 flex-col gap-2 sm:items-end">
                     <div className="flex items-center gap-2">
-                      <span className="rounded-[8px] border-2 border-dashed border-[#741FA2]/50 bg-white px-4 py-2 font-mono text-sm font-bold tracking-wider text-[#741FA2] dark:bg-[#120B1A] dark:text-[#00E5FF]">
-                        {revealed ? promoCode : `${promoCode.slice(0, 3)}••••`}
+                      <span className="select-all rounded-[8px] border-2 border-dashed border-[#741FA2]/50 bg-white px-4 py-2 font-mono text-sm font-bold tracking-wider text-[#741FA2] dark:bg-[#120B1A] dark:text-[#00E5FF]">
+                        {isCodeRevealed ? promoCode : `${promoCode.slice(0, 3)}••••`}
                       </span>
-                      <button
-                        type="button"
-                        onClick={handleCopyCode}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D] cursor-pointer"
-                      >
-                        {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                        {copied ? 'Copied!' : revealed ? 'Copy Code' : 'Reveal & Copy'}
-                      </button>
+                      {isCodeRevealed ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleManualCopyCode()}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D] cursor-pointer"
+                        >
+                          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                          {copied ? 'Copied!' : 'Copy Code'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleRevealCode}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D] cursor-pointer"
+                        >
+                          <Sparkles className="h-4 w-4 text-[#00E5FF]" />
+                          Reveal Code
+                        </button>
+                      )}
                     </div>
                     <a
                       href={outboundUrl}
@@ -987,6 +1024,76 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
             }
           }}
         />
+      )}
+
+      {/* Revealed Promo Code Modal (shown in the new active tab, no auto-copy) */}
+      {codeModalOpen && promoCode && canClaimDeal && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+          onClick={() => setCodeModalOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-[18px] border border-[#741FA2]/20 bg-white p-6 text-center shadow-2xl dark:border-purple-900/60 dark:bg-[#1B1226]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setCodeModalOpen(false)}
+              aria-label="Close code popup"
+              className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 cursor-pointer dark:bg-purple-950/60 dark:text-slate-300"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="mx-auto flex justify-center">
+              <PartnerLogo
+                name={entry.brand}
+                logoUrl={preferredLogo}
+                sizeClass="h-14 w-14"
+                paddingClass="p-2"
+              />
+            </div>
+
+            <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-[#741FA2]/10 px-3 py-1 text-xs font-bold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
+              <Zap className="h-3.5 w-3.5 fill-current" />
+              {entry.discountBadge}
+            </span>
+
+            <h3 className="mt-2.5 text-lg font-extrabold text-[#020202] dark:text-white">
+              Your {entry.brand} Student Code
+            </h3>
+            <p className="mt-1 text-xs text-[#3F3F3F] dark:text-slate-300">
+              Enter this code at {entry.brand} checkout to claim your student discount.
+            </p>
+
+            <div className="mt-4 rounded-[12px] border-2 border-dashed border-[#741FA2]/50 bg-[#FAF7FC] px-4 py-4 dark:border-purple-500/50 dark:bg-[#120B1A]">
+              <p className="select-all font-mono text-2xl font-black tracking-widest text-[#741FA2] dark:text-[#00E5FF]">
+                {promoCode}
+              </p>
+            </div>
+
+            <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => void handleManualCopyCode()}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[#741FA2]/35 bg-white px-5 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/8 cursor-pointer dark:border-purple-500/40 dark:bg-[#231833] dark:text-purple-200"
+              >
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                {copied ? 'Copied!' : 'Copy Code'}
+              </button>
+              <a
+                href={outboundUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackDealEvent(kind, entry.slug, 'click')}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#741FA2] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D]"
+              >
+                Go to {entry.brand}
+                <ExternalLink className="h-4 w-4" />
+              </a>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* In-Store WOW ID QR Redemption Modal */}
