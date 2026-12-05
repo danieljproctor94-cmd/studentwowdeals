@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
+  AlertTriangle,
   Bookmark,
   Check,
   CheckCircle2,
@@ -9,6 +10,8 @@ import {
   Clock,
   Copy,
   ExternalLink,
+  Flag,
+  Link2Off,
   Lock,
   MapPin,
   Navigation,
@@ -58,6 +61,12 @@ import {
   type DealReviewItem,
 } from '../lib/dealReviews';
 import { resolveDealCover } from '../lib/media';
+import {
+  checkPublicDealLinkHealth,
+  reportBrokenDealLink,
+  SWD_LINK_ALERTS_EVENT,
+  type DealLinkAlert,
+} from '../lib/linkHealth';
 import type { Deal } from '../types/deal';
 import NotFoundPage from './NotFoundPage';
 
@@ -123,6 +132,9 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewError, setReviewError] = useState('');
   const [reviewSubmittedBanner, setReviewSubmittedBanner] = useState(false);
+  const [linkAlert, setLinkAlert] = useState<DealLinkAlert | null>(null);
+  const [reportingBrokenLink, setReportingBrokenLink] = useState(false);
+  const [linkReported, setLinkReported] = useState(false);
 
   // Look up rich featured deal OR full sitemap catalog entry (with live admin/cloud overrides)
   const resolved = useMemo(() => {
@@ -191,10 +203,49 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     setReviewFormOpen(false);
     setReviewError('');
     setReviewSubmittedBanner(false);
+    setLinkAlert(null);
+    setLinkReported(false);
   }, [kind, slug, isRevealParam]);
 
   // Track page impression whenever a valid deal page is viewed
   const resolvedSlug = resolved?.entry.slug;
+  const resolvedBrand = resolved?.entry.brand ?? '';
+  const resolvedTitle = resolved?.entry.title ?? '';
+  const resolvedAffiliateUrl = useMemo(() => {
+    if (!resolved) return '';
+    const coupon = getAffiliateCoupon(resolved.entry.slug);
+    return (
+      sanitizeSafeUrl(resolved.featured?.url?.trim()) ??
+      sanitizeSafeUrl(coupon?.url) ??
+      ''
+    );
+  }, [resolved]);
+
+  // Check whether this deal's outbound affiliate link is broken / 404 (persisted alert + 6h edge-cached live check)
+  useEffect(() => {
+    if (!resolvedSlug || !resolvedAffiliateUrl) return;
+    let active = true;
+    const runCheck = () => {
+      checkPublicDealLinkHealth({
+        slug: resolvedSlug,
+        brand: resolvedBrand,
+        title: resolvedTitle,
+        kind: kind === 'jasper' ? 'online' : kind,
+        affiliateUrl: resolvedAffiliateUrl,
+      })
+        .then((alert) => {
+          if (active) setLinkAlert(alert);
+        })
+        .catch(() => {});
+    };
+    runCheck();
+    const onUpdated = () => runCheck();
+    window.addEventListener(SWD_LINK_ALERTS_EVENT, onUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener(SWD_LINK_ALERTS_EVENT, onUpdated);
+    };
+  }, [resolvedSlug, resolvedBrand, resolvedTitle, kind, resolvedAffiliateUrl]);
   useEffect(() => {
     if (!resolvedSlug) return;
     trackDealEvent(kind, resolvedSlug, 'impression');
@@ -404,6 +455,26 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     if (featured) {
       await incrementDealVerified(featured.id).catch(() => {});
     }
+  };
+
+  const handleReportBrokenLink = async () => {
+    if (reportingBrokenLink || linkReported) return;
+    setReportingBrokenLink(true);
+    await reportBrokenDealLink({
+      slug: entry.slug,
+      brand: entry.brand,
+      title: entry.title,
+      kind: kind === 'jasper' ? 'online' : kind,
+      affiliateUrl: outboundUrl,
+      reason: 'Reported broken or 404 by student',
+    });
+    setReportingBrokenLink(false);
+    setLinkReported(true);
+    pushToast({
+      title: 'Broken link reported — thank you!',
+      description: `Our team has been alerted to check and update the ${entry.brand} link.`,
+      variant: 'info',
+    });
   };
 
   const baseReviewSummary = getDealReviewSummary({
@@ -694,6 +765,47 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                 : `All ${entry.brand} Discount Codes & Offers`}
             </h2>
 
+            {linkAlert && (linkAlert.status === 'broken' || linkAlert.status === 'warning') && (
+              <div
+                role="alert"
+                className={`mt-4 flex flex-col gap-3 rounded-[10px] border p-4 sm:flex-row sm:items-start sm:justify-between ${
+                  linkAlert.status === 'broken'
+                    ? 'border-rose-300 bg-rose-50/90 text-rose-950 dark:border-rose-800/70 dark:bg-rose-950/40 dark:text-rose-100'
+                    : 'border-amber-300 bg-amber-50/90 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-100'
+                }`}
+              >
+                <div className="flex items-start gap-2.5">
+                  {linkAlert.status === 'broken' ? (
+                    <Link2Off className="mt-0.5 h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
+                  ) : (
+                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                  )}
+                  <div className="min-w-0 text-xs leading-relaxed">
+                    <p className="text-sm font-extrabold">
+                      {linkAlert.status === 'broken'
+                        ? `Partner Link Warning${linkAlert.httpStatus ? ` (HTTP ${linkAlert.httpStatus})` : ' — Broken Link Detected'}`
+                        : 'Partner Link Under Review'}
+                    </p>
+                    <p className="mt-0.5 opacity-90">
+                      {linkAlert.status === 'broken'
+                        ? `Our automated link monitor flagged an issue with the ${entry.brand} affiliate link (${linkAlert.errorReason || '404 / destination unavailable'}). Our team has been alerted and is updating it.`
+                        : `This ${entry.brand} affiliate link was flagged for verification (${linkAlert.errorReason || 'reported broken'}). You can still test the offer link below.`}
+                    </p>
+                  </div>
+                </div>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setQuickEditOpen(true)}
+                    className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-rose-700 cursor-pointer"
+                  >
+                    <Pencil className="h-3 w-3" />
+                    Fix Affiliate Link
+                  </button>
+                )}
+              </div>
+            )}
+
             <div className="mt-5 rounded-[10px] border border-[#741FA2]/20 bg-[#741FA2]/[0.03] p-5 dark:border-purple-500/30 dark:bg-purple-950/30">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -875,19 +987,40 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#741FA2]/15 pt-3.5 text-xs text-[#3F3F3F] dark:text-slate-400">
                 <span>Did this {entry.brand} student deal work for you?</span>
-                <button
-                  type="button"
-                  onClick={handleVoteWorked}
-                  disabled={upvoted}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-semibold transition ${
-                    upvoted
-                      ? 'bg-[#23A455]/15 text-[#1B8142] dark:text-emerald-300'
-                      : 'bg-white text-[#741FA2] shadow-2xs ring-1 ring-[#741FA2]/25 hover:bg-[#741FA2] hover:text-white cursor-pointer dark:bg-[#120B1A] dark:text-purple-200'
-                  }`}
-                >
-                  <ThumbsUp className="h-3.5 w-3.5" />
-                  {upvoted ? 'Verified! Thanks' : 'Yes, it worked!'}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleVoteWorked}
+                    disabled={upvoted}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-semibold transition ${
+                      upvoted
+                        ? 'bg-[#23A455]/15 text-[#1B8142] dark:text-emerald-300'
+                        : 'bg-white text-[#741FA2] shadow-2xs ring-1 ring-[#741FA2]/25 hover:bg-[#741FA2] hover:text-white cursor-pointer dark:bg-[#120B1A] dark:text-purple-200'
+                    }`}
+                  >
+                    <ThumbsUp className="h-3.5 w-3.5" />
+                    {upvoted ? 'Verified! Thanks' : 'Yes, it worked!'}
+                  </button>
+                  {/^https?:\/\//i.test(outboundUrl) && (
+                    <button
+                      type="button"
+                      onClick={() => void handleReportBrokenLink()}
+                      disabled={reportingBrokenLink || linkReported}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 font-semibold transition ${
+                        linkReported
+                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                          : 'text-slate-500 hover:bg-rose-50 hover:text-rose-700 cursor-pointer dark:text-slate-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-300'
+                      }`}
+                    >
+                      <Flag className="h-3 w-3" />
+                      {linkReported
+                        ? 'Link Reported'
+                        : reportingBrokenLink
+                          ? 'Reporting...'
+                          : 'Report broken link'}
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 

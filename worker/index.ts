@@ -4,6 +4,11 @@ import {
   ensureTrailingSlash,
   LEGACY_CATEGORY_REDIRECTS,
 } from '../src/lib/routes';
+import {
+  checkAffiliateUrl,
+  lookupCatalogAffiliateUrl,
+  verifySupabaseAdminJwt,
+} from './linkChecker';
 
 interface AssetsFetcher {
   fetch(request: Request | string): Promise<Response>;
@@ -96,8 +101,97 @@ function resolveLegacyRedirect(pathname: string): string | null {
   return null;
 }
 
+function jsonResponse(data: unknown, status = 200, cacheControl = 'no-store'): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': cacheControl,
+      'x-content-type-options': 'nosniff',
+      'referrer-policy': 'strict-origin-when-cross-origin',
+    },
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    const hostname = url.hostname.toLowerCase();
+    const safePathname = normalizeSafePath(url.pathname);
+
+    // API 1: Public SSRF-safe single-deal affiliate link health check (only checks trusted catalog URLs; cached 6h)
+    if (safePathname === '/api/link-health' || safePathname === '/api/link-health/') {
+      if (request.method !== 'GET') {
+        return jsonResponse({ error: 'Method Not Allowed' }, 405);
+      }
+      const slug = (url.searchParams.get('slug') ?? '').trim().toLowerCase();
+      if (!slug || slug.length > 160 || !/^[a-z0-9-]+$/.test(slug)) {
+        return jsonResponse({ error: 'Invalid deal slug' }, 400);
+      }
+
+      const officialUrl = lookupCatalogAffiliateUrl(slug);
+      if (!officialUrl) {
+        return jsonResponse({
+          slug,
+          url: null,
+          status: 'healthy',
+          httpStatus: null,
+          finalUrl: null,
+          errorReason: '',
+          checkedAt: new Date().toISOString(),
+        }, 200, 'public, max-age=3600');
+      }
+
+      const cache = (caches as unknown as { default?: Cache }).default;
+      const cacheKey = new Request(`https://studentwowdeals.com/api/link-health?slug=${encodeURIComponent(slug)}`);
+      const bypassCache = url.searchParams.get('refresh') === '1';
+      if (cache && !bypassCache) {
+        const cached = await cache.match(cacheKey);
+        if (cached) return cached;
+      }
+
+      const result = await checkAffiliateUrl(slug, officialUrl);
+      const response = jsonResponse(result, 200, 'public, max-age=21600');
+      if (cache) {
+        await cache.put(cacheKey, response.clone()).catch(() => {});
+      }
+      return response;
+    }
+
+    // API 2: Admin-authenticated batch affiliate link scanner (SSRF-hardened, max 12 URLs/batch)
+    if (safePathname === '/api/admin/check-links' || safePathname === '/api/admin/check-links/') {
+      if (request.method !== 'POST') {
+        return jsonResponse({ error: 'Method Not Allowed' }, 405);
+      }
+
+      const auth = await verifySupabaseAdminJwt(request.headers.get('authorization'));
+      if (!auth.ok) {
+        return jsonResponse({ error: auth.error ?? 'Unauthorized' }, auth.status);
+      }
+
+      let body: { items?: Array<{ slug?: string; url?: string }> };
+      try {
+        body = (await request.json()) as { items?: Array<{ slug?: string; url?: string }> };
+      } catch {
+        return jsonResponse({ error: 'Invalid JSON request body' }, 400);
+      }
+
+      const rawItems = Array.isArray(body?.items) ? body.items.slice(0, 12) : [];
+      if (rawItems.length === 0) {
+        return jsonResponse({ results: [] }, 200);
+      }
+
+      const results = await Promise.all(
+        rawItems.map((item) => {
+          const slug = String(item?.slug ?? '').trim().toLowerCase().slice(0, 160);
+          const targetUrl = String(item?.url ?? '').trim().slice(0, 1000);
+          return checkAffiliateUrl(slug, targetUrl);
+        }),
+      );
+
+      return jsonResponse({ results }, 200, 'no-store');
+    }
+
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method Not Allowed', {
         status: 405,
@@ -108,9 +202,6 @@ export default {
       });
     }
 
-    const url = new URL(request.url);
-    const hostname = url.hostname.toLowerCase();
-    const safePathname = normalizeSafePath(url.pathname);
     const isStaticAsset =
       safePathname.startsWith('/assets/') ||
       safePathname.startsWith('/images/') ||

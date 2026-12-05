@@ -20,6 +20,7 @@ import {
   Eye,
   Globe,
   Kanban,
+  Link2Off,
   Lock,
   Mail,
   MapPin,
@@ -80,8 +81,14 @@ import { CountryFlag } from '../components/CountryFlag';
 import { ThemedSelect } from '../components/ThemedSelect';
 import { AdminPendingEditsModal } from '../components/AdminPendingEditsModal';
 import { AdminReviewsModal } from '../components/AdminReviewsModal';
+import { AdminLinkAlertsModal } from '../components/AdminLinkAlertsModal';
 import { DealBusinessAssigner } from '../components/DealBusinessAssigner';
 import { fetchPendingReviewCount, SWD_REVIEWS_EVENT } from '../lib/dealReviews';
+import {
+  fetchAllDealLinkAlertsForAdmin,
+  SWD_LINK_ALERTS_EVENT,
+  type DealLinkAlert,
+} from '../lib/linkHealth';
 import {
   buildWowIdAndBusinessSqlSnippet,
   fetchBusinessAssignments,
@@ -821,6 +828,10 @@ function AdminDealsDashboard({
   const [copiedSql, setCopiedSql] = useState(false);
   const [showReviewsModal, setShowReviewsModal] = useState(false);
   const [pendingReviewsCount, setPendingReviewsCount] = useState(0);
+  const [showLinkAlertsModal, setShowLinkAlertsModal] = useState(false);
+  const [linkAlertsBySlug, setLinkAlertsBySlug] = useState<Map<string, DealLinkAlert>>(new Map());
+  const [brokenLinksCount, setBrokenLinksCount] = useState(0);
+  const [warningLinksCount, setWarningLinksCount] = useState(0);
 
   const deferredSearch = useDeferredValue(search.trim().toLowerCase());
 
@@ -842,6 +853,21 @@ function AdminDealsDashboard({
     setPendingReviewsCount(count);
   };
 
+  const loadLinkAlerts = async () => {
+    const res = await fetchAllDealLinkAlertsForAdmin();
+    const map = new Map<string, DealLinkAlert>();
+    let broken = 0;
+    let warning = 0;
+    for (const a of res.alerts) {
+      map.set(a.dealSlug.toLowerCase(), a);
+      if (a.status === 'broken') broken++;
+      else if (a.status === 'warning') warning++;
+    }
+    setLinkAlertsBySlug(map);
+    setBrokenLinksCount(broken);
+    setWarningLinksCount(warning);
+  };
+
   useEffect(() => {
     let active = true;
     fetchIsCurrentUserAdmin(userId).then((res) => {
@@ -850,10 +876,12 @@ function AdminDealsDashboard({
     void loadAnalytics();
     void loadBusinessAssignments();
     void loadPendingReviewsCount();
+    void loadLinkAlerts();
 
     const onWindowFocus = () => {
       void loadAnalytics();
       void loadPendingReviewsCount();
+      void loadLinkAlerts();
     };
     const onPortalUpdate = () => {
       void loadBusinessAssignments();
@@ -861,14 +889,19 @@ function AdminDealsDashboard({
     const onReviewsUpdate = () => {
       void loadPendingReviewsCount();
     };
+    const onLinkAlertsUpdate = () => {
+      void loadLinkAlerts();
+    };
     window.addEventListener('focus', onWindowFocus);
     window.addEventListener(SWD_BUSINESS_PORTAL_EVENT, onPortalUpdate);
     window.addEventListener(SWD_REVIEWS_EVENT, onReviewsUpdate);
+    window.addEventListener(SWD_LINK_ALERTS_EVENT, onLinkAlertsUpdate);
     return () => {
       active = false;
       window.removeEventListener('focus', onWindowFocus);
       window.removeEventListener(SWD_BUSINESS_PORTAL_EVENT, onPortalUpdate);
       window.removeEventListener(SWD_REVIEWS_EVENT, onReviewsUpdate);
+      window.removeEventListener(SWD_LINK_ALERTS_EVENT, onLinkAlertsUpdate);
     };
   }, [userId]);
 
@@ -1320,6 +1353,25 @@ function AdminDealsDashboard({
             </button>
             <button
               type="button"
+              onClick={() => setShowLinkAlertsModal(true)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2.5 text-xs font-bold transition cursor-pointer ${
+                brokenLinksCount > 0
+                  ? 'bg-rose-600 text-white shadow-sm hover:bg-rose-700'
+                  : warningLinksCount > 0
+                    ? 'bg-amber-400 text-amber-950 shadow-sm hover:bg-amber-300'
+                    : 'border border-[#741FA2]/25 bg-[#741FA2]/8 text-[#741FA2] hover:bg-[#741FA2] hover:text-white dark:border-purple-500/30 dark:bg-purple-500/15 dark:text-purple-200'
+              }`}
+            >
+              <Link2Off className="h-3.5 w-3.5" />
+              Link Health
+              {brokenLinksCount + warningLinksCount > 0 && (
+                <span className="rounded-full bg-black/25 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                  {brokenLinksCount + warningLinksCount}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
               onClick={() => setShowReviewsModal(true)}
               className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2.5 text-xs font-bold transition cursor-pointer ${
                 pendingReviewsCount > 0
@@ -1394,6 +1446,37 @@ function AdminDealsDashboard({
               className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#54366D] cursor-pointer"
             >
               Review &amp; Approve Now
+            </button>
+          </div>
+        )}
+
+        {/* Broken Affiliate Links Alert Banner */}
+        {(brokenLinksCount > 0 || warningLinksCount > 0) && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3.5 shadow-2xs dark:border-rose-800/70 dark:bg-rose-950/40">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-600 text-white">
+                <Link2Off className="h-4.5 w-4.5" />
+              </span>
+              <div>
+                <p className="text-sm font-extrabold text-rose-950 dark:text-rose-100">
+                  {brokenLinksCount > 0
+                    ? `${brokenLinksCount} Broken Affiliate ${brokenLinksCount === 1 ? 'Link' : 'Links'} (404 / Dead)`
+                    : `${warningLinksCount} Affiliate Link ${warningLinksCount === 1 ? 'Warning' : 'Warnings'} Need Review`}
+                  {brokenLinksCount > 0 && warningLinksCount > 0
+                    ? ` · ${warningLinksCount} Warning${warningLinksCount === 1 ? '' : 's'}`
+                    : ''}
+                </p>
+                <p className="text-xs text-rose-800 dark:text-rose-200/85">
+                  Affected deal pages show a broken-link warning until you update or resolve their outbound affiliate URL.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowLinkAlertsModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-rose-700 cursor-pointer"
+            >
+              Inspect &amp; Fix Links
             </button>
           </div>
         )}
@@ -1695,6 +1778,32 @@ function AdminDealsDashboard({
                                       {a.businessName || a.businessEmail || 'Business'}
                                     </span>
                                   ))}
+                                  {(() => {
+                                    const linkAlert = linkAlertsBySlug.get(r.slug.toLowerCase());
+                                    if (!linkAlert || (linkAlert.status !== 'broken' && linkAlert.status !== 'warning')) {
+                                      return null;
+                                    }
+                                    return (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setShowLinkAlertsModal(true);
+                                        }}
+                                        title={linkAlert.errorReason || 'Affiliate link alert'}
+                                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold cursor-pointer ${
+                                          linkAlert.status === 'broken'
+                                            ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-200'
+                                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-200'
+                                        }`}
+                                      >
+                                        <Link2Off className="h-2.5 w-2.5" />
+                                        {linkAlert.status === 'broken'
+                                          ? `Broken Link${linkAlert.httpStatus ? ` (${linkAlert.httpStatus})` : ''}`
+                                          : 'Link Warning'}
+                                      </button>
+                                    );
+                                  })()}
                                 </div>
                                 <p className="max-w-md truncate text-xs text-[#3F3F3F] dark:text-slate-300">
                                   {r.title}
@@ -2666,6 +2775,36 @@ function AdminDealsDashboard({
         open={showReviewsModal}
         onClose={() => setShowReviewsModal(false)}
         onCountChanged={(count) => setPendingReviewsCount(count)}
+      />
+
+      <AdminLinkAlertsModal
+        open={showLinkAlertsModal}
+        onClose={() => setShowLinkAlertsModal(false)}
+        scanTargets={allRows
+          .filter((row) => /^https?:\/\//i.test(row.record.url))
+          .map((row) => ({
+            slug: row.record.slug,
+            brand: row.record.brand,
+            title: row.record.title,
+            kind: row.record.kind,
+            url: row.record.url,
+          }))}
+        featuredSlugs={
+          new Set(
+            allRows
+              .filter((row) => row.isFeaturedSource || row.record.featuredCode || row.record.featuredLocal)
+              .map((row) => row.record.slug.toLowerCase()),
+          )
+        }
+        onEditDealSlug={(slug) => {
+          const match = allRows.find((row) => row.record.slug.toLowerCase() === slug.toLowerCase());
+          if (match) openEditModal(match);
+        }}
+        onCountsChanged={({ broken, warning }) => {
+          setBrokenLinksCount(broken);
+          setWarningLinksCount(warning);
+          void loadLinkAlerts();
+        }}
       />
     </div>
   );
