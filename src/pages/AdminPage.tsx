@@ -2924,7 +2924,6 @@ function AdminDealsDashboard({
         onCountsChanged={({ broken, warning }) => {
           setBrokenLinksCount(broken);
           setWarningLinksCount(warning);
-          void loadLinkAlerts();
         }}
       />
     </div>

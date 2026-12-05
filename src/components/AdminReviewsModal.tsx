@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -60,20 +60,25 @@ export function AdminReviewsModal({ open, onClose, onCountChanged }: AdminReview
   const [search, setSearch] = useState('');
   const [notesById, setNotesById] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const onCountChangedRef = useRef(onCountChanged);
+  onCountChangedRef.current = onCountChanged;
 
   const loadReviews = useCallback(async () => {
     setLoading(true);
     setLoadError('');
-    const res = await fetchAllDealReviewsForAdmin('all');
-    setLoading(false);
-    if (res.error) {
-      setLoadError(res.error);
-      return;
+    try {
+      const res = await fetchAllDealReviewsForAdmin('all');
+      if (res.error) {
+        setLoadError(res.error);
+        return;
+      }
+      setReviews(res.reviews);
+      const pendingCount = res.reviews.filter((r) => r.status === 'pending').length;
+      onCountChangedRef.current?.(pendingCount);
+    } finally {
+      setLoading(false);
     }
-    setReviews(res.reviews);
-    const pendingCount = res.reviews.filter((r) => r.status === 'pending').length;
-    onCountChanged?.(pendingCount);
-  }, [onCountChanged]);
+  }, []);
 
   useEffect(() => {
     if (!open) return;

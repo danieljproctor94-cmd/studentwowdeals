@@ -770,7 +770,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                 : `All ${entry.brand} Discount Codes & Offers`}
             </h2>
 
-            {linkAlert && (linkAlert.status === 'broken' || linkAlert.status === 'warning') && (
+            {isAdmin && linkAlert && (linkAlert.status === 'broken' || linkAlert.status === 'warning') && (
               <div
                 role="alert"
                 className={`mt-4 flex flex-col gap-3 rounded-[10px] border p-4 sm:flex-row sm:items-start sm:justify-between ${
@@ -786,28 +786,31 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                     <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
                   )}
                   <div className="min-w-0 text-xs leading-relaxed">
-                    <p className="text-sm font-extrabold">
-                      {linkAlert.status === 'broken'
-                        ? `Partner Link Warning${linkAlert.httpStatus ? ` (HTTP ${linkAlert.httpStatus})` : ' — Broken Link Detected'}`
-                        : 'Partner Link Under Review'}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-extrabold">
+                        {linkAlert.status === 'broken'
+                          ? `Partner Link Warning${linkAlert.httpStatus ? ` (HTTP ${linkAlert.httpStatus})` : ' — Broken Link Detected'}`
+                          : 'Partner Link Under Review'}
+                      </p>
+                      <span className="rounded-full bg-slate-900/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider dark:bg-white/15">
+                        Admin Only
+                      </span>
+                    </div>
                     <p className="mt-0.5 opacity-90">
                       {linkAlert.status === 'broken'
-                        ? `Our automated link monitor flagged an issue with the ${entry.brand} affiliate link (${linkAlert.errorReason || '404 / destination unavailable'}). Our team has been alerted and is updating it.`
-                        : `This ${entry.brand} affiliate link was flagged for verification (${linkAlert.errorReason || 'reported broken'}). You can still test the offer link below.`}
+                        ? `Automated link monitor flagged an issue with the ${entry.brand} affiliate link (${linkAlert.errorReason || '404 / destination unavailable'}). Hidden from public visitors.`
+                        : `This ${entry.brand} affiliate link was flagged for verification (${linkAlert.errorReason || 'reported broken'}). Hidden from public visitors.`}
                     </p>
                   </div>
                 </div>
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => setQuickEditOpen(true)}
-                    className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-rose-700 cursor-pointer"
-                  >
-                    <Pencil className="h-3 w-3" />
-                    Fix Affiliate Link
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setQuickEditOpen(true)}
+                  className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-rose-700 cursor-pointer"
+                >
+                  <Pencil className="h-3 w-3" />
+                  Fix Affiliate Link
+                </button>
               </div>
             )}
 

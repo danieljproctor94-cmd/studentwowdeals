@@ -63,23 +63,25 @@ export function AdminLinkAlertsModal({
   const [scanProgress, setScanProgress] = useState({ done: 0, total: 0, brokenFound: 0 });
   const [scanError, setScanError] = useState<string | null>(null);
   const cancelScanRef = useRef(false);
+  const onCountsChangedRef = useRef(onCountsChanged);
+  onCountsChangedRef.current = onCountsChanged;
 
-  const reportCounts = useCallback(
-    (list: DealLinkAlert[]) => {
-      const broken = list.filter((a) => a.status === 'broken').length;
-      const warning = list.filter((a) => a.status === 'warning').length;
-      onCountsChanged?.({ broken, warning });
-    },
-    [onCountsChanged],
-  );
+  const reportCounts = useCallback((list: DealLinkAlert[]) => {
+    const broken = list.filter((a) => a.status === 'broken').length;
+    const warning = list.filter((a) => a.status === 'warning').length;
+    onCountsChangedRef.current?.({ broken, warning });
+  }, []);
 
   const loadAlerts = useCallback(async () => {
     setLoading(true);
-    const res = await fetchAllDealLinkAlertsForAdmin();
-    setAlerts(res.alerts);
-    setCloudReady(res.cloudReady);
-    reportCounts(res.alerts);
-    setLoading(false);
+    try {
+      const res = await fetchAllDealLinkAlertsForAdmin();
+      setAlerts(res.alerts);
+      setCloudReady(res.cloudReady);
+      reportCounts(res.alerts);
+    } finally {
+      setLoading(false);
+    }
   }, [reportCounts]);
 
   useEffect(() => {
