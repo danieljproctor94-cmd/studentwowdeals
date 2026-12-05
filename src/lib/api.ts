@@ -583,8 +583,8 @@ export async function submitLocalListing(input: {
           : 'Community Deal',
     excerpt: input.details,
     cover_url: '/images/why-wow-deals.jpg',
-    url: '/local-deals',
-    status: 'published',
+    url: '/local-deals/',
+    status: 'pending',
   });
   if (error) throw error;
   listingsCache = null;

@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { studentVerifySupabase } from '../lib/supabase';
 
 export default function VerifyStudentEmailCallbackPage() {
   const { verifyStudentEmailFromLinkToken } = useApp();
@@ -29,15 +30,24 @@ export default function VerifyStudentEmailCallbackPage() {
       : window.location.hash;
     const hashParams = new URLSearchParams(hashRaw);
     const accessToken = hashParams.get('access_token') ?? searchParams.get('access_token') ?? '';
+    const tokenHash = searchParams.get('token_hash') ?? hashParams.get('token_hash') ?? '';
+    const otpType = (searchParams.get('type') ?? hashParams.get('type') ?? 'magiclink') as
+      | 'magiclink'
+      | 'email'
+      | 'signup';
+    const pkceCode = searchParams.get('code') ?? '';
     const hashError =
       hashParams.get('error_description') ??
       hashParams.get('error') ??
       searchParams.get('error_description');
     const expectedEdu = searchParams.get('edu');
 
-    // Clean sensitive token hash from the address bar immediately
-    if (window.location.hash) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    // Clean sensitive token hash/query from the address bar immediately
+    if (window.location.hash || tokenHash || pkceCode) {
+      const cleanUrl = expectedEdu
+        ? `${window.location.pathname}?edu=${encodeURIComponent(expectedEdu)}`
+        : window.location.pathname;
+      window.history.replaceState(null, '', cleanUrl);
     }
 
     if (hashError) {
@@ -49,25 +59,47 @@ export default function VerifyStudentEmailCallbackPage() {
       return;
     }
 
-    if (!accessToken) {
-      setStatus('error');
-      setErrorMsg(
-        'No verification token was found in this link. Your account is still Not Verified — please request a new student verification email.',
-      );
-      return;
-    }
+    const resolveAccessToken = async (): Promise<string | null> => {
+      if (accessToken) return accessToken;
+      if (tokenHash) {
+        const { data, error } = await studentVerifySupabase.auth.verifyOtp({
+          token_hash: tokenHash,
+          type: otpType,
+        });
+        if (!error && data.session?.access_token) {
+          return data.session.access_token;
+        }
+      }
+      if (pkceCode) {
+        const { data, error } = await studentVerifySupabase.auth.exchangeCodeForSession(pkceCode);
+        if (!error && data.session?.access_token) {
+          return data.session.access_token;
+        }
+      }
+      return null;
+    };
 
-    verifyStudentEmailFromLinkToken(accessToken, expectedEdu).then((res) => {
-      if (res.error) {
+    void resolveAccessToken().then((resolvedToken) => {
+      if (!resolvedToken) {
         setStatus('error');
-        setErrorMsg(res.error);
+        setErrorMsg(
+          'No verification token was found in this link. Your account is still Not Verified — please request a new student verification email.',
+        );
         return;
       }
-      setConfirmedEmail(res.verifiedStudentEmail ?? expectedEdu ?? '');
-      setStatus('success');
-      window.setTimeout(() => {
-        navigate('/student-portal', { replace: true });
-      }, 2000);
+
+      verifyStudentEmailFromLinkToken(resolvedToken, expectedEdu).then((res) => {
+        if (res.error) {
+          setStatus('error');
+          setErrorMsg(res.error);
+          return;
+        }
+        setConfirmedEmail(res.verifiedStudentEmail ?? expectedEdu ?? '');
+        setStatus('success');
+        window.setTimeout(() => {
+          navigate('/student-portal/', { replace: true });
+        }, 2000);
+      });
     });
   }, [navigate, searchParams, verifyStudentEmailFromLinkToken]);
 
@@ -106,7 +138,7 @@ export default function VerifyStudentEmailCallbackPage() {
             </p>
             <div className="mt-6">
               <Link
-                to="/student-portal"
+                to="/student-portal/"
                 className="inline-flex items-center gap-2 rounded-full bg-[#741FA2] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#54366D]"
               >
                 Open Student Portal Now
@@ -130,14 +162,14 @@ export default function VerifyStudentEmailCallbackPage() {
             <p className="mt-2 text-sm text-[#3F3F3F] dark:text-slate-300">{errorMsg}</p>
             <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
               <Link
-                to="/verify"
+                to="/verify/"
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#54366D]"
               >
                 <RefreshCw className="h-4 w-4" />
                 Try Verification Again
               </Link>
               <Link
-                to="/student-portal"
+                to="/student-portal/"
                 className="inline-flex items-center justify-center rounded-full border border-slate-200 px-6 py-3 text-sm font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] dark:border-purple-900/60 dark:text-slate-200"
               >
                 Back to Portal

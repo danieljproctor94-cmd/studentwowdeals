@@ -381,8 +381,75 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
         fetchUserStudentVerification(sessionUser.id)
           .then((res) => {
-            if (mounted) {
-              setProfileVerification(res);
+            if (!mounted) return;
+            setProfileVerification(res);
+
+            // Auto-sync verified student email & WOW ID into public.profiles when:
+            // (a) user signed up & confirmed directly with a .edu email,
+            // (b) user has verified metadata not yet written to profiles, or
+            // (c) user completed Step 2 before their Step 1 session became active.
+            const loginEmail = sessionUser.email?.trim().toLowerCase() ?? '';
+            const meta = (sessionUser.user_metadata ?? {}) as {
+              first_name?: string;
+              last_name?: string;
+              country?: string;
+              student_email?: string;
+              student_verified?: boolean;
+              student_verified_at?: string;
+              wow_id?: string;
+            };
+            const cachedProof = loginEmail ? readVerifiedProofMap()[loginEmail] : undefined;
+
+            const confirmedEdu =
+              (meta.student_verified === true && meta.student_email && isEducationEmail(meta.student_email)
+                ? meta.student_email.trim().toLowerCase()
+                : null) ??
+              (sessionUser.email_confirmed_at && loginEmail && isEducationEmail(loginEmail)
+                ? loginEmail
+                : null) ??
+              (cachedProof && isEducationEmail(cachedProof.studentEmail) && cachedProof.verifiedAt
+                ? cachedProof.studentEmail.trim().toLowerCase()
+                : null);
+
+            if (confirmedEdu && (!res.studentVerifiedAt || !res.wowId || res.studentEmail !== confirmedEdu)) {
+              const verifiedAt =
+                res.studentVerifiedAt ??
+                meta.student_verified_at ??
+                cachedProof?.verifiedAt ??
+                sessionUser.email_confirmed_at ??
+                new Date().toISOString();
+              const assignedWowId = res.wowId ?? meta.wow_id ?? generateWowId(sessionUser.id);
+
+              setProfileVerification({
+                studentEmail: confirmedEdu,
+                studentVerifiedAt: verifiedAt,
+                wowId: assignedWowId,
+              });
+
+              if (!meta.student_verified || meta.student_email !== confirmedEdu || !meta.wow_id) {
+                supabase.auth
+                  .updateUser({
+                    data: {
+                      student_email: confirmedEdu,
+                      student_verified: true,
+                      student_verified_at: verifiedAt,
+                      pending_student_email: null,
+                      wow_id: assignedWowId,
+                    },
+                  })
+                  .catch(() => {});
+              }
+
+              upsertUserProfile({
+                id: sessionUser.id,
+                firstName: meta.first_name ?? '',
+                lastName: meta.last_name ?? '',
+                email: loginEmail,
+                studentEmail: confirmedEdu,
+                studentVerifiedAt: verifiedAt,
+                wowId: assignedWowId,
+                country: meta.country ?? 'Australia',
+              }).catch(() => {});
             }
           })
           .catch(() => {});
@@ -392,40 +459,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
             if (mounted && cloudIds.length > 0) setSavedIds(sanitizeSavedIds(cloudIds));
           })
           .catch(() => {});
-
-        // If this user previously completed 2-step student verification before their session was active,
-        // automatically sync that verified education email into Supabase user_metadata + profiles.
-        const loginEmail = sessionUser.email?.trim().toLowerCase();
-        const meta = (sessionUser.user_metadata ?? {}) as {
-          first_name?: string;
-          last_name?: string;
-          country?: string;
-          student_verified?: boolean;
-        };
-        if (loginEmail && !meta.student_verified) {
-          const cachedProof = readVerifiedProofMap()[loginEmail];
-          if (cachedProof && isEducationEmail(cachedProof.studentEmail) && cachedProof.verifiedAt) {
-            supabase.auth
-              .updateUser({
-                data: {
-                  student_email: cachedProof.studentEmail,
-                  student_verified: true,
-                  student_verified_at: cachedProof.verifiedAt,
-                  pending_student_email: null,
-                },
-              })
-              .catch(() => {});
-            upsertUserProfile({
-              id: sessionUser.id,
-              firstName: meta.first_name ?? '',
-              lastName: meta.last_name ?? '',
-              email: loginEmail,
-              studentEmail: cachedProof.studentEmail,
-              studentVerifiedAt: cachedProof.verifiedAt,
-              country: meta.country ?? 'Australia',
-            }).catch(() => {});
-          }
-        }
       } else {
         setUserRole('student');
         setIsAdmin(false);
@@ -566,6 +599,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         email: normalized,
         password: input.password,
         options: {
+          emailRedirectTo: `${getAuthRedirectOrigin()}/verify/`,
           data: {
             first_name: input.firstName.trim(),
             last_name: input.lastName.trim(),
@@ -613,10 +647,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async (confirmedEduEmail: string) => {
       const normalizedEdu = confirmedEduEmail.trim().toLowerCase();
       const verifiedAt = new Date().toISOString();
-      const assignedWowId = generateWowId(user?.id ?? verifiedEmail ?? normalizedEdu);
 
-      if (user) {
-        const meta = (user.user_metadata ?? {}) as {
+      // Always resolve live Supabase session so callback pages don't race initial React state hydration
+      let activeUser = user;
+      if (!activeUser) {
+        const sessionRes = await supabase.auth.getSession().catch(() => null);
+        activeUser = sessionRes?.data.session?.user ?? null;
+      }
+
+      const activeAccountEmail = activeUser?.email?.trim().toLowerCase() ?? verifiedEmail;
+      const assignedWowId = generateWowId(activeUser?.id ?? activeAccountEmail ?? normalizedEdu);
+
+      if (activeUser) {
+        const meta = (activeUser.user_metadata ?? {}) as {
           first_name?: string;
           last_name?: string;
           country?: string;
@@ -634,10 +677,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           setUser(data.user);
         }
         await upsertUserProfile({
-          id: user.id,
+          id: activeUser.id,
           firstName: meta.first_name ?? '',
           lastName: meta.last_name ?? '',
-          email: user.email ?? verifiedEmail ?? '',
+          email: activeUser.email ?? activeAccountEmail ?? '',
           studentEmail: normalizedEdu,
           studentVerifiedAt: verifiedAt,
           wowId: assignedWowId,
@@ -649,8 +692,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         studentEmail: normalizedEdu,
         verifiedAt,
       };
-      if (verifiedEmail) {
-        writeVerifiedProof(verifiedEmail, proof);
+      if (activeAccountEmail) {
+        writeVerifiedProof(activeAccountEmail, proof);
       }
       setLocalConfirmedStudent(proof);
       setProfileVerification({
@@ -686,6 +729,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         options: {
           shouldCreateUser: true,
           emailRedirectTo: redirectUrl,
+          data: {
+            is_edu_verification_alias: true,
+          },
         },
       });
 
