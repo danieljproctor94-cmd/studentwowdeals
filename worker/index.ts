@@ -50,7 +50,7 @@ function applyHtmlSecurityHeaders(headers: Headers): void {
   headers.set('x-content-type-options', 'nosniff');
   headers.set('x-frame-options', 'DENY');
   headers.set('referrer-policy', 'strict-origin-when-cross-origin');
-  headers.set('permissions-policy', 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()');
+  headers.set('permissions-policy', 'camera=(self), microphone=(), geolocation=(self), payment=(), usb=()');
   headers.set('cross-origin-opener-policy', 'same-origin-allow-popups');
 }
 
