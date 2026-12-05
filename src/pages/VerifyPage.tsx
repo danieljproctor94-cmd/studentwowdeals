@@ -511,7 +511,13 @@ export default function VerifyPage() {
           </div>
         )}
       </div>
-      {!verifiedEmail && <RecentJoinPopup preferredCountryCode={selectedFlagCode || countryCode} />}
+      {!verifiedEmail && (
+        <RecentJoinPopup
+          preferredCountryCode={
+            selectedFlagCode && selectedFlagCode !== 'OTHER' ? selectedFlagCode : countryCode
+          }
+        />
+      )}
     </div>
   );
 }

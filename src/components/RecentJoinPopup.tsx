@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, MapPin, X } from 'lucide-react';
 import { fetchRecentJoiners } from '../lib/api';
+import { getCountryDisplayName, normalizeCountryCode } from '../lib/geoDeals';
 import { CountryFlag } from './CountryFlag';
 
 interface JoinPopupItem {
@@ -36,54 +37,139 @@ const COUNTRY_NAME_TO_CODE: Record<string, string> = {
   indonesia: 'ID',
 };
 
-const SIMULATED_JOINERS: { name: string; location: string; countryCode: string }[] = [
-  // Australia
-  { name: 'Chloe M.', location: 'Brisbane, Australia', countryCode: 'AU' },
-  { name: 'Liam T.', location: 'Sydney, Australia', countryCode: 'AU' },
-  { name: 'Noah K.', location: 'Melbourne, Australia', countryCode: 'AU' },
-  { name: 'Ethan B.', location: 'Gold Coast, Australia', countryCode: 'AU' },
-  { name: 'Zara S.', location: 'Sunshine Coast, Australia', countryCode: 'AU' },
-  { name: 'Jack C.', location: 'Perth, Australia', countryCode: 'AU' },
-  { name: 'Mia H.', location: 'Adelaide, Australia', countryCode: 'AU' },
-  { name: 'Lachlan R.', location: 'Canberra, Australia', countryCode: 'AU' },
-  { name: 'Isla W.', location: 'Wollongong, Australia', countryCode: 'AU' },
-  { name: 'Cooper D.', location: 'Newcastle, Australia', countryCode: 'AU' },
-  { name: 'Sienna P.', location: 'Hobart, Australia', countryCode: 'AU' },
-  { name: 'Ruby F.', location: 'Geelong, Australia', countryCode: 'AU' },
-  // United Kingdom
-  { name: 'Sophie R.', location: 'London, United Kingdom', countryCode: 'GB' },
-  { name: 'Oliver H.', location: 'Manchester, United Kingdom', countryCode: 'GB' },
-  { name: 'Amelia J.', location: 'Edinburgh, United Kingdom', countryCode: 'GB' },
-  { name: 'Harry N.', location: 'Leeds, United Kingdom', countryCode: 'GB' },
-  { name: 'Freya B.', location: 'Bristol, United Kingdom', countryCode: 'GB' },
-  { name: 'George P.', location: 'Birmingham, United Kingdom', countryCode: 'GB' },
-  // New Zealand
-  { name: 'Hannah W.', location: 'Auckland, New Zealand', countryCode: 'NZ' },
-  { name: 'Toby M.', location: 'Wellington, New Zealand', countryCode: 'NZ' },
-  { name: 'Grace L.', location: 'Christchurch, New Zealand', countryCode: 'NZ' },
-  { name: 'Ben A.', location: 'Dunedin, New Zealand', countryCode: 'NZ' },
-  // United States
-  { name: 'Lucas D.', location: 'Austin, United States', countryCode: 'US' },
-  { name: 'Ava G.', location: 'Boston, United States', countryCode: 'US' },
-  { name: 'Mason K.', location: 'Los Angeles, United States', countryCode: 'US' },
-  { name: 'Emma V.', location: 'New York, United States', countryCode: 'US' },
-  { name: 'Dylan C.', location: 'Seattle, United States', countryCode: 'US' },
-  // Canada
-  { name: 'Maya P.', location: 'Toronto, Canada', countryCode: 'CA' },
-  { name: 'Owen S.', location: 'Vancouver, Canada', countryCode: 'CA' },
-  { name: 'Claire T.', location: 'Montreal, Canada', countryCode: 'CA' },
-  { name: 'Nolan R.', location: 'Calgary, Canada', countryCode: 'CA' },
-  // Europe & Asia-Pacific
-  { name: 'Freja N.', location: 'Copenhagen, Denmark', countryCode: 'DK' },
-  { name: 'Mikkel H.', location: 'Aarhus, Denmark', countryCode: 'DK' },
-  { name: 'Lucía G.', location: 'Madrid, Spain', countryCode: 'ES' },
-  { name: 'Mateo V.', location: 'Barcelona, Spain', countryCode: 'ES' },
-  { name: 'Camille L.', location: 'Paris, France', countryCode: 'FR' },
-  { name: 'Hugo B.', location: 'Lyon, France', countryCode: 'FR' },
-  { name: 'Astrid E.', location: 'Stockholm, Sweden', countryCode: 'SE' },
-  { name: 'Jonas K.', location: 'Oslo, Norway', countryCode: 'NO' },
-  { name: 'Lukas M.', location: 'Berlin, Germany', countryCode: 'DE' },
-  { name: 'Rachel T.', location: 'Singapore', countryCode: 'SG' },
+const SIMULATED_JOINERS_BY_COUNTRY: Record<string, { name: string; location: string }[]> = {
+  AU: [
+    { name: 'Chloe M.', location: 'Brisbane, Australia' },
+    { name: 'Liam T.', location: 'Sydney, Australia' },
+    { name: 'Noah K.', location: 'Melbourne, Australia' },
+    { name: 'Ethan B.', location: 'Gold Coast, Australia' },
+    { name: 'Zara S.', location: 'Sunshine Coast, Australia' },
+    { name: 'Jack C.', location: 'Perth, Australia' },
+    { name: 'Mia H.', location: 'Adelaide, Australia' },
+    { name: 'Lachlan R.', location: 'Canberra, Australia' },
+    { name: 'Isla W.', location: 'Wollongong, Australia' },
+    { name: 'Cooper D.', location: 'Newcastle, Australia' },
+    { name: 'Sienna P.', location: 'Hobart, Australia' },
+    { name: 'Ruby F.', location: 'Geelong, Australia' },
+  ],
+  TH: [
+    { name: 'Ploy S.', location: 'Bangkok, Thailand' },
+    { name: 'Nattapong K.', location: 'Chiang Mai, Thailand' },
+    { name: 'Pimchanok T.', location: 'Bangkok, Thailand' },
+    { name: 'Thanawat P.', location: 'Phuket, Thailand' },
+    { name: 'Kanya R.', location: 'Khon Kaen, Thailand' },
+    { name: 'Jirayu N.', location: 'Hat Yai, Thailand' },
+    { name: 'Mint W.', location: 'Nonthaburi, Thailand' },
+    { name: 'Phumin C.', location: 'Salaya, Thailand' },
+  ],
+  GB: [
+    { name: 'Sophie R.', location: 'London, United Kingdom' },
+    { name: 'Oliver H.', location: 'Manchester, United Kingdom' },
+    { name: 'Amelia J.', location: 'Edinburgh, United Kingdom' },
+    { name: 'Harry N.', location: 'Leeds, United Kingdom' },
+    { name: 'Freya B.', location: 'Bristol, United Kingdom' },
+    { name: 'George P.', location: 'Birmingham, United Kingdom' },
+    { name: 'Isabelle K.', location: 'Oxford, United Kingdom' },
+    { name: 'Callum M.', location: 'Glasgow, United Kingdom' },
+  ],
+  NZ: [
+    { name: 'Hannah W.', location: 'Auckland, New Zealand' },
+    { name: 'Toby M.', location: 'Wellington, New Zealand' },
+    { name: 'Grace L.', location: 'Christchurch, New Zealand' },
+    { name: 'Ben A.', location: 'Dunedin, New Zealand' },
+    { name: 'Georgia R.', location: 'Hamilton, New Zealand' },
+    { name: 'Sam T.', location: 'Tauranga, New Zealand' },
+  ],
+  US: [
+    { name: 'Lucas D.', location: 'Austin, United States' },
+    { name: 'Ava G.', location: 'Boston, United States' },
+    { name: 'Mason K.', location: 'Los Angeles, United States' },
+    { name: 'Emma V.', location: 'New York, United States' },
+    { name: 'Dylan C.', location: 'Seattle, United States' },
+    { name: 'Sophia R.', location: 'Chicago, United States' },
+    { name: 'Ethan J.', location: 'San Diego, United States' },
+    { name: 'Olivia M.', location: 'Ann Arbor, United States' },
+  ],
+  CA: [
+    { name: 'Maya P.', location: 'Toronto, Canada' },
+    { name: 'Owen S.', location: 'Vancouver, Canada' },
+    { name: 'Claire T.', location: 'Montreal, Canada' },
+    { name: 'Nolan R.', location: 'Calgary, Canada' },
+    { name: 'Liam B.', location: 'Ottawa, Canada' },
+    { name: 'Hannah K.', location: 'Waterloo, Canada' },
+  ],
+  DK: [
+    { name: 'Freja N.', location: 'Copenhagen, Denmark' },
+    { name: 'Mikkel H.', location: 'Aarhus, Denmark' },
+    { name: 'Sofie L.', location: 'Odense, Denmark' },
+    { name: 'Emil K.', location: 'Aalborg, Denmark' },
+    { name: 'Alma P.', location: 'Roskilde, Denmark' },
+  ],
+  ES: [
+    { name: 'Lucía G.', location: 'Madrid, Spain' },
+    { name: 'Mateo V.', location: 'Barcelona, Spain' },
+    { name: 'Sofía M.', location: 'Valencia, Spain' },
+    { name: 'Hugo R.', location: 'Seville, Spain' },
+    { name: 'Paula D.', location: 'Granada, Spain' },
+  ],
+  FR: [
+    { name: 'Camille L.', location: 'Paris, France' },
+    { name: 'Hugo B.', location: 'Lyon, France' },
+    { name: 'Léa M.', location: 'Toulouse, France' },
+    { name: 'Lucas P.', location: 'Marseille, France' },
+    { name: 'Chloé R.', location: 'Bordeaux, France' },
+  ],
+  DE: [
+    { name: 'Lukas M.', location: 'Berlin, Germany' },
+    { name: 'Hannah S.', location: 'Munich, Germany' },
+    { name: 'Jonas W.', location: 'Hamburg, Germany' },
+    { name: 'Lea K.', location: 'Cologne, Germany' },
+    { name: 'Felix B.', location: 'Frankfurt, Germany' },
+  ],
+  IT: [
+    { name: 'Giulia R.', location: 'Milan, Italy' },
+    { name: 'Lorenzo M.', location: 'Rome, Italy' },
+    { name: 'Sofia B.', location: 'Bologna, Italy' },
+    { name: 'Matteo C.', location: 'Florence, Italy' },
+    { name: 'Chiara L.', location: 'Turin, Italy' },
+  ],
+  SE: [
+    { name: 'Astrid E.', location: 'Stockholm, Sweden' },
+    { name: 'Oscar N.', location: 'Gothenburg, Sweden' },
+    { name: 'Maja S.', location: 'Uppsala, Sweden' },
+    { name: 'Elias K.', location: 'Lund, Sweden' },
+  ],
+  NO: [
+    { name: 'Jonas K.', location: 'Oslo, Norway' },
+    { name: 'Nora H.', location: 'Bergen, Norway' },
+    { name: 'Emil S.', location: 'Trondheim, Norway' },
+    { name: 'Ingrid L.', location: 'Stavanger, Norway' },
+  ],
+  SG: [
+    { name: 'Rachel T.', location: 'Singapore' },
+    { name: 'Wei Ming L.', location: 'Kent Ridge, Singapore' },
+    { name: 'Chloe N.', location: 'Jurong West, Singapore' },
+    { name: 'Ethan C.', location: 'Clementi, Singapore' },
+    { name: 'Aisha R.', location: 'Tampines, Singapore' },
+  ],
+  ID: [
+    { name: 'Nadia P.', location: 'Jakarta, Indonesia' },
+    { name: 'Rizky A.', location: 'Bandung, Indonesia' },
+    { name: 'Putri S.', location: 'Yogyakarta, Indonesia' },
+    { name: 'Dimas W.', location: 'Surabaya, Indonesia' },
+    { name: 'Ayu K.', location: 'Denpasar, Indonesia' },
+  ],
+};
+
+const FALLBACK_NAMES = [
+  'Alex M.',
+  'Maya R.',
+  'Daniel K.',
+  'Hannah T.',
+  'Lucas P.',
+  'Sofia L.',
+  'Ryan C.',
+  'Emma S.',
 ];
 
 const RANDOM_TIME_BUCKETS = [
@@ -118,7 +204,10 @@ function getInitials(name: string): string {
 
 function resolveCountryCodeFromName(country: string): string {
   const key = country.trim().toLowerCase();
-  return COUNTRY_NAME_TO_CODE[key] ?? 'AU';
+  if (!key) return '';
+  if (COUNTRY_NAME_TO_CODE[key]) return COUNTRY_NAME_TO_CODE[key];
+  if (key.length === 2) return normalizeCountryCode(key);
+  return '';
 }
 
 function formatJoinedAgo(iso: string): string {
@@ -176,37 +265,25 @@ function readLocalRecentJoiners(): { displayName: string; country: string; joine
   }
 }
 
-function buildRandomizedMixedQueue(
+function buildCountryMatchedQueue(
   realJoiners: JoinPopupItem[],
   preferredCountryCode: string,
 ): JoinPopupItem[] {
-  const normCode =
-    preferredCountryCode.toUpperCase() === 'UK' ? 'GB' : preferredCountryCode.toUpperCase();
+  const normCode = normalizeCountryCode(preferredCountryCode);
+  const countryDisplayName = getCountryDisplayName(normCode);
 
-  // Separate simulated entries into regional + global and shuffle each independently
-  const regionalSim = shuffleArray(
-    SIMULATED_JOINERS.filter((item) => item.countryCode === normCode),
-  );
-  const globalSim = shuffleArray(
-    SIMULATED_JOINERS.filter((item) => item.countryCode !== normCode),
-  );
+  // Curated local student joiners for this country, or dynamically localized fallback for any country worldwide
+  const curatedPool = SIMULATED_JOINERS_BY_COUNTRY[normCode];
+  const rawSimList = curatedPool
+    ? curatedPool.map((item) => ({ ...item, countryCode: normCode }))
+    : FALLBACK_NAMES.map((name) => ({
+        name,
+        location: countryDisplayName,
+        countryCode: normCode,
+      }));
 
-  // Mix ~50/50 regional and global simulated entries in random order
-  const simPool: { name: string; location: string; countryCode: string }[] = [];
-  let rIdx = 0;
-  let gIdx = 0;
-  while (rIdx < regionalSim.length || gIdx < globalSim.length) {
-    const pickRegional =
-      rIdx < regionalSim.length && (gIdx >= globalSim.length || Math.random() < 0.55);
-    if (pickRegional) {
-      simPool.push(regionalSim[rIdx++]);
-    } else if (gIdx < globalSim.length) {
-      simPool.push(globalSim[gIdx++]);
-    }
-  }
-
-  const simulatedItems: JoinPopupItem[] = simPool.map((entry, idx) => ({
-    id: `sim-${idx}-${entry.name}`,
+  const simulatedItems: JoinPopupItem[] = shuffleArray(rawSimList).map((entry, idx) => ({
+    id: `sim-${normCode}-${idx}-${entry.name}`,
     name: entry.name,
     location: entry.location,
     countryCode: entry.countryCode,
@@ -215,28 +292,38 @@ function buildRandomizedMixedQueue(
     isReal: false,
   }));
 
-  const shuffledReal = shuffleArray(realJoiners);
+  // Only include real joiners from the visitor's current country
+  const normalizedDisplayName = countryDisplayName.trim().toLowerCase();
+  const localReal = shuffleArray(
+    realJoiners
+      .filter((item) => {
+        if (item.countryCode && normalizeCountryCode(item.countryCode) === normCode) {
+          return true;
+        }
+        return item.location.trim().toLowerCase() === normalizedDisplayName;
+      })
+      .map((item) => ({
+        ...item,
+        countryCode: normCode,
+      })),
+  );
 
-  // Interleave real logged signups randomly among simulated ones (1 real every 1–2 simulated)
+  // Interleave real signups from this country among the localized student joiners
   const mixed: JoinPopupItem[] = [];
   let realCursor = 0;
   let simCursor = 0;
 
-  // Occasionally start with a real signup if available, otherwise start with a fresh simulated one
-  const startWithReal = shuffledReal.length > 0 && Math.random() < 0.5;
-  if (startWithReal) {
-    mixed.push(shuffledReal[realCursor++]);
+  if (localReal.length > 0 && Math.random() < 0.5) {
+    mixed.push(localReal[realCursor++]);
   }
 
-  while (realCursor < shuffledReal.length || simCursor < simulatedItems.length) {
-    // Take 1 or 2 simulated entries
+  while (realCursor < localReal.length || simCursor < simulatedItems.length) {
     const simBatch = Math.random() < 0.5 ? 1 : 2;
     for (let k = 0; k < simBatch && simCursor < simulatedItems.length; k += 1) {
       mixed.push(simulatedItems[simCursor++]);
     }
-    // Interleave 1 real signup when available
-    if (realCursor < shuffledReal.length) {
-      mixed.push(shuffledReal[realCursor++]);
+    if (realCursor < localReal.length) {
+      mixed.push(localReal[realCursor++]);
     }
   }
 
@@ -254,6 +341,14 @@ export function RecentJoinPopup({ preferredCountryCode = 'AU' }: RecentJoinPopup
   const [activeIndex, setActiveIndex] = useState(0);
   const [shuffleSeed, setShuffleSeed] = useState(0);
   const pausedRef = useRef(false);
+
+  const normalizedCountry = normalizeCountryCode(preferredCountryCode);
+
+  // Reset active popup immediately if the user's detected or selected country changes
+  useEffect(() => {
+    setVisible(false);
+    setActiveIndex(0);
+  }, [normalizedCountry]);
 
   // Load real recent joiners from Supabase RPC + local recent signups
   useEffect(() => {
@@ -285,11 +380,11 @@ export function RecentJoinPopup({ preferredCountryCode = 'AU' }: RecentJoinPopup
     };
   }, []);
 
-  // Randomized mix of real logged signups + simulated international students
+  // Country-matched queue of real signups + localized student joiners for the visitor's country
   const items = useMemo<JoinPopupItem[]>(
-    () => buildRandomizedMixedQueue(liveJoiners, preferredCountryCode),
+    () => buildCountryMatchedQueue(liveJoiners, normalizedCountry),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [liveJoiners, preferredCountryCode, shuffleSeed],
+    [liveJoiners, normalizedCountry, shuffleSeed],
   );
 
   // Smooth show/hide cycle with natural random pacing (re-shuffles after a full cycle)
@@ -342,7 +437,7 @@ export function RecentJoinPopup({ preferredCountryCode = 'AU' }: RecentJoinPopup
       if (showTimer) clearTimeout(showTimer);
       if (hideTimer) clearTimeout(hideTimer);
     };
-  }, [dismissed, items.length]);
+  }, [dismissed, items.length, normalizedCountry]);
 
   if (dismissed || items.length === 0) return null;
 
