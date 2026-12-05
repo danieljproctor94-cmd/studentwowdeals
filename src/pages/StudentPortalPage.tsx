@@ -84,6 +84,7 @@ function PortalDealCard({
   const coverUrl = resolveDealCover({
     slug: deal.slug,
     brand: deal.brand,
+    title: deal.title,
     category: deal.category,
     coverUrl: deal.coverUrl,
   });
@@ -96,7 +97,7 @@ function PortalDealCard({
       {/* Cover Image */}
       <div className="relative h-40 w-full overflow-hidden bg-slate-100 dark:bg-[#120B1A]">
         <img
-          src={coverFailed ? '/images/why-wow-deals.jpg' : coverUrl}
+          src={coverFailed ? '/images/deals/niche-online-retail.jpg' : coverUrl}
           alt={`${deal.brand} — ${deal.title}`}
           loading="lazy"
           decoding="async"

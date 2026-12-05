@@ -601,6 +601,7 @@ function buildDealSeo(
   const coverPath = resolveDealCover({
     slug: entry.slug,
     brand: entry.brand,
+    title: entry.title,
     category: entry.category,
     coverUrl: featured?.coverUrl,
     tags: entry.tags,

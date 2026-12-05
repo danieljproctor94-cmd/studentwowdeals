@@ -46,7 +46,18 @@ export default function HomePage() {
 
   const localDeals = useMemo(() => {
     const featuredLocals = countryDeals.filter((d) => d.featuredLocal);
-    if (featuredLocals.length >= 4) return featuredLocals.slice(0, 4);
+    if (featuredLocals.length >= 4) {
+      return featuredLocals.slice(0, 4).map((d) => ({
+        ...d,
+        coverUrl: resolveDealCover({
+          slug: d.slug,
+          brand: d.brand,
+          title: d.title,
+          category: d.category,
+          coverUrl: d.coverUrl,
+        }),
+      }));
+    }
     const seen = new Set([
       ...featuredLocals.map((d) => d.slug),
       ...studentCodes.map((d) => d.slug),
@@ -61,14 +72,13 @@ export default function HomePage() {
       });
     return [...featuredLocals, ...extras].slice(0, 4).map((d) => ({
       ...d,
-      coverUrl:
-        d.coverUrl ??
-        resolveDealCover({
-          slug: d.slug,
-          brand: d.brand,
-          category: d.category,
-          coverUrl: d.coverUrl,
-        }),
+      coverUrl: resolveDealCover({
+        slug: d.slug,
+        brand: d.brand,
+        title: d.title,
+        category: d.category,
+        coverUrl: d.coverUrl,
+      }),
     }));
   }, [countryDeals, studentCodes, countryCode]);
 

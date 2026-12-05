@@ -305,6 +305,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
   const heroCoverUrl = resolveDealCover({
     slug: entry.slug,
     brand: entry.brand,
+    title: entry.title,
     category: entry.category,
     coverUrl: featured?.coverUrl,
     tags: entry.tags,

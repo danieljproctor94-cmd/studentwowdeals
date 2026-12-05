@@ -178,6 +178,7 @@ function mapDeal(row: DealRow): Deal {
     coverUrl: resolveDealCover({
       slug: normalizedSlug,
       brand: row.brand,
+      title: row.title,
       category: normalizedCategory,
       coverUrl: row.cover_url ?? undefined,
     }),

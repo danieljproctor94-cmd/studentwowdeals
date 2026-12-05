@@ -18,13 +18,14 @@ export const DealCard = memo(function DealCard({ deal }: DealCardProps) {
   const resolvedCover = resolveDealCover({
     slug: deal.slug,
     brand: deal.brand,
+    title: deal.title,
     category: deal.category,
     coverUrl: deal.coverUrl,
   });
   const [failedCoverSrc, setFailedCoverSrc] = useState<string | null>(null);
   const [failedLogoSrc, setFailedLogoSrc] = useState<string | null>(null);
   const coverFailed = failedCoverSrc === resolvedCover;
-  const activeCover = coverFailed ? '/images/why-wow-deals.jpg' : resolvedCover;
+  const activeCover = coverFailed ? '/images/deals/niche-online-retail.jpg' : resolvedCover;
   const resolvedLogo = resolveBrandLogo(deal.brand, deal.logoUrl);
   const logoFailed = Boolean(resolvedLogo && failedLogoSrc === resolvedLogo);
 

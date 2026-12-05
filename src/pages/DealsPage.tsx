@@ -64,6 +64,7 @@ function catalogEntryToDeal(entry: SitemapDealEntry, usedCovers: Set<string>): D
     coverUrl: resolveDealCover({
       slug: entry.slug,
       brand: entry.brand,
+      title: entry.title,
       category: entry.category,
       tags: entry.tags,
       usedCovers,
@@ -231,6 +232,7 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
       const coverUrl = resolveDealCover({
         slug: d.slug,
         brand: d.brand,
+        title: d.title,
         category: d.category,
         coverUrl: d.coverUrl,
         usedCovers,
