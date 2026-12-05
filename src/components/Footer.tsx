@@ -2,36 +2,37 @@ import { Link } from 'react-router-dom';
 import { BrandLogo } from './BrandLogo';
 
 const USEFUL_LINKS = [
-  { label: 'Local Deal Finder', to: '/local-deals' },
-  { label: 'All Discounts', to: '/discounts' },
-  { label: 'Food & Drink', to: '/discounts/food-drink' },
-  { label: 'Entertainment', to: '/discounts/entertainment' },
-  { label: 'Health & Fitness', to: '/discounts/health-fitness' },
-  { label: 'Beauty & Fashion', to: '/discounts/fashion' },
-  { label: 'Student Blog', to: '/blog' },
+  { label: 'Local Deal Finder', to: '/local-deals/' },
+  { label: 'All Discounts', to: '/discounts/' },
+  { label: 'Food & Drink', to: '/discounts/food-drink/' },
+  { label: 'Entertainment', to: '/discounts/entertainment/' },
+  { label: 'Health & Fitness', to: '/discounts/health-fitness/' },
+  { label: 'Beauty & Fashion', to: '/discounts/fashion/' },
+  { label: 'Student Blog', to: '/blog/' },
+  { label: 'Business Login', to: '/business/login/' },
 ];
 
 const ABOUT_LINKS = [
-  { label: 'How It Works', to: '/how-it-works' },
-  { label: 'About Us', to: '/about-us' },
-  { label: 'Advertise', to: '/advertise' },
-  { label: 'Contact Us', to: '/contact' },
-  { label: 'Ad Disclosure', to: '/terms-and-conditions#ad-disclosure' },
-  { label: 'Terms & Conditions', to: '/terms-and-conditions' },
-  { label: 'Privacy Policy', to: '/privacy-policy' },
-  { label: 'Our Sitemap', to: '/sitemap' },
+  { label: 'How It Works', to: '/how-it-works/' },
+  { label: 'About Us', to: '/about-us/' },
+  { label: 'Advertise', to: '/advertise/' },
+  { label: 'Contact Us', to: '/contact/' },
+  { label: 'Ad Disclosure', to: '/terms-and-conditions/#ad-disclosure' },
+  { label: 'Terms & Conditions', to: '/terms-and-conditions/' },
+  { label: 'Privacy Policy', to: '/privacy-policy/' },
+  { label: 'Our Sitemap', to: '/sitemap/' },
 ];
 
 const COUNTRY_LINKS = [
-  { label: 'Australia', to: '/au' },
-  { label: 'New Zealand', to: '/nz' },
-  { label: 'United Kingdom', to: '/uk' },
-  { label: 'United States', to: '/us' },
-  { label: 'Canada', to: '/ca' },
-  { label: 'Denmark', to: '/studierabatter' },
-  { label: 'Spain', to: '/descuento-estudiantes' },
-  { label: 'France', to: '/fr' },
-  { label: 'All Countries', to: '/country-list' },
+  { label: 'Australia', to: '/au/' },
+  { label: 'New Zealand', to: '/nz/' },
+  { label: 'United Kingdom', to: '/uk/' },
+  { label: 'United States', to: '/us/' },
+  { label: 'Canada', to: '/ca/' },
+  { label: 'Denmark', to: '/studierabatter/' },
+  { label: 'Spain', to: '/descuento-estudiantes/' },
+  { label: 'France', to: '/fr/' },
+  { label: 'All Countries', to: '/country-list/' },
 ];
 
 export function Footer() {
