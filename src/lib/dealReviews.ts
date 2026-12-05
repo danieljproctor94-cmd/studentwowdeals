@@ -61,7 +61,9 @@ const ONLINE_REVIEW_TEMPLATES: Array<{
     rating: 5,
     daysAgo: 9,
     body: (brand, badge) =>
-      `Worked instantly at ${brand} checkout! Saved ${badge} on my order without needing to hunt around for expired codes.`,
+      /student (code|deal)/i.test(badge)
+        ? `Worked smoothly at ${brand} checkout! Great student savings on my order without needing to hunt around for expired codes.`
+        : `Worked instantly at ${brand} checkout! Saved ${badge} on my order without needing to hunt around for expired codes.`,
   },
   {
     author: 'Noah K.',
@@ -69,7 +71,9 @@ const ONLINE_REVIEW_TEMPLATES: Array<{
     rating: 5,
     daysAgo: 24,
     body: (brand, badge) =>
-      `Verified ${brand} student offer (${badge}) applied cleanly to my basket. Easily one of my favourite student discounts.`,
+      /student (code|deal)/i.test(badge)
+        ? `Verified ${brand} student offer applied cleanly to my basket. Easily one of my favourite student discounts.`
+        : `Verified ${brand} student offer (${badge}) applied cleanly to my basket. Easily one of my favourite student discounts.`,
   },
   {
     author: 'Maya P.',
@@ -77,7 +81,7 @@ const ONLINE_REVIEW_TEMPLATES: Array<{
     rating: 4,
     daysAgo: 41,
     body: (brand) =>
-      `Solid student savings on ${brand}. Worked on full-priced items as described in the terms.`,
+      `Solid student savings on ${brand}. Worked cleanly as described in the terms.`,
   },
 ];
 
@@ -92,6 +96,9 @@ const HISTORICAL_RATING_OVERRIDES: Record<string, { ratingValue: number; reviewC
   'temu-student-discount-code': { ratingValue: 4.8, reviewCount: 47 },
   'wolt-student-discount': { ratingValue: 4.9, reviewCount: 31 },
   'coles-student-discount': { ratingValue: 4.8, reviewCount: 36 },
+  'coles-student-discount-code': { ratingValue: 4.8, reviewCount: 36 },
+  'woolworths': { ratingValue: 4.9, reviewCount: 19 },
+  'woolworths-student-discount': { ratingValue: 4.9, reviewCount: 19 },
 };
 
 const USER_REVIEWS_KEY = 'swd_user_deal_reviews_v1';

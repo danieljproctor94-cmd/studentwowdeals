@@ -683,6 +683,7 @@ function buildDealSeo(
   const aggregateRatingNode = {
     '@type': 'AggregateRating',
     ratingValue: reviewSummary.ratingValue,
+    ratingCount: String(reviewSummary.reviewCount),
     reviewCount: String(reviewSummary.reviewCount),
     bestRating: String(reviewSummary.bestRating),
     worstRating: String(reviewSummary.worstRating),
