@@ -27,6 +27,7 @@ import {
 } from '../lib/dealOverrides';
 import { CountryFlag } from './CountryFlag';
 import { ThemedSelect } from './ThemedSelect';
+import { DealBusinessAssigner } from './DealBusinessAssigner';
 import type { CategoryId } from '../types/deal';
 
 interface QuickEditDealDrawerProps {
@@ -461,6 +462,15 @@ export function QuickEditDealDrawer({
                 />
               </div>
             </div>
+
+            {/* Assign Business Users */}
+            <DealBusinessAssigner
+              dealSlug={draft.slug}
+              dealKind={draft.kind}
+              dealBrand={draft.brand}
+              dealTitle={draft.title}
+              compact
+            />
           </div>
 
           {/* Sticky Footer */}

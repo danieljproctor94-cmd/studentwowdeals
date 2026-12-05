@@ -6,6 +6,7 @@ import {
   BarChart3,
   BellRing,
   Bookmark,
+  Briefcase,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -77,7 +78,12 @@ import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
 import { CountryFlag } from '../components/CountryFlag';
 import { ThemedSelect } from '../components/ThemedSelect';
 import { AdminPendingEditsModal } from '../components/AdminPendingEditsModal';
-import type { CategoryId, DealType } from '../types/deal';
+import { DealBusinessAssigner } from '../components/DealBusinessAssigner';
+import {
+  fetchBusinessAssignments,
+  SWD_BUSINESS_PORTAL_EVENT,
+} from '../lib/businessPortal';
+import type { BusinessDealAssignment, CategoryId, DealType } from '../types/deal';
 
 interface AdminPageProps {
   mode?: 'login' | 'dashboard';
@@ -780,6 +786,8 @@ function AdminDealsDashboard({
 
   const [isCloudAdmin, setIsCloudAdmin] = useState<boolean | null>(null);
   const [showPendingEditsModal, setShowPendingEditsModal] = useState(false);
+  const [businessAssignments, setBusinessAssignments] = useState<BusinessDealAssignment[]>([]);
+  const [assignModalRow, setAssignModalRow] = useState<UnifiedDealRow | null>(null);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all');
@@ -816,22 +824,44 @@ function AdminDealsDashboard({
     setAnalyticsLoading(false);
   };
 
+  const loadBusinessAssignments = async () => {
+    const res = await fetchBusinessAssignments();
+    setBusinessAssignments(res.assignments);
+  };
+
   useEffect(() => {
     let active = true;
     fetchIsCurrentUserAdmin(userId).then((res) => {
       if (active) setIsCloudAdmin(res.isAdmin);
     });
     void loadAnalytics();
+    void loadBusinessAssignments();
 
     const onWindowFocus = () => {
       void loadAnalytics();
     };
+    const onPortalUpdate = () => {
+      void loadBusinessAssignments();
+    };
     window.addEventListener('focus', onWindowFocus);
+    window.addEventListener(SWD_BUSINESS_PORTAL_EVENT, onPortalUpdate);
     return () => {
       active = false;
       window.removeEventListener('focus', onWindowFocus);
+      window.removeEventListener(SWD_BUSINESS_PORTAL_EVENT, onPortalUpdate);
     };
   }, [userId]);
+
+  const assignmentsBySlug = useMemo(() => {
+    const map = new Map<string, BusinessDealAssignment[]>();
+    for (const a of businessAssignments) {
+      const k = a.dealSlug.toLowerCase();
+      const list = map.get(k) ?? [];
+      list.push(a);
+      map.set(k, list);
+    }
+    return map;
+  }, [businessAssignments]);
 
   // Build unified editable list across ALL 958+ sitemap deals + Supabase deals + custom deals
   const allRows = useMemo<UnifiedDealRow[]>(() => {
@@ -1591,6 +1621,16 @@ function AdminDealsDashboard({
                                       Edited
                                     </span>
                                   )}
+                                  {(assignmentsBySlug.get(r.slug.toLowerCase()) ?? []).map((a) => (
+                                    <span
+                                      key={a.businessUserId}
+                                      title={`Assigned business: ${a.businessEmail || a.businessName || a.businessUserId}`}
+                                      className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-800 dark:bg-sky-950/60 dark:text-sky-300"
+                                    >
+                                      <Briefcase className="h-2.5 w-2.5" />
+                                      {a.businessName || a.businessEmail || 'Business'}
+                                    </span>
+                                  ))}
                                 </div>
                                 <p className="max-w-md truncate text-xs text-[#3F3F3F] dark:text-slate-300">
                                   {r.title}
@@ -1703,6 +1743,23 @@ function AdminDealsDashboard({
                                 <Lock className="h-3 w-3 shrink-0" />
                                 <span>Verify</span>
                               </label>
+                              <button
+                                type="button"
+                                onClick={() => setAssignModalRow(row)}
+                                title="Assign business users to manage this deal"
+                                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                                  (assignmentsBySlug.get(r.slug.toLowerCase())?.length ?? 0) > 0
+                                    ? 'border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-600 hover:text-white dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-300'
+                                    : 'border-slate-200 bg-white text-slate-600 hover:border-sky-400 hover:text-sky-700 dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-300'
+                                }`}
+                              >
+                                <Briefcase className="h-3.5 w-3.5" />
+                                <span>
+                                  {(assignmentsBySlug.get(r.slug.toLowerCase())?.length ?? 0) > 0
+                                    ? `Biz (${assignmentsBySlug.get(r.slug.toLowerCase())?.length})`
+                                    : 'Assign'}
+                                </span>
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => openEditModal(row)}
@@ -2363,6 +2420,17 @@ function AdminDealsDashboard({
                   Requires Student Verify
                 </label>
               </div>
+
+              {/* Assign Business Partner Accounts to This Deal */}
+              {(draft.slug || draft.brand) && (
+                <DealBusinessAssigner
+                  dealSlug={draft.slug || slugify(draft.brand)}
+                  dealKind={draft.kind}
+                  dealBrand={draft.brand || draft.slug}
+                  dealTitle={draft.title || draft.brand}
+                  onChanged={() => void loadBusinessAssignments()}
+                />
+              )}
             </form>
 
             {/* Sticky Footer */}
@@ -2474,6 +2542,53 @@ function AdminDealsDashboard({
           </div>
         </div>
       )}
+      {/* Quick Assign Business Users to Deal Modal */}
+      {assignModalRow && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+          onClick={() => setAssignModalRow(null)}
+        >
+          <div
+            className="w-full max-w-xl rounded-[18px] bg-white p-6 shadow-2xl dark:border dark:border-purple-900/60 dark:bg-[#1B1226]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-extrabold text-[#020202] dark:text-white">
+                  Assign Business Users &mdash; {assignModalRow.record.brand}
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  {assignModalRow.record.title}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAssignModalRow(null)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 cursor-pointer dark:bg-purple-950/60 dark:text-slate-300"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <DealBusinessAssigner
+              dealSlug={assignModalRow.record.slug}
+              dealKind={assignModalRow.record.kind}
+              dealBrand={assignModalRow.record.brand}
+              dealTitle={assignModalRow.record.title}
+              onChanged={() => void loadBusinessAssignments()}
+            />
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setAssignModalRow(null)}
+                className="rounded-full bg-[#741FA2] px-5 py-2 text-xs font-bold text-white hover:bg-[#54366D] cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <AdminPendingEditsModal
         open={showPendingEditsModal}
         onClose={() => setShowPendingEditsModal(false)}

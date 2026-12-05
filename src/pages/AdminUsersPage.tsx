@@ -669,6 +669,21 @@ export default function AdminUsersPage() {
                                   {u.wowId}
                                 </span>
                               )}
+                              {assignments.filter((a) => a.businessUserId === u.id).length > 0 && (
+                                <div className="mt-1 flex flex-wrap gap-1">
+                                  {assignments
+                                    .filter((a) => a.businessUserId === u.id)
+                                    .map((a) => (
+                                      <span
+                                        key={a.dealSlug}
+                                        className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800 dark:bg-sky-950/60 dark:text-sky-300"
+                                      >
+                                        <Store className="h-2.5 w-2.5" />
+                                        {a.dealBrand}
+                                      </span>
+                                    ))}
+                                </div>
+                              )}
                             </div>
                           </div>
                         </td>
