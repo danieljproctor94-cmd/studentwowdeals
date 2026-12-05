@@ -396,6 +396,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               student_email?: string;
               student_verified?: boolean;
               student_verified_at?: string;
+              pending_student_email?: string;
               wow_id?: string;
             };
             const cachedProof = loginEmail ? readVerifiedProofMap()[loginEmail] : undefined;
@@ -450,6 +451,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 wowId: assignedWowId,
                 country: meta.country ?? 'Australia',
               }).catch(() => {});
+            } else if (!res.studentVerifiedAt) {
+              const pendingEdu =
+                meta.pending_student_email && isEducationEmail(meta.pending_student_email)
+                  ? meta.pending_student_email.trim().toLowerCase()
+                  : null;
+              if (pendingEdu && res.studentEmail !== pendingEdu) {
+                upsertUserProfile({
+                  id: sessionUser.id,
+                  firstName: meta.first_name ?? '',
+                  lastName: meta.last_name ?? '',
+                  email: loginEmail,
+                  studentEmail: pendingEdu,
+                  studentVerifiedAt: null,
+                  country: meta.country ?? 'Australia',
+                }).catch(() => {});
+              }
             }
           })
           .catch(() => {});
@@ -743,8 +760,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         };
       }
 
-      // Account STILL remains NOT VERIFIED until the student confirms the email code or link
+      // Account STILL remains NOT VERIFIED until the student confirms the email code or link,
+      // but persist the pending .edu email to public.profiles (student_verified_at: null)
+      // so Admins can see both the signup email and the pending .edu email under Users.
       if (user) {
+        const meta = (user.user_metadata ?? {}) as {
+          first_name?: string;
+          last_name?: string;
+          country?: string;
+        };
         const { data } = await supabase.auth.updateUser({
           data: {
             pending_student_email: eduCheck.normalized,
@@ -754,6 +778,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (data.user) {
           setUser(data.user);
         }
+        upsertUserProfile({
+          id: user.id,
+          firstName: meta.first_name ?? '',
+          lastName: meta.last_name ?? '',
+          email: user.email ?? '',
+          studentEmail: eduCheck.normalized,
+          studentVerifiedAt: null,
+          country: meta.country ?? 'Australia',
+        }).catch(() => {});
       }
 
       setLocalPendingStudentEmail(eduCheck.normalized);
@@ -856,6 +889,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem(PENDING_STUDENT_EMAIL_KEY);
     } catch {}
     if (user) {
+      const meta = (user.user_metadata ?? {}) as {
+        first_name?: string;
+        last_name?: string;
+        country?: string;
+      };
       supabase.auth
         .updateUser({
           data: { pending_student_email: null },
@@ -864,8 +902,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (data.user) setUser(data.user);
         })
         .catch(() => {});
+      if (!profileVerification.studentVerifiedAt) {
+        upsertUserProfile({
+          id: user.id,
+          firstName: meta.first_name ?? '',
+          lastName: meta.last_name ?? '',
+          email: user.email ?? '',
+          studentEmail: null,
+          studentVerifiedAt: null,
+          country: meta.country ?? 'Australia',
+        }).catch(() => {});
+      }
     }
-  }, [user]);
+  }, [user, profileVerification.studentVerifiedAt]);
 
   const signInWithSupabase = useCallback(
     async (email: string, password: string) => {

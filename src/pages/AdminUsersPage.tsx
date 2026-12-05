@@ -5,6 +5,8 @@ import {
   ArrowRight,
   Briefcase,
   Check,
+  CheckCircle2,
+  Clock,
   Cloud,
   Copy,
   Database,
@@ -12,6 +14,7 @@ import {
   Kanban,
   LayoutDashboard,
   Lock,
+  Mail,
   Plus,
   QrCode,
   RefreshCw,
@@ -21,6 +24,7 @@ import {
   Trash2,
   Users,
   X,
+  XCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useCatalogDeals } from '../hooks/useCloudData';
@@ -34,8 +38,46 @@ import {
   fetchBusinessAssignments,
   removeBusinessDealAssignment,
 } from '../lib/businessPortal';
+import { getInstitutionFromEmail, isEducationEmail } from '../lib/studentEmail';
 import { ThemedSelect } from '../components/ThemedSelect';
 import type { BusinessDealAssignment, UserProfileRecord, UserRole } from '../types/deal';
+
+type VerificationFilter = 'all' | 'verified' | 'pending' | 'unverified';
+
+function getUserVerificationState(u: UserProfileRecord): {
+  status: 'verified' | 'pending' | 'unverified';
+  eduEmail: string | null;
+  institution: string | null;
+  isPrimaryEdu: boolean;
+} {
+  const storedEdu = u.studentEmail?.trim().toLowerCase() || null;
+  const primaryIsEdu = isEducationEmail(u.email);
+  const eduEmail = storedEdu ?? (primaryIsEdu ? u.email.trim().toLowerCase() : null);
+  const institution = eduEmail ? getInstitutionFromEmail(eduEmail) : null;
+
+  if (u.studentVerifiedAt) {
+    return {
+      status: 'verified',
+      eduEmail,
+      institution,
+      isPrimaryEdu: !storedEdu && primaryIsEdu,
+    };
+  }
+  if (eduEmail) {
+    return {
+      status: 'pending',
+      eduEmail,
+      institution,
+      isPrimaryEdu: !storedEdu && primaryIsEdu,
+    };
+  }
+  return {
+    status: 'unverified',
+    eduEmail: null,
+    institution: null,
+    isPrimaryEdu: false,
+  };
+}
 
 function buildUsersRoleSqlSnippet(email: string): string {
   const safeEmail = (email || 'info@danielproctor.com').replace(/'/g, "''");
@@ -181,6 +223,7 @@ export default function AdminUsersPage() {
   const [roleColumnReady, setRoleColumnReady] = useState(true);
   const [userSearch, setUserSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
+  const [verificationFilter, setVerificationFilter] = useState<VerificationFilter>('all');
   const [updatingRoleId, setUpdatingRoleId] = useState<string | null>(null);
   const [showSqlModal, setShowSqlModal] = useState(false);
   const [copiedSql, setCopiedSql] = useState(false);
@@ -291,28 +334,40 @@ export default function AdminUsersPage() {
     let admin = 0;
     let business = 0;
     let student = 0;
+    let verified = 0;
+    let pending = 0;
+    let unverified = 0;
     for (const u of usersList) {
       if (u.role === 'admin') admin++;
       else if (u.role === 'business') business++;
       else student++;
+      const v = getUserVerificationState(u);
+      if (v.status === 'verified') verified++;
+      else if (v.status === 'pending') pending++;
+      else unverified++;
     }
-    return { total: usersList.length, admin, business, student };
+    return { total: usersList.length, admin, business, student, verified, pending, unverified };
   }, [usersList]);
 
   const filteredUsers = useMemo(() => {
     return usersList.filter((u) => {
       if (roleFilter !== 'all' && u.role !== roleFilter) return false;
+      const v = getUserVerificationState(u);
+      if (verificationFilter !== 'all' && v.status !== verificationFilter) return false;
       if (!deferredUserSearch) return true;
       const fullName = `${u.firstName} ${u.lastName}`.toLowerCase();
       return (
         fullName.includes(deferredUserSearch) ||
         u.email.toLowerCase().includes(deferredUserSearch) ||
+        (v.eduEmail?.includes(deferredUserSearch) ?? false) ||
+        (v.institution?.toLowerCase().includes(deferredUserSearch) ?? false) ||
         (u.wowId?.toLowerCase().includes(deferredUserSearch) ?? false) ||
         u.country.toLowerCase().includes(deferredUserSearch) ||
-        u.role.toLowerCase().includes(deferredUserSearch)
+        u.role.toLowerCase().includes(deferredUserSearch) ||
+        v.status.includes(deferredUserSearch)
       );
     });
-  }, [usersList, roleFilter, deferredUserSearch]);
+  }, [usersList, roleFilter, verificationFilter, deferredUserSearch]);
 
   const handleChangeUserRole = async (targetUser: UserProfileRecord, nextRole: UserRole) => {
     if (targetUser.role === nextRole) return;
@@ -469,8 +524,8 @@ export default function AdminUsersPage() {
       </div>
 
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
-        {/* Role Breakdown KPI Cards */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {/* Role & Verification Breakdown KPI Cards */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-purple-900/50 dark:bg-[#1B1226]">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Users</p>
             <p className="mt-1 text-2xl font-bold text-[#020202] dark:text-white">
@@ -479,11 +534,20 @@ export default function AdminUsersPage() {
           </div>
           <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-purple-900/50 dark:bg-[#1B1226]">
             <p className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
-              <Shield className="h-3.5 w-3.5 text-[#741FA2]" />
-              Admins
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#23A455]" />
+              Verified (.edu)
             </p>
-            <p className="mt-1 text-2xl font-bold text-[#741FA2] dark:text-purple-300">
-              {userStats.admin}
+            <p className="mt-1 text-2xl font-bold text-[#23A455] dark:text-emerald-300">
+              {userStats.verified}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-purple-900/50 dark:bg-[#1B1226]">
+            <p className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+              <GraduationCap className="h-3.5 w-3.5 text-emerald-600" />
+              Students
+            </p>
+            <p className="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-300">
+              {userStats.student}
             </p>
           </div>
           <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-purple-900/50 dark:bg-[#1B1226]">
@@ -497,11 +561,11 @@ export default function AdminUsersPage() {
           </div>
           <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-purple-900/50 dark:bg-[#1B1226]">
             <p className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
-              <GraduationCap className="h-3.5 w-3.5 text-emerald-600" />
-              Students
+              <Shield className="h-3.5 w-3.5 text-[#741FA2]" />
+              Admins
             </p>
-            <p className="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-300">
-              {userStats.student}
+            <p className="mt-1 text-2xl font-bold text-[#741FA2] dark:text-purple-300">
+              {userStats.admin}
             </p>
           </div>
         </div>
@@ -536,7 +600,7 @@ export default function AdminUsersPage() {
               type="search"
               value={userSearch}
               onChange={(e) => setUserSearch(e.target.value)}
-              placeholder="Search users by name, email, country, or role..."
+              placeholder="Search users by name, signup email, .edu email, university, or WOW ID..."
               className="h-10 w-full rounded-[10px] border border-slate-200 bg-[#FAFAFA] pl-10 pr-9 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
             />
             {userSearch && (
@@ -552,6 +616,22 @@ export default function AdminUsersPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <ThemedSelect
+              ariaLabel="Filter users by verification status"
+              value={verificationFilter}
+              onChange={(val) => setVerificationFilter(val as VerificationFilter)}
+              variant="field"
+              size="sm"
+              menuAlign="right"
+              className="min-w-[190px]"
+              options={[
+                { value: 'all', label: 'All Verification', badge: userStats.total },
+                { value: 'verified', label: 'Verified (.edu)', badge: userStats.verified },
+                { value: 'pending', label: 'Pending .edu', badge: userStats.pending },
+                { value: 'unverified', label: 'Not Verified', badge: userStats.unverified },
+              ]}
+            />
+
             <ThemedSelect
               ariaLabel="Filter users by role"
               value={roleFilter}
@@ -591,26 +671,28 @@ export default function AdminUsersPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] text-left text-sm">
+            <table className="w-full min-w-[960px] text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-purple-900/40 dark:bg-[#150E20] dark:text-slate-400">
-                  <th className="px-4 py-3">User</th>
+                  <th className="px-4 py-3">User &amp; Signup Email</th>
+                  <th className="px-4 py-3">Student Email (.edu)</th>
+                  <th className="px-4 py-3">Verification</th>
                   <th className="px-4 py-3">Country</th>
                   <th className="px-4 py-3">Joined</th>
-                  <th className="px-4 py-3">Current Role</th>
+                  <th className="px-4 py-3">Role</th>
                   <th className="px-4 py-3 text-right">Assign Role</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-purple-900/40">
                 {usersLoading && usersList.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-12 text-center text-sm text-slate-500">
+                    <td colSpan={7} className="px-4 py-12 text-center text-sm text-slate-500">
                       Loading users...
                     </td>
                   </tr>
                 ) : filteredUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-12 text-center text-sm text-slate-500">
+                    <td colSpan={7} className="px-4 py-12 text-center text-sm text-slate-500">
                       No users found.
                     </td>
                   </tr>
@@ -636,6 +718,14 @@ export default function AdminUsersPage() {
                           year: 'numeric',
                         })
                       : '—';
+                    const verification = getUserVerificationState(u);
+                    const verifiedDate = u.studentVerifiedAt
+                      ? new Date(u.studentVerifiedAt).toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })
+                      : null;
 
                     return (
                       <tr
@@ -686,6 +776,64 @@ export default function AdminUsersPage() {
                               )}
                             </div>
                           </div>
+                        </td>
+
+                        <td className="px-4 py-3">
+                          {verification.eduEmail ? (
+                            <div className="min-w-0 max-w-[240px]">
+                              <p className="flex items-center gap-1.5 truncate text-xs font-semibold text-[#181818] dark:text-white">
+                                <Mail className="h-3.5 w-3.5 shrink-0 text-[#741FA2] dark:text-purple-300" />
+                                <span className="truncate" title={verification.eduEmail}>
+                                  {verification.eduEmail}
+                                </span>
+                              </p>
+                              {verification.institution && (
+                                <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                                  {verification.institution}
+                                  {verification.isPrimaryEdu ? ' (Primary)' : ''}
+                                </p>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-xs italic text-slate-400 dark:text-slate-500">
+                              Not submitted
+                            </span>
+                          )}
+                        </td>
+
+                        <td className="whitespace-nowrap px-4 py-3">
+                          {verification.status === 'verified' ? (
+                            <div>
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                <CheckCircle2 className="h-3.5 w-3.5 text-[#23A455]" />
+                                Verified
+                              </span>
+                              {verifiedDate && (
+                                <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                                  {verifiedDate}
+                                </p>
+                              )}
+                            </div>
+                          ) : verification.status === 'pending' ? (
+                            <div>
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                <Clock className="h-3.5 w-3.5" />
+                                Pending .edu
+                              </span>
+                              <p className="mt-0.5 text-[10px] text-amber-700/80 dark:text-amber-300/80">
+                                Awaiting confirmation
+                              </p>
+                            </div>
+                          ) : u.role === 'student' ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 ring-1 ring-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:ring-rose-900">
+                              <XCircle className="h-3.5 w-3.5" />
+                              Not Verified
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-purple-950/60 dark:text-slate-300">
+                              Not Required
+                            </span>
+                          )}
                         </td>
 
                         <td className="whitespace-nowrap px-4 py-3 text-xs text-[#3F3F3F] dark:text-slate-300">
