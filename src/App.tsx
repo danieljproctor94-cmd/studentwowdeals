@@ -1,12 +1,13 @@
 import { Component, lazy, Suspense, useEffect, type ErrorInfo, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { AppProvider } from './context/AppContext';
+import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { GeoCountryBanner } from './components/GeoCountryBanner';
 import { Footer } from './components/Footer';
 import { DealModal } from './components/DealModal';
 import { ToastContainer } from './components/ToastContainer';
 import { RouteSeo } from './components/RouteSeo';
+import { isPolishPathname, localizePath } from './lib/i18n';
 import {
   CATEGORY_ROUTE_SLUGS,
   getCountryPath,
@@ -77,14 +78,40 @@ function TrailingSlashEnforcer() {
   return null;
 }
 
+function LocaleDocumentSync() {
+  const { pathname } = useLocation();
+  const { countryCode, setCountryCode } = useApp();
+  const isPl = isPolishPathname(pathname);
+
+  useEffect(() => {
+    document.documentElement.lang = isPl ? 'pl' : 'en';
+  }, [isPl]);
+
+  useEffect(() => {
+    if (isPl && countryCode !== 'PL') {
+      setCountryCode('PL');
+    }
+  }, [isPl, countryCode, setCountryCode]);
+
+  return null;
+}
+
+function PolishBlogRedirect() {
+  const { pathname, search, hash } = useLocation();
+  const englishPath = pathname.replace(/^\/pl(?=\/blog(?:\/|$))/i, '') || '/blog/';
+  return <Navigate to={`${englishPath}${search}${hash}`} replace />;
+}
+
 // Dispatches /discounts/:slug between category pages (/discounts/fashion, /discounts/food-drink, etc.)
 // and all 809 individual online brand deal pages (/discounts/asos-student-discount-code, etc.)
 function DiscountsSlugRoute() {
   const { slug } = useParams<{ slug?: string }>();
+  const { pathname } = useLocation();
+  const locale = isPolishPathname(pathname) ? 'pl' : 'en';
   const key = (slug ?? '').toLowerCase();
 
   if (LEGACY_CATEGORY_REDIRECTS[key]) {
-    return <Navigate to={LEGACY_CATEGORY_REDIRECTS[key]} replace />;
+    return <Navigate to={localizePath(LEGACY_CATEGORY_REDIRECTS[key], locale)} replace />;
   }
   if (CATEGORY_ROUTE_SLUGS.has(key)) {
     return <DealsPage forcedCategory={key} />;
@@ -179,6 +206,7 @@ export default function App() {
       <AppProvider>
       <BrowserRouter>
         <TrailingSlashEnforcer />
+        <LocaleDocumentSync />
         <ScrollToTop />
         <RouteSeo />
         <div className="flex min-h-screen flex-col">
@@ -217,10 +245,53 @@ export default function App() {
                 <Route path="/fr/:slug" element={<DealDetailPage kind="fr" />} />
                 <Route path="/th" element={<CountryListPage forcedCode="th" />} />
                 <Route path="/th/:slug" element={<DealDetailPage kind="th" />} />
-                <Route path="/pl" element={<CountryListPage forcedCode="pl" />} />
-                <Route path="/pl/:slug" element={<DealDetailPage kind="pl" />} />
                 <Route path="/country-list" element={<CountryListPage />} />
                 <Route path="/country/:code" element={<CountryLegacyRedirect />} />
+
+                {/* Full Polish Site Prefix (/pl/...) — Blogs always redirect to English /blog/ */}
+                <Route path="/pl" element={<HomePage />} />
+                <Route path="/pl/discounts" element={<DealsPage />} />
+                <Route path="/pl/discounts/:slug" element={<DiscountsSlugRoute />} />
+                <Route path="/pl/deals" element={<Navigate to="/pl/discounts/" replace />} />
+                <Route path="/pl/deals/:slug" element={<DiscountsSlugRoute />} />
+                <Route path="/pl/discount/:slug" element={<DealDetailPage kind="local" />} />
+                <Route path="/pl/local-deals" element={<LocalDealsPage />} />
+                <Route path="/pl/listings" element={<LocalDealsPage />} />
+                <Route path="/pl/brands" element={<BrandsPage />} />
+                <Route path="/pl/country-list" element={<CountryListPage />} />
+                <Route path="/pl/student-accommodation" element={<AccommodationPage />} />
+                <Route path="/pl/how-it-works" element={<HowItWorksPage />} />
+                <Route path="/pl/about-us" element={<AboutUsPage />} />
+                <Route path="/pl/advertise" element={<AdvertisePage />} />
+                <Route path="/pl/add-listing" element={<AddListingPage />} />
+                <Route path="/pl/student-wow-deals-app" element={<AppDownloadPage />} />
+                <Route path="/pl/contact" element={<ContactPage />} />
+                <Route path="/pl/jasper-ai" element={<DealDetailPage kind="jasper" />} />
+                <Route path="/pl/post-textbooks" element={<PostTextbooksPage />} />
+                <Route path="/pl/shop" element={<ShopPage />} />
+                <Route path="/pl/cart" element={<CartPage />} />
+                <Route path="/pl/login" element={<LoginPage />} />
+                <Route path="/pl/join-now" element={<VerifyPage />} />
+                <Route path="/pl/verify" element={<VerifyPage />} />
+                <Route
+                  path="/pl/verify-student-email"
+                  element={<VerifyStudentEmailCallbackPage />}
+                />
+                <Route path="/pl/student-portal" element={<StudentPortalPage />} />
+                <Route path="/pl/portal" element={<StudentPortalPage />} />
+                <Route path="/pl/dashboard" element={<StudentPortalPage />} />
+                <Route
+                  path="/pl/wow-id"
+                  element={<Navigate to="/pl/student-portal/?tab=wow-id" replace />}
+                />
+                <Route path="/pl/saved" element={<SavedPage />} />
+                <Route path="/pl/my-account" element={<SavedPage />} />
+                <Route path="/pl/terms-and-conditions" element={<LegalPage mode="terms" />} />
+                <Route path="/pl/privacy-policy" element={<LegalPage mode="privacy" />} />
+                <Route path="/pl/sitemap" element={<LegalPage mode="sitemap" />} />
+                <Route path="/pl/blog" element={<PolishBlogRedirect />} />
+                <Route path="/pl/blog/*" element={<PolishBlogRedirect />} />
+                <Route path="/pl/:slug" element={<DealDetailPage kind="pl" />} />
 
                 {/* Local Map, Listings & City Hubs */}
                 <Route path="/local-deals" element={<LocalDealsPage />} />

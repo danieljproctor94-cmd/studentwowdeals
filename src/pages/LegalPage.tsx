@@ -13,12 +13,14 @@ import {
   TERMS_AND_CONDITIONS_HTML,
 } from '../data/legalContent';
 import { sanitizeHtmlContent } from '../lib/security';
+import { useLocale } from '../hooks/useLocale';
 
 interface LegalPageProps {
   mode: 'terms' | 'privacy' | 'sitemap';
 }
 
 export default function LegalPage({ mode }: LegalPageProps) {
+  const { l, t } = useLocale();
   const [sitemapFilter, setSitemapFilter] = useState('');
 
   const onlineDeals = useMemo(() => (mode === 'sitemap' ? getAllOnlineDeals() : []), [mode]);
@@ -79,7 +81,7 @@ export default function LegalPage({ mode }: LegalPageProps) {
           <>
             <div className="border-b border-slate-200/80 pb-5 dark:border-purple-900/50">
               <h1 className="text-3xl font-bold text-[#020202] sm:text-4xl dark:text-white">
-                Terms &amp; Conditions
+                {t('Terms & Conditions', 'Regulamin')}
               </h1>
               <p id="ad-disclosure" className="mt-2 text-sm text-[#3F3F3F] dark:text-slate-400">
                 Wow Deals Pty Limited (ABN 68 857 006 693) &middot; Student Wow Deals
@@ -96,7 +98,7 @@ export default function LegalPage({ mode }: LegalPageProps) {
           <>
             <div className="border-b border-slate-200/80 pb-5 dark:border-purple-900/50">
               <h1 className="text-3xl font-bold text-[#020202] sm:text-4xl dark:text-white">
-                Privacy Policy
+                {t('Privacy Policy', 'Polityka prywatności')}
               </h1>
               <p className="mt-2 text-sm font-semibold text-[#741FA2] dark:text-purple-300">
                 {PRIVACY_POLICY_LAST_UPDATED}
@@ -113,11 +115,14 @@ export default function LegalPage({ mode }: LegalPageProps) {
           <>
             <div className="flex flex-col gap-4 border-b border-slate-200/80 pb-6 sm:flex-row sm:items-end sm:justify-between dark:border-purple-900/50">
               <div>
-                <h1 className="text-3xl font-bold text-[#020202] dark:text-white">Our Sitemap</h1>
+                <h1 className="text-3xl font-bold text-[#020202] dark:text-white">
+                  {t('Our Sitemap', 'Mapa strony')}
+                </h1>
                 <p className="mt-1 text-sm text-[#3F3F3F] dark:text-slate-300">
-                  Complete directory of all{' '}
-                  {(onlineDeals.length + localDeals.length + ukDeals.length + 45).toLocaleString()}{' '}
-                  Student Wow Deals pages, countries, local deals, and brand discount pages.
+                  {t(
+                    `Complete directory of all ${(onlineDeals.length + localDeals.length + ukDeals.length + 45).toLocaleString()} Student Wow Deals pages, countries, local deals, and brand discount pages.`,
+                    `Pełny katalog ${(onlineDeals.length + localDeals.length + ukDeals.length + 45).toLocaleString()} podstron Student Wow Deals, krajów, lokalnych ofert i marek ze zniżkami.`,
+                  )}
                 </p>
               </div>
               <div className="relative w-full sm:w-80">
@@ -126,8 +131,8 @@ export default function LegalPage({ mode }: LegalPageProps) {
                   type="search"
                   value={sitemapFilter}
                   onChange={(e) => setSitemapFilter(e.target.value)}
-                  placeholder="Filter sitemap pages or slugs..."
-                  aria-label="Filter sitemap"
+                  placeholder={t('Filter sitemap pages or slugs...', 'Filtruj strony lub marki...')}
+                  aria-label={t('Filter sitemap', 'Filtruj mapę strony')}
                   className="h-10 w-full rounded-full border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
                 />
               </div>
@@ -137,27 +142,27 @@ export default function LegalPage({ mode }: LegalPageProps) {
             <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <h2 className="text-base font-bold text-[#741FA2] dark:text-purple-300">
-                  Discounts &amp; Categories
+                  {t('Discounts & Categories', 'Zniżki i kategorie')}
                 </h2>
                 <ul className="mt-3 space-y-2 text-sm text-[#181818] dark:text-slate-300">
-                  <li><Link to="/" className="hover:text-[#741FA2] hover:underline">Home</Link></li>
-                  <li><Link to="/discounts" className="hover:text-[#741FA2] hover:underline">All Student Discounts</Link></li>
-                  <li><Link to="/discounts/fashion" className="hover:text-[#741FA2] hover:underline">Fashion Discounts</Link></li>
-                  <li><Link to="/discounts/food-drink" className="hover:text-[#741FA2] hover:underline">Food &amp; Drink Discounts</Link></li>
-                  <li><Link to="/discounts/entertainment" className="hover:text-[#741FA2] hover:underline">Entertainment Discounts</Link></li>
-                  <li><Link to="/discounts/health-fitness" className="hover:text-[#741FA2] hover:underline">Health &amp; Fitness Discounts</Link></li>
-                  <li><Link to="/discounts/student-travel" className="hover:text-[#741FA2] hover:underline">Student Travel</Link></li>
-                  <li><Link to="/brands" className="hover:text-[#741FA2] hover:underline">Brands A–Z</Link></li>
-                  <li><Link to="/jasper-ai" className="hover:text-[#741FA2] hover:underline">Jasper AI Promo Code</Link></li>
+                  <li><Link to={l('/')} className="hover:text-[#741FA2] hover:underline">{t('Home', 'Strona główna')}</Link></li>
+                  <li><Link to={l('/discounts')} className="hover:text-[#741FA2] hover:underline">{t('All Student Discounts', 'Wszystkie zniżki')}</Link></li>
+                  <li><Link to={l('/discounts/fashion')} className="hover:text-[#741FA2] hover:underline">{t('Fashion Discounts', 'Moda i uroda')}</Link></li>
+                  <li><Link to={l('/discounts/food-drink')} className="hover:text-[#741FA2] hover:underline">{t('Food & Drink Discounts', 'Jedzenie i napoje')}</Link></li>
+                  <li><Link to={l('/discounts/entertainment')} className="hover:text-[#741FA2] hover:underline">{t('Entertainment Discounts', 'Rozrywka')}</Link></li>
+                  <li><Link to={l('/discounts/health-fitness')} className="hover:text-[#741FA2] hover:underline">{t('Health & Fitness Discounts', 'Zdrowie i fitness')}</Link></li>
+                  <li><Link to={l('/discounts/student-travel')} className="hover:text-[#741FA2] hover:underline">{t('Student Travel', 'Podróże studenckie')}</Link></li>
+                  <li><Link to={l('/brands')} className="hover:text-[#741FA2] hover:underline">{t('Brands A–Z', 'Marki A–Z')}</Link></li>
+                  <li><Link to={l('/jasper-ai')} className="hover:text-[#741FA2] hover:underline">Jasper AI</Link></li>
                 </ul>
               </div>
 
               <div>
                 <h2 className="text-base font-bold text-[#741FA2] dark:text-purple-300">
-                  Countries
+                  {t('Countries', 'Kraje')}
                 </h2>
                 <ul className="mt-3 space-y-2 text-sm text-[#181818] dark:text-slate-300">
-                  <li><Link to="/country-list" className="hover:text-[#741FA2] hover:underline">Select Your Country</Link></li>
+                  <li><Link to={l('/country-list')} className="hover:text-[#741FA2] hover:underline">{t('Select Your Country', 'Wybierz kraj')}</Link></li>
                   <li><Link to="/au" className="hover:text-[#741FA2] hover:underline">Australia (/au)</Link></li>
                   <li><Link to="/uk" className="hover:text-[#741FA2] hover:underline">United Kingdom (/uk)</Link></li>
                   <li><Link to="/descuento-estudiantes" className="hover:text-[#741FA2] hover:underline">Spain (/descuento-estudiantes)</Link></li>
@@ -173,13 +178,13 @@ export default function LegalPage({ mode }: LegalPageProps) {
 
               <div>
                 <h2 className="text-base font-bold text-[#741FA2] dark:text-purple-300">
-                  Local, Tours &amp; Campus
+                  {t('Local, Tours & Campus', 'Lokalne i kampus')}
                 </h2>
                 <ul className="mt-3 space-y-2 text-sm text-[#181818] dark:text-slate-300">
-                  <li><Link to="/local-deals" className="hover:text-[#741FA2] hover:underline">Local Deal Finder (Map)</Link></li>
-                  <li><Link to="/listings" className="hover:text-[#741FA2] hover:underline">All Local Listings</Link></li>
+                  <li><Link to={l('/local-deals')} className="hover:text-[#741FA2] hover:underline">{t('Local Deal Finder (Map)', 'Mapa zniżek')}</Link></li>
+                  <li><Link to="/listings" className="hover:text-[#741FA2] hover:underline">{t('All Local Listings', 'Wszystkie lokale')}</Link></li>
                   <li><Link to="/brisbane-student-discounts" className="hover:text-[#741FA2] hover:underline">Brisbane Student Discounts</Link></li>
-                  <li><Link to="/student-accommodation" className="hover:text-[#741FA2] hover:underline">Student Accommodation</Link></li>
+                  <li><Link to={l('/student-accommodation')} className="hover:text-[#741FA2] hover:underline">{t('Student Accommodation', 'Zakwaterowanie')}</Link></li>
                   <li><Link to="/student-travel-tours" className="hover:text-[#741FA2] hover:underline">Student Travel Tours</Link></li>
                   <li><Link to="/great-barrier-reef-tour" className="hover:text-[#741FA2] hover:underline">Great Barrier Reef Tour</Link></li>
                   <li><Link to="/moreton-island-2-day-tour" className="hover:text-[#741FA2] hover:underline">Moreton Island 2 Day Tour</Link></li>
@@ -192,24 +197,24 @@ export default function LegalPage({ mode }: LegalPageProps) {
 
               <div>
                 <h2 className="text-base font-bold text-[#741FA2] dark:text-purple-300">
-                  Blog, App &amp; Company
+                  {t('Blog, App & Company', 'Blog, aplikacja i firma')}
                 </h2>
                 <ul className="mt-3 space-y-2 text-sm text-[#181818] dark:text-slate-300">
-                  <li><Link to="/blog" className="hover:text-[#741FA2] hover:underline">Wow Deals Blog</Link></li>
+                  <li><Link to="/blog" className="hover:text-[#741FA2] hover:underline">Wow Deals Blog (EN)</Link></li>
                   <li><Link to="/blog/category/save-money" className="hover:text-[#741FA2] hover:underline">Blog: Save Money</Link></li>
                   <li><Link to="/blog/category/make-money" className="hover:text-[#741FA2] hover:underline">Blog: Make Money</Link></li>
                   <li><Link to="/blog/category/top-10-deals" className="hover:text-[#741FA2] hover:underline">Blog: Top 10 Deals</Link></li>
-                  <li><Link to="/how-it-works" className="hover:text-[#741FA2] hover:underline">How It Works</Link></li>
-                  <li><Link to="/about-us" className="hover:text-[#741FA2] hover:underline">About Us</Link></li>
-                  <li><Link to="/advertise" className="hover:text-[#741FA2] hover:underline">Advertise</Link></li>
-                  <li><Link to="/add-listing" className="hover:text-[#741FA2] hover:underline">Add a Local Deal</Link></li>
-                  <li><Link to="/student-wow-deals-app" className="hover:text-[#741FA2] hover:underline">Download the App</Link></li>
-                  <li><Link to="/contact" className="hover:text-[#741FA2] hover:underline">Contact Us</Link></li>
-                  <li><Link to="/login" className="hover:text-[#741FA2] hover:underline">Login</Link></li>
-                  <li><Link to="/join-now" className="hover:text-[#741FA2] hover:underline">Join Now</Link></li>
-                  <li><Link to="/my-account" className="hover:text-[#741FA2] hover:underline">My Account</Link></li>
-                  <li><Link to="/terms-and-conditions" className="hover:text-[#741FA2] hover:underline">Terms &amp; Conditions</Link></li>
-                  <li><Link to="/privacy-policy" className="hover:text-[#741FA2] hover:underline">Privacy Policy</Link></li>
+                  <li><Link to={l('/how-it-works')} className="hover:text-[#741FA2] hover:underline">{t('How It Works', 'Jak to działa')}</Link></li>
+                  <li><Link to={l('/about-us')} className="hover:text-[#741FA2] hover:underline">{t('About Us', 'O nas')}</Link></li>
+                  <li><Link to={l('/advertise')} className="hover:text-[#741FA2] hover:underline">{t('Advertise', 'Reklama dla firm')}</Link></li>
+                  <li><Link to={l('/add-listing')} className="hover:text-[#741FA2] hover:underline">{t('Add a Local Deal', 'Dodaj lokalną ofertę')}</Link></li>
+                  <li><Link to={l('/student-wow-deals-app')} className="hover:text-[#741FA2] hover:underline">{t('Download the App', 'Pobierz aplikację')}</Link></li>
+                  <li><Link to={l('/contact')} className="hover:text-[#741FA2] hover:underline">{t('Contact Us', 'Kontakt')}</Link></li>
+                  <li><Link to={l('/login')} className="hover:text-[#741FA2] hover:underline">{t('Login', 'Logowanie')}</Link></li>
+                  <li><Link to={l('/join-now')} className="hover:text-[#741FA2] hover:underline">{t('Join Now', 'Dołącz za darmo')}</Link></li>
+                  <li><Link to={l('/my-account')} className="hover:text-[#741FA2] hover:underline">{t('My Account', 'Moje konto')}</Link></li>
+                  <li><Link to={l('/terms-and-conditions')} className="hover:text-[#741FA2] hover:underline">{t('Terms & Conditions', 'Regulamin')}</Link></li>
+                  <li><Link to={l('/privacy-policy')} className="hover:text-[#741FA2] hover:underline">{t('Privacy Policy', 'Polityka prywatności')}</Link></li>
                 </ul>
               </div>
             </div>

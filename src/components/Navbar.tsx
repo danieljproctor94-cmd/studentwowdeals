@@ -30,6 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useLocale } from '../hooks/useLocale';
 import { BrandLogo } from './BrandLogo';
 import { CountryFlag } from './CountryFlag';
 import { BrandSearchInput } from './BrandSearchInput';
@@ -41,13 +42,13 @@ import {
 } from '../lib/geoDeals';
 
 const DISCOUNT_MENU = [
-  { label: 'All Discounts', to: '/discounts' },
-  { label: 'Food & Drink', to: '/discounts/food-drink' },
-  { label: 'Fashion', to: '/discounts/fashion' },
-  { label: 'Entertainment', to: '/discounts/entertainment' },
-  { label: 'Health & Fitness', to: '/discounts/health-fitness' },
-  { label: 'Accommodation', to: '/student-accommodation' },
-  { label: 'Student Travel', to: '/discounts/student-travel' },
+  { label: 'All Discounts', pl: 'Wszystkie zniżki', to: '/discounts' },
+  { label: 'Food & Drink', pl: 'Jedzenie i Napoje', to: '/discounts/food-drink' },
+  { label: 'Fashion', pl: 'Moda i Uroda', to: '/discounts/fashion' },
+  { label: 'Entertainment', pl: 'Rozrywka i Tech', to: '/discounts/entertainment' },
+  { label: 'Health & Fitness', pl: 'Zdrowie i Fitness', to: '/discounts/health-fitness' },
+  { label: 'Accommodation', pl: 'Zakwaterowanie', to: '/student-accommodation' },
+  { label: 'Student Travel', pl: 'Podróże Studenckie', to: '/discounts/student-travel' },
 ];
 
 const BLOG_MENU = [
@@ -62,13 +63,13 @@ const BLOG_MENU = [
 ];
 
 const MORE_MENU = [
-  { label: 'How it works', to: '/how-it-works' },
-  { label: 'About Us', to: '/about-us' },
-  { label: 'Advertise', to: '/advertise' },
-  { label: 'Business Partner Login', to: '/business/login' },
-  { label: 'Add a local deal', to: '/add-listing' },
-  { label: 'Download the App', to: '/student-wow-deals-app' },
-  { label: 'Contact Us', to: '/contact' },
+  { label: 'How it works', pl: 'Jak to działa', to: '/how-it-works' },
+  { label: 'About Us', pl: 'O nas', to: '/about-us' },
+  { label: 'Advertise', pl: 'Reklama dla firm', to: '/advertise' },
+  { label: 'Business Partner Login', pl: 'Panel Partnera', to: '/business/login' },
+  { label: 'Add a local deal', pl: 'Dodaj ofertę', to: '/add-listing' },
+  { label: 'Download the App', pl: 'Pobierz aplikację', to: '/student-wow-deals-app' },
+  { label: 'Contact Us', pl: 'Kontakt', to: '/contact' },
 ];
 
 const QUICK_COUNTRIES = [
@@ -85,14 +86,14 @@ const QUICK_COUNTRIES = [
 ];
 
 const SUBBAR_ITEMS = [
-  { label: 'Global', to: '/country-list', icon: Globe, hasChevron: true },
-  { label: 'All Deals', to: '/discounts', icon: Flame },
-  { label: 'Fashion', to: '/discounts/fashion', icon: Shirt },
-  { label: 'Food & Drink', to: '/discounts/food-drink', icon: Utensils },
-  { label: 'Entertainment', to: '/discounts/entertainment', icon: Ticket },
-  { label: 'Health & Fitness', to: '/discounts/health-fitness', icon: HeartPulse },
-  { label: 'Travel', to: '/discounts/student-travel', icon: Plane },
-  { label: 'Brands A-Z', to: '/brands', icon: ArrowDownAZ },
+  { label: 'Global', pl: 'Kraje', to: '/country-list', icon: Globe, hasChevron: true },
+  { label: 'All Deals', pl: 'Wszystkie', to: '/discounts', icon: Flame },
+  { label: 'Fashion', pl: 'Moda', to: '/discounts/fashion', icon: Shirt },
+  { label: 'Food & Drink', pl: 'Jedzenie', to: '/discounts/food-drink', icon: Utensils },
+  { label: 'Entertainment', pl: 'Rozrywka', to: '/discounts/entertainment', icon: Ticket },
+  { label: 'Health & Fitness', pl: 'Fitness', to: '/discounts/health-fitness', icon: HeartPulse },
+  { label: 'Travel', pl: 'Podróże', to: '/discounts/student-travel', icon: Plane },
+  { label: 'Brands A-Z', pl: 'Marki A-Z', to: '/brands', icon: ArrowDownAZ },
 ];
 
 function DesktopDropdown({
@@ -174,11 +175,12 @@ export function Navbar() {
   const mobileAccountRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
+  const { isPl, l, t, unprefixedPath } = useLocale();
 
   const currentCountryName = getCountryDisplayName(countryCode);
   const detectedCountryName = getCountryDisplayName(detectedCountryCode);
   const normalizedPathname =
-    location.pathname === '/' ? '/' : location.pathname.replace(/\/+$/, '');
+    unprefixedPath === '/' ? '/' : unprefixedPath.replace(/\/+$/, '');
   const hideCategoriesBar =
     normalizedPathname === '/login' ||
     normalizedPathname === '/join-now' ||
@@ -186,6 +188,15 @@ export function Navbar() {
     normalizedPathname === '/verify-student-email' ||
     normalizedPathname.startsWith('/admin') ||
     normalizedPathname.startsWith('/business');
+
+  const localizedDiscountMenu = DISCOUNT_MENU.map((item) => ({
+    label: isPl ? item.pl : item.label,
+    to: l(item.to),
+  }));
+  const localizedMoreMenu = MORE_MENU.map((item) => ({
+    label: isPl ? item.pl : item.label,
+    to: l(item.to),
+  }));
 
   const metaFirst = (user?.user_metadata as { first_name?: string } | undefined)?.first_name?.trim();
   const metaLast = (user?.user_metadata as { last_name?: string } | undefined)?.last_name?.trim();
@@ -311,7 +322,7 @@ export function Navbar() {
         <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           {/* Official Logo (Left) */}
           <Link
-            to="/"
+            to={l('/')}
             aria-label="Student Wow Deals Home"
             className="flex shrink-0 items-center transition hover:opacity-95"
           >
@@ -322,7 +333,7 @@ export function Navbar() {
           <div className="ml-auto hidden items-center gap-2.5 lg:flex">
             <nav className="flex items-center gap-0.5" aria-label="Main navigation">
               <NavLink
-                to="/local-deals"
+                to={l('/local-deals')}
                 className={({ isActive }) =>
                   `inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[15px] font-medium transition ${
                     isActive
@@ -332,12 +343,16 @@ export function Navbar() {
                 }
               >
                 <Navigation className="h-4 w-4" />
-                <span>Map</span>
+                <span>{t('Map', 'Mapa')}</span>
               </NavLink>
 
-              <DesktopDropdown label="Discounts" to="/discounts" items={DISCOUNT_MENU} />
+              <DesktopDropdown
+                label={t('Discounts', 'Zniżki')}
+                to={l('/discounts')}
+                items={localizedDiscountMenu}
+              />
               <DesktopDropdown label="Blog" to="/blog" items={BLOG_MENU} />
-              <DesktopDropdown label="More" items={MORE_MENU} />
+              <DesktopDropdown label={t('More', 'Więcej')} items={localizedMoreMenu} />
             </nav>
 
             <div className="w-44 xl:w-52">
@@ -346,19 +361,19 @@ export function Navbar() {
                 inputHeightClass="h-9"
                 value={headerQuery}
                 onChange={setHeaderQuery}
-                placeholder="Search brands..."
-                ariaLabel="Search student discount brands"
+                placeholder={t('Search brands...', 'Szukaj marek...')}
+                ariaLabel={t('Search student discount brands', 'Szukaj zniżek studenckich')}
                 onSubmitSearch={(q) => {
-                  navigate(q ? `/discounts?q=${encodeURIComponent(q)}` : '/discounts');
+                  navigate(l(q ? `/discounts?q=${encodeURIComponent(q)}` : '/discounts'));
                 }}
                 onSelectBrand={(brandName, matchedDeal, targetPath) => {
                   setHeaderQuery('');
                   if (targetPath) {
-                    navigate(targetPath);
+                    navigate(l(targetPath));
                   } else if (matchedDeal) {
-                    navigate(getDealPath(matchedDeal));
+                    navigate(l(getDealPath(matchedDeal)));
                   } else {
-                    navigate(`/discounts?q=${encodeURIComponent(brandName)}`);
+                    navigate(l(`/discounts?q=${encodeURIComponent(brandName)}`));
                   }
                 }}
               />
@@ -387,7 +402,9 @@ export function Navbar() {
                 <div className="swd-card-shadow w-56 rounded-[10px] border border-slate-100 bg-white py-2 text-[#181818] dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-100">
                   <div className="border-b border-slate-100 px-4 py-2 dark:border-purple-900/50">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-[#741FA2] dark:text-purple-300">
-                      {hasManualCountry ? 'Selected country' : 'Detected location'}
+                      {hasManualCountry
+                        ? t('Selected country', 'Wybrany kraj')
+                        : t('Detected location', 'Wykryta lokalizacja')}
                     </p>
                     <div className="mt-1 flex items-center gap-2 text-sm font-semibold">
                       <CountryFlag code={countryCode} className="h-4 w-4" />
@@ -403,7 +420,10 @@ export function Navbar() {
                         }}
                         className="mt-1.5 text-[11px] font-semibold text-[#741FA2] hover:underline cursor-pointer dark:text-[#00E5FF]"
                       >
-                        Reset to {detectedCountryName} (detected)
+                        {t(
+                          `Reset to ${detectedCountryName} (detected)`,
+                          `Przywróć ${detectedCountryName} (wykryto)`,
+                        )}
                       </button>
                     )}
                   </div>
@@ -441,11 +461,11 @@ export function Navbar() {
                   </div>
                   <div className="border-t border-slate-100 pt-1 dark:border-purple-900/50">
                     <Link
-                      to="/country-list"
+                      to={l('/country-list')}
                       onClick={() => setCountryMenuOpen(false)}
                       className="block px-4 py-2 text-xs font-bold text-[#741FA2] hover:underline dark:text-purple-300"
                     >
-                      View All Countries &rarr;
+                      {t('View All Countries', 'Zobacz wszystkie kraje')} &rarr;
                     </Link>
                   </div>
                 </div>
@@ -521,7 +541,7 @@ export function Navbar() {
                     {/* Menu Items */}
                     <div className="p-1.5">
                       <Link
-                        to="/student-portal"
+                        to={l('/student-portal')}
                         role="menuitem"
                         onClick={() => setAccountMenuOpen(false)}
                         className="mb-1 flex items-center gap-2.5 rounded-[9px] bg-[#741FA2] px-3 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-[#54366D]"
@@ -529,26 +549,28 @@ export function Navbar() {
                         <GraduationCap className="h-4 w-4 shrink-0 text-[#00E5FF]" />
                         <div className="min-w-0 flex-1">
                           <span className="block leading-tight">
-                            {isStudentVerified ? 'Student Portal' : 'Verify Student Account'}
+                            {isStudentVerified
+                              ? t('Student Portal', 'Panel Studenta')
+                              : t('Verify Student Account', 'Zweryfikuj konto studenta')}
                           </span>
                           <span className="block text-[11px] font-medium text-white/80">
                             {isStudentVerified
-                              ? 'Exclusive login deals & pass'
-                              : 'Not verified — try 2-step verify'}
+                              ? t('Exclusive login deals & pass', 'Ekskluzywne kody i karta WOW ID')
+                              : t('Not verified — try 2-step verify', 'Niezweryfikowane — weryfikacja w 2 krokach')}
                           </span>
                         </div>
                       </Link>
 
                       {isStudentVerified && wowId && (
                         <Link
-                          to="/student-portal?tab=wow-id"
+                          to={l('/student-portal?tab=wow-id')}
                           role="menuitem"
                           onClick={() => setAccountMenuOpen(false)}
                           className="mb-1 flex items-center justify-between gap-2 rounded-[9px] bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300"
                         >
                           <span className="inline-flex items-center gap-2">
                             <QrCode className="h-4 w-4 shrink-0 text-[#23A455]" />
-                            <span>My WOW ID QR Pass</span>
+                            <span>{t('My WOW ID QR Pass', 'Moja karta QR WOW ID')}</span>
                           </span>
                           <span className="font-mono text-[10px]">{wowId}</span>
                         </Link>
@@ -626,24 +648,24 @@ export function Navbar() {
                       )}
 
                       <Link
-                        to="/my-account"
+                        to={l('/my-account')}
                         role="menuitem"
                         onClick={() => setAccountMenuOpen(false)}
                         className="mt-0.5 flex items-center gap-2.5 rounded-[9px] px-3 py-2 text-sm font-medium text-[#181818] transition hover:bg-[#741FA2]/8 hover:text-[#741FA2] dark:text-slate-200 dark:hover:bg-purple-500/15 dark:hover:text-purple-200"
                       >
                         <Settings className="h-4 w-4 shrink-0 text-[#741FA2] dark:text-purple-300" />
-                        <span>Profile &amp; Settings</span>
+                        <span>{t('Profile & Settings', 'Profil i ustawienia')}</span>
                       </Link>
 
                       <Link
-                        to="/saved"
+                        to={l('/saved')}
                         role="menuitem"
                         onClick={() => setAccountMenuOpen(false)}
                         className="flex items-center justify-between rounded-[9px] px-3 py-2 text-sm font-medium text-[#181818] transition hover:bg-[#741FA2]/8 hover:text-[#741FA2] dark:text-slate-200 dark:hover:bg-purple-500/15 dark:hover:text-purple-200"
                       >
                         <span className="flex items-center gap-2.5">
                           <Bookmark className="h-4 w-4 shrink-0 text-[#741FA2] dark:text-purple-300" />
-                          <span>Saved Deals</span>
+                          <span>{t('Saved Deals', 'Zapisane okazje')}</span>
                         </span>
                         {savedIds.length > 0 && (
                           <span className="rounded-full bg-[#741FA2]/12 px-2 py-0.5 text-[11px] font-bold text-[#741FA2] dark:bg-purple-500/25 dark:text-purple-200">
@@ -653,13 +675,13 @@ export function Navbar() {
                       </Link>
 
                       <Link
-                        to="/add-listing"
+                        to={l('/add-listing')}
                         role="menuitem"
                         onClick={() => setAccountMenuOpen(false)}
                         className="flex items-center gap-2.5 rounded-[9px] px-3 py-2 text-sm font-medium text-[#181818] transition hover:bg-[#741FA2]/8 hover:text-[#741FA2] dark:text-slate-200 dark:hover:bg-purple-500/15 dark:hover:text-purple-200"
                       >
                         <PlusCircle className="h-4 w-4 shrink-0 text-[#741FA2] dark:text-purple-300" />
-                        <span>Add Local Deal</span>
+                        <span>{t('Add Local Deal', 'Dodaj lokalną zniżkę')}</span>
                       </Link>
                     </div>
 
@@ -672,7 +694,7 @@ export function Navbar() {
                         className="flex w-full items-center gap-2.5 rounded-[9px] px-3 py-2 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 cursor-pointer dark:text-rose-400 dark:hover:bg-rose-950/40"
                       >
                         <LogOut className="h-4 w-4 shrink-0" />
-                        <span>Sign Out</span>
+                        <span>{t('Sign Out', 'Wyloguj się')}</span>
                       </button>
                     </div>
                   </div>
@@ -681,18 +703,18 @@ export function Navbar() {
             ) : (
               <>
                 <Link
-                  to="/login"
+                  to={l('/login')}
                   className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[15px] font-medium text-white/95 transition hover:bg-white/15 hover:text-white"
                 >
                   <User className="h-4 w-4" />
-                  <span>Login</span>
+                  <span>{t('Login', 'Zaloguj się')}</span>
                 </Link>
 
                 <Link
-                  to="/join-now"
+                  to={l('/join-now')}
                   className="inline-flex items-center gap-1.5 rounded-full border-2 border-white bg-transparent px-5 py-2 text-[15px] font-medium text-white transition hover:bg-white hover:text-[#741FA2]"
                 >
-                  <span>Join now</span>
+                  <span>{t('Join now', 'Dołącz za darmo')}</span>
                 </Link>
               </>
             )}
@@ -741,7 +763,7 @@ export function Navbar() {
                     </div>
                     <div className="p-1.5">
                       <Link
-                        to="/student-portal"
+                        to={l('/student-portal')}
                         role="menuitem"
                         onClick={() => setMobileAccountOpen(false)}
                         className="mb-1 flex items-center gap-2.5 rounded-[9px] bg-[#741FA2] px-3 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-[#54366D]"
@@ -749,26 +771,28 @@ export function Navbar() {
                         <GraduationCap className="h-4 w-4 shrink-0 text-[#00E5FF]" />
                         <div className="min-w-0 flex-1">
                           <span className="block leading-tight">
-                            {isStudentVerified ? 'Student Portal' : 'Verify Student Account'}
+                            {isStudentVerified
+                              ? t('Student Portal', 'Panel Studenta')
+                              : t('Verify Student Account', 'Zweryfikuj konto studenta')}
                           </span>
                           <span className="block text-[11px] font-medium text-white/80">
                             {isStudentVerified
-                              ? 'Exclusive login deals & pass'
-                              : 'Not verified — try 2-step verify'}
+                              ? t('Exclusive login deals & pass', 'Ekskluzywne kody i karta WOW ID')
+                              : t('Not verified — try 2-step verify', 'Niezweryfikowane — weryfikacja w 2 krokach')}
                           </span>
                         </div>
                       </Link>
 
                       {isStudentVerified && wowId && (
                         <Link
-                          to="/student-portal?tab=wow-id"
+                          to={l('/student-portal?tab=wow-id')}
                           role="menuitem"
                           onClick={() => setMobileAccountOpen(false)}
                           className="mb-1 flex items-center justify-between gap-2 rounded-[9px] bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
                         >
                           <span className="inline-flex items-center gap-2">
                             <QrCode className="h-4 w-4 shrink-0 text-[#23A455]" />
-                            <span>My WOW ID QR</span>
+                            <span>{t('My WOW ID QR', 'Moja karta WOW ID')}</span>
                           </span>
                           <span className="font-mono text-[10px]">{wowId}</span>
                         </Link>
@@ -825,22 +849,22 @@ export function Navbar() {
                         </>
                       )}
                       <Link
-                        to="/my-account"
+                        to={l('/my-account')}
                         role="menuitem"
                         onClick={() => setMobileAccountOpen(false)}
                         className="mt-0.5 flex items-center gap-2.5 rounded-[9px] px-3 py-2 text-sm font-medium text-[#181818] hover:bg-[#741FA2]/8 dark:text-slate-200"
                       >
                         <Settings className="h-4 w-4 shrink-0 text-[#741FA2] dark:text-purple-300" />
-                        <span>Profile &amp; Settings</span>
+                        <span>{t('Profile & Settings', 'Profil i ustawienia')}</span>
                       </Link>
                       <Link
-                        to="/saved"
+                        to={l('/saved')}
                         role="menuitem"
                         onClick={() => setMobileAccountOpen(false)}
                         className="flex items-center gap-2.5 rounded-[9px] px-3 py-2 text-sm font-medium text-[#181818] hover:bg-[#741FA2]/8 dark:text-slate-200"
                       >
                         <Bookmark className="h-4 w-4 shrink-0 text-[#741FA2] dark:text-purple-300" />
-                        <span>Saved Deals ({savedIds.length})</span>
+                        <span>{t('Saved Deals', 'Zapisane okazje')} ({savedIds.length})</span>
                       </Link>
                     </div>
                     <div className="border-t border-slate-100 p-1.5 dark:border-purple-900/50">
@@ -851,7 +875,7 @@ export function Navbar() {
                         className="flex w-full items-center gap-2.5 rounded-[9px] px-3 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer dark:text-rose-400"
                       >
                         <LogOut className="h-4 w-4 shrink-0" />
-                        <span>Sign Out</span>
+                        <span>{t('Sign Out', 'Wyloguj się')}</span>
                       </button>
                     </div>
                   </div>
@@ -860,7 +884,7 @@ export function Navbar() {
             )}
 
             <Link
-              to="/country-list"
+              to={l('/country-list')}
               title={`Browsing from ${currentCountryName}`}
               aria-label={`Current country: ${currentCountryName}`}
               className="flex h-9 w-9 items-center justify-center rounded-full border border-white/40 bg-white/15 p-1"
@@ -888,7 +912,7 @@ export function Navbar() {
           className="swd-subbar-shadow border-b border-slate-200/80 bg-white dark:border-purple-950/60 dark:bg-[#1B1226]"
         >
           <div className="no-scrollbar mx-auto flex max-w-7xl items-center gap-3 overflow-x-auto px-4 py-3.5 sm:px-6 lg:justify-between lg:px-8">
-            {SUBBAR_ITEMS.map(({ label, to, icon: Icon, hasChevron }) => {
+            {SUBBAR_ITEMS.map(({ label, pl, to, icon: Icon, hasChevron }) => {
               const active =
                 to === '/discounts'
                   ? normalizedPathname === '/discounts'
@@ -896,7 +920,7 @@ export function Navbar() {
               return (
                 <Link
                   key={label}
-                  to={to}
+                  to={l(to)}
                   className={`inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border px-4 py-2.5 text-sm font-medium shadow-2xs transition ${
                     active
                       ? 'border-[#741FA2] bg-[#741FA2]/10 text-[#741FA2] dark:border-purple-400 dark:bg-purple-500/20 dark:text-purple-200'
@@ -904,7 +928,7 @@ export function Navbar() {
                   }`}
                 >
                   <Icon className="h-[18px] w-[18px] shrink-0 text-[#741FA2] dark:text-purple-300" />
-                  <span>{label}</span>
+                  <span>{isPl ? pl : label}</span>
                   {hasChevron && <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />}
                 </Link>
               );
@@ -972,21 +996,21 @@ export function Navbar() {
                 inputHeightClass="h-10"
                 value={headerQuery}
                 onChange={setHeaderQuery}
-                placeholder="Search 800+ student brands..."
-                ariaLabel="Search student discount brands"
+                placeholder={t('Search 800+ student brands...', 'Szukaj wśród 800+ marek...')}
+                ariaLabel={t('Search student discount brands', 'Szukaj zniżek studenckich')}
                 onSubmitSearch={(q) => {
                   setMobileOpen(false);
-                  navigate(q ? `/discounts?q=${encodeURIComponent(q)}` : '/discounts');
+                  navigate(l(q ? `/discounts?q=${encodeURIComponent(q)}` : '/discounts'));
                 }}
                 onSelectBrand={(brandName, matchedDeal, targetPath) => {
                   setHeaderQuery('');
                   setMobileOpen(false);
                   if (targetPath) {
-                    navigate(targetPath);
+                    navigate(l(targetPath));
                   } else if (matchedDeal) {
-                    navigate(getDealPath(matchedDeal));
+                    navigate(l(getDealPath(matchedDeal)));
                   } else {
-                    navigate(`/discounts?q=${encodeURIComponent(brandName)}`);
+                    navigate(l(`/discounts?q=${encodeURIComponent(brandName)}`));
                   }
                 }}
               />
@@ -995,37 +1019,37 @@ export function Navbar() {
             {/* Quick Access 2x2 Tiles */}
             <div className="grid grid-cols-2 gap-2.5">
               <Link
-                to="/discounts"
+                to={l('/discounts')}
                 onClick={() => setMobileOpen(false)}
                 className="flex items-center gap-2.5 rounded-[12px] border border-slate-100 bg-[#FAFAFA] px-3.5 py-3 text-xs font-semibold text-[#020202] transition hover:border-[#741FA2]/35 hover:bg-[#741FA2]/5 hover:text-[#741FA2]"
               >
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#741FA2]/10 text-[#741FA2]">
                   <Flame className="h-4 w-4" />
                 </span>
-                <span>All Deals</span>
+                <span>{t('All Deals', 'Wszystkie')}</span>
               </Link>
               <Link
-                to="/local-deals"
+                to={l('/local-deals')}
                 onClick={() => setMobileOpen(false)}
                 className="flex items-center gap-2.5 rounded-[12px] border border-slate-100 bg-[#FAFAFA] px-3.5 py-3 text-xs font-semibold text-[#020202] transition hover:border-[#741FA2]/35 hover:bg-[#741FA2]/5 hover:text-[#741FA2]"
               >
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#741FA2]/10 text-[#741FA2]">
                   <Navigation className="h-4 w-4" />
                 </span>
-                <span>Local Map</span>
+                <span>{t('Local Map', 'Mapa zniżek')}</span>
               </Link>
               <Link
-                to="/brands"
+                to={l('/brands')}
                 onClick={() => setMobileOpen(false)}
                 className="flex items-center gap-2.5 rounded-[12px] border border-slate-100 bg-[#FAFAFA] px-3.5 py-3 text-xs font-semibold text-[#020202] transition hover:border-[#741FA2]/35 hover:bg-[#741FA2]/5 hover:text-[#741FA2]"
               >
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#741FA2]/10 text-[#741FA2]">
                   <ArrowDownAZ className="h-4 w-4" />
                 </span>
-                <span>Brands A–Z</span>
+                <span>{t('Brands A–Z', 'Marki A–Z')}</span>
               </Link>
               <Link
-                to="/saved"
+                to={l('/saved')}
                 onClick={() => setMobileOpen(false)}
                 className="flex items-center gap-2.5 rounded-[12px] border border-slate-100 bg-[#FAFAFA] px-3.5 py-3 text-xs font-semibold text-[#020202] transition hover:border-[#741FA2]/35 hover:bg-[#741FA2]/5 hover:text-[#741FA2]"
               >
@@ -1033,7 +1057,7 @@ export function Navbar() {
                   <Bookmark className="h-4 w-4" />
                 </span>
                 <span className="flex items-center gap-1.5">
-                  Saved
+                  {t('Saved', 'Zapisane')}
                   {savedIds.length > 0 && (
                     <span className="rounded-full bg-[#741FA2] px-1.5 py-0.5 text-[10px] font-bold text-white">
                       {savedIds.length}
@@ -1046,15 +1070,18 @@ export function Navbar() {
             {/* Categories List */}
             <div className="mt-6">
               <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Categories
+                {t('Categories', 'Kategorie')}
               </p>
               <div className="mt-2 space-y-1">
                 {MOBILE_CATEGORIES.map(({ label, to, icon: Icon }) => {
-                  const active = location.pathname.startsWith(to);
+                  const localizedTo = l(to);
+                  const active = normalizedPathname.startsWith(to);
+                  const plLabel =
+                    DISCOUNT_MENU.find((d) => d.to === to)?.pl ?? label;
                   return (
                     <Link
                       key={label}
-                      to={to}
+                      to={localizedTo}
                       onClick={() => setMobileOpen(false)}
                       className={`flex items-center justify-between rounded-[10px] px-3 py-2.5 text-sm font-medium transition ${
                         active
@@ -1064,7 +1091,7 @@ export function Navbar() {
                     >
                       <span className="flex items-center gap-3">
                         <Icon className="h-4 w-4 text-[#741FA2]" />
-                        <span>{label}</span>
+                        <span>{isPl ? plLabel : label}</span>
                       </span>
                       <ChevronRight className="h-4 w-4 text-slate-300" />
                     </Link>
@@ -1119,7 +1146,7 @@ export function Navbar() {
                 >
                   <span className="flex items-center gap-3">
                     <Globe className="h-4 w-4 text-[#741FA2]" />
-                    <span>More &amp; Support</span>
+                    <span>{t('More & Support', 'Więcej i wsparcie')}</span>
                   </span>
                   <ChevronDown
                     className={`h-4 w-4 text-slate-400 transition-transform ${
@@ -1129,7 +1156,7 @@ export function Navbar() {
                 </button>
                 {mobileSection === 'more' && (
                   <div className="mt-1 space-y-0.5 pl-10 pr-2 pb-2">
-                    {MORE_MENU.map((item) => (
+                    {localizedMoreMenu.map((item) => (
                       <Link
                         key={item.label}
                         to={item.to}
@@ -1148,14 +1175,14 @@ export function Navbar() {
             <div className="mt-4 rounded-[12px] border border-slate-100 bg-[#FAFAFA] p-3.5">
               <div className="flex items-center justify-between">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Switch Country
+                  {t('Switch Country', 'Zmień kraj')}
                 </p>
                 <Link
-                  to="/country-list"
+                  to={l('/country-list')}
                   onClick={() => setMobileOpen(false)}
                   className="text-[11px] font-semibold text-[#741FA2] hover:underline"
                 >
-                  View all
+                  {t('View all', 'Zobacz wszystkie')}
                 </Link>
               </div>
               <div className="mt-2.5">
@@ -1223,12 +1250,12 @@ export function Navbar() {
                     </Link>
                   ) : (
                     <Link
-                      to="/student-portal"
+                      to={l('/student-portal')}
                       onClick={() => setMobileOpen(false)}
                       className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#54366D]"
                     >
                       <GraduationCap className="h-4 w-4" />
-                      <span>Student Portal</span>
+                      <span>{t('Student Portal', 'Panel Studenta')}</span>
                     </Link>
                   )}
                   {isAdmin ? (
@@ -1242,12 +1269,12 @@ export function Navbar() {
                     </Link>
                   ) : (
                     <Link
-                      to="/my-account"
+                      to={l('/my-account')}
                       onClick={() => setMobileOpen(false)}
                       className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#741FA2]/30 bg-white px-4 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/5"
                     >
                       <Settings className="h-4 w-4" />
-                      <span>Profile</span>
+                      <span>{t('Profile', 'Profil')}</span>
                     </Link>
                   )}
                 </div>
@@ -1255,19 +1282,19 @@ export function Navbar() {
             ) : (
               <div className="grid grid-cols-2 gap-2.5">
                 <Link
-                  to="/login"
+                  to={l('/login')}
                   onClick={() => setMobileOpen(false)}
                   className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#741FA2]/30 bg-white px-4 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/5"
                 >
                   <User className="h-4 w-4" />
-                  <span>Login</span>
+                  <span>{t('Login', 'Zaloguj się')}</span>
                 </Link>
                 <Link
-                  to="/join-now"
+                  to={l('/join-now')}
                   onClick={() => setMobileOpen(false)}
                   className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#54366D]"
                 >
-                  <span>Join Free</span>
+                  <span>{t('Join Free', 'Dołącz za darmo')}</span>
                 </Link>
               </div>
             )}

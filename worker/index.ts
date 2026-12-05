@@ -33,13 +33,46 @@ const DEAL_ROUTE_PREFIXES = [
   '/pl/',
 ];
 
-function extractDealSlugFromPath(pathname: string): string | null {
+const PL_RESERVED_SEGMENTS = new Set([
+  'discounts',
+  'discount',
+  'deals',
+  'brands',
+  'local-deals',
+  'country-list',
+  'student-accommodation',
+  'how-it-works',
+  'about-us',
+  'advertise',
+  'add-listing',
+  'student-wow-deals-app',
+  'contact',
+  'join-now',
+  'verify',
+  'verify-student-email',
+  'login',
+  'student-portal',
+  'portal',
+  'dashboard',
+  'wow-id',
+  'saved',
+  'my-account',
+  'terms-and-conditions',
+  'privacy-policy',
+  'sitemap',
+  'blog',
+  'jasper-ai',
+]);
+
+function extractDealSlugFromPath(pathname: string): { slug: string; isPl: boolean } | null {
   const clean = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
   const lower = clean.toLowerCase();
 
-  for (const prefix of DEAL_ROUTE_PREFIXES) {
-    if (!lower.startsWith(prefix)) continue;
-    const rest = lower.slice(prefix.length);
+  // Check /pl/discounts/:slug and /pl/discount/:slug first
+  if (lower.startsWith('/pl/discounts/') || lower.startsWith('/pl/discount/')) {
+    const inner = lower.slice(3);
+    const prefix = inner.startsWith('/discounts/') ? '/discounts/' : '/discount/';
+    const rest = inner.slice(prefix.length);
     if (!rest || rest.includes('/')) return null;
     if (
       prefix === '/discounts/' &&
@@ -47,7 +80,23 @@ function extractDealSlugFromPath(pathname: string): string | null {
     ) {
       return null;
     }
-    return rest;
+    return { slug: rest, isPl: true };
+  }
+
+  for (const prefix of DEAL_ROUTE_PREFIXES) {
+    if (!lower.startsWith(prefix)) continue;
+    const rest = lower.slice(prefix.length);
+    if (!rest || rest.includes('/')) return null;
+    if (prefix === '/pl/' && PL_RESERVED_SEGMENTS.has(rest)) {
+      return null;
+    }
+    if (
+      prefix === '/discounts/' &&
+      (CATEGORY_ROUTE_SLUGS.has(rest) || Boolean(LEGACY_CATEGORY_REDIRECTS[rest]))
+    ) {
+      return null;
+    }
+    return { slug: rest, isPl: prefix === '/pl/' };
   }
   return null;
 }
@@ -184,6 +233,22 @@ function escapeHtml(value: string): string {
 function resolveLegacyRedirect(pathname: string): string | null {
   const clean = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
   const lower = clean.toLowerCase();
+
+  // Keep blogs strictly in English: /pl/blog and /pl/blog/* -> /blog/*
+  if (lower === '/pl/blog' || lower.startsWith('/pl/blog/')) {
+    return ensureTrailingSlash(lower.slice(3));
+  }
+  // Handle legacy /pl/deals and /pl/discounts/<legacy-cat>
+  if (lower === '/pl/deals') return '/pl/discounts/';
+  if (lower.startsWith('/pl/deals/')) {
+    const slug = lower.slice('/pl/deals/'.length);
+    const mapped = LEGACY_CATEGORY_REDIRECTS[slug];
+    return mapped ? `/pl${mapped}` : `/pl/discounts/${slug}/`;
+  }
+  if (lower.startsWith('/pl/discounts/')) {
+    const slug = lower.slice('/pl/discounts/'.length);
+    if (LEGACY_CATEGORY_REDIRECTS[slug]) return `/pl${LEGACY_CATEGORY_REDIRECTS[slug]}`;
+  }
 
   if (lower === '/deals') return '/discounts/';
   if (lower === '/blog/category/budgeting') return '/blog/category/student-banking/';
@@ -362,15 +427,19 @@ export default {
     }
 
     // 2a. Permanent 301 redirect for admin-deleted deals -> corresponding category page (single-hop)
-    const dealSlug = extractDealSlugFromPath(safePathname);
-    if (dealSlug) {
+    const dealMatch = extractDealSlugFromPath(safePathname);
+    if (dealMatch) {
       const bypassCache = url.searchParams.get('verify_redirect') === '1';
-      const deletedCategoryTarget = await lookupDeletedDealRedirect(dealSlug, bypassCache);
+      const deletedCategoryTarget = await lookupDeletedDealRedirect(dealMatch.slug, bypassCache);
       if (deletedCategoryTarget) {
+        const localizedTarget =
+          dealMatch.isPl && !deletedCategoryTarget.startsWith('/pl/')
+            ? `/pl${deletedCategoryTarget}`
+            : deletedCategoryTarget;
         return new Response(null, {
           status: 301,
           headers: {
-            location: new URL(normalizeSafePath(deletedCategoryTarget), redirectOrigin).toString(),
+            location: new URL(normalizeSafePath(localizedTarget), redirectOrigin).toString(),
             'cache-control': 'no-cache, max-age=0',
             'x-swd-redirect-reason': 'deleted-deal-category-301',
           },
@@ -407,12 +476,15 @@ export default {
       )
       .join('\n    ');
 
+    const htmlLang = seo.htmlLang ?? 'en';
+    const ogLocale = seo.ogLocale ?? 'en_US';
+
     const injectedHead = `
     <meta name="description" content="${escapeAttr(seo.description)}" />
     <meta name="robots" content="${escapeAttr(effectiveRobots)}" />
     <link rel="canonical" href="${escapeAttr(seo.canonical)}" />
     ${hreflangTags}
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale" content="${escapeAttr(ogLocale)}" />
     <meta property="og:type" content="${escapeAttr(seo.ogType)}" />
     <meta property="og:title" content="${escapeAttr(seo.title)}" />
     <meta property="og:description" content="${escapeAttr(seo.description)}" />
@@ -429,6 +501,11 @@ export default {
     <script id="swd-schema-jsonld" type="application/ld+json">${safeJsonLd}</script>`;
 
     const rewriter = new HTMLRewriter()
+      .on('html', {
+        element(el) {
+          el.setAttribute('lang', htmlLang);
+        },
+      })
       .on('title', {
         element(el) {
           el.setInnerContent(escapeHtml(seo.title), { html: true });
@@ -451,7 +528,10 @@ export default {
     headers.set('x-robots-tag', effectiveRobots);
     applyHtmlSecurityHeaders(headers);
     const lowerPath = safePathname.toLowerCase();
-    const isPrivateRoute = PRIVATE_NO_STORE_PREFIXES.some((prefix) => lowerPath.startsWith(prefix));
+    const strippedLowerPath = lowerPath.startsWith('/pl/') ? lowerPath.slice(3) : lowerPath;
+    const isPrivateRoute = PRIVATE_NO_STORE_PREFIXES.some(
+      (prefix) => lowerPath.startsWith(prefix) || strippedLowerPath.startsWith(prefix),
+    );
     // Never cache SPA HTML across deployments — hashed JS/CSS bundle names change every deploy
     headers.set(
       'cache-control',

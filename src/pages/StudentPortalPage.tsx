@@ -30,6 +30,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useLocale } from '../hooks/useLocale';
 import { useCatalogDeals } from '../hooks/useCloudData';
 import { CATEGORIES } from '../data/deals';
 import { resolveDealCover } from '../lib/media';
@@ -78,8 +79,9 @@ function PortalDealCard({
   onOpenDetails,
 }: PortalDealCardProps) {
   const { isDealSaved, toggleSaveDeal } = useApp();
+  const { isPl, l, t, tCategory, tBadge, tDealTitle, tDealSubtitle } = useLocale();
   const saved = isDealSaved(deal.id);
-  const dealPath = getDealPath(deal);
+  const dealPath = l(getDealPath(deal));
   const dealKind = deal.type === 'local' ? 'local' : 'online';
   const coverUrl = resolveDealCover({
     slug: deal.slug,
@@ -109,22 +111,22 @@ function PortalDealCard({
         <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-full bg-[#741FA2] px-3 py-1 text-xs font-bold text-white shadow-sm">
             <Zap className="h-3.5 w-3.5 fill-current" />
-            {deal.discountBadge}
+            {tBadge(deal.discountBadge)}
           </span>
           {locked ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
               <Lock className="h-3 w-3 text-[#00E5FF]" />
-              Login Exclusive
+              {t('Login Exclusive', 'Tylko po zalogowaniu')}
             </span>
           ) : deal.requiresVerification ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-[#23A455] px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm">
               <Unlock className="h-3 w-3" />
-              Unlocked
+              {t('Unlocked', 'Odblokowane')}
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
               <Sparkles className="h-3 w-3 text-[#00E5FF]" />
-              Member Code
+              {t('Member Code', 'Kod dla członków')}
             </span>
           )}
         </div>
@@ -180,22 +182,25 @@ function PortalDealCard({
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
           <span className="uppercase tracking-wider text-[#741FA2] dark:text-purple-300">
-            {CATEGORIES.find((c) => c.id === deal.category)?.shortName ?? deal.category}
+            {tCategory(
+              deal.category,
+              CATEGORIES.find((c) => c.id === deal.category)?.shortName ?? deal.category,
+            )}
           </span>
           <span className="inline-flex items-center gap-1">
             <Clock className="h-3 w-3" />
-            {deal.expiresInDays}d left
+            {isPl ? `${deal.expiresInDays} dni` : `${deal.expiresInDays}d left`}
           </span>
         </div>
 
         <h3 className="mt-1.5 text-base font-bold leading-snug text-[#020202] dark:text-white">
           <Link to={dealPath} className="hover:text-[#741FA2] dark:hover:text-purple-300">
-            {deal.title}
+            {tDealTitle(deal.title, deal.brand)}
           </Link>
         </h3>
 
         <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#3F3F3F] dark:text-slate-300">
-          {deal.subtitle}
+          {tDealSubtitle(deal.subtitle, deal.brand)}
         </p>
 
         {deal.location && (
@@ -214,7 +219,10 @@ function PortalDealCard({
                 {deal.code ? '••••••••' : 'MEMBERS ONLY'}
               </div>
               <p className="mt-1 text-[11px] text-[#3F3F3F] dark:text-slate-400">
-                Verify your student education email to unlock
+                {t(
+                  'Verify your student education email to unlock',
+                  'Zweryfikuj uczelniany adres e-mail, aby odblokować',
+                )}
               </p>
             </div>
           ) : deal.code ? (
@@ -233,7 +241,7 @@ function PortalDealCard({
                   }`}
                 >
                   {isCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  {isCopied ? 'Copied!' : 'Copy'}
+                  {isCopied ? t('Copied!', 'Skopiowano!') : t('Copy', 'Kopiuj')}
                 </button>
               </div>
               <div className="flex items-center gap-2">
@@ -244,7 +252,7 @@ function PortalDealCard({
                   onClick={() => trackDealEvent(dealKind, deal.slug, 'click')}
                   className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#741FA2]/10 px-3.5 py-2 text-xs font-semibold text-[#741FA2] transition hover:bg-[#741FA2] hover:text-white dark:bg-purple-500/20 dark:text-purple-200 dark:hover:bg-[#741FA2] dark:hover:text-white"
                 >
-                  Shop {deal.brand}
+                  {isPl ? `Przejdź do ${deal.brand}` : `Shop ${deal.brand}`}
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
                 <button
@@ -252,7 +260,7 @@ function PortalDealCard({
                   onClick={() => onOpenDetails(deal)}
                   className="rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
                 >
-                  Details
+                  {t('Details', 'Szczegóły')}
                 </button>
               </div>
             </div>
@@ -265,14 +273,14 @@ function PortalDealCard({
                 onClick={() => trackDealEvent(dealKind, deal.slug, 'click')}
                 className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#54366D]"
               >
-                Claim Deal
+                {t('Claim Deal', 'Odbierz zniżkę')}
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
               <Link
                 to={dealPath}
                 className="rounded-full border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
               >
-                Info
+                {t('Info', 'Info')}
               </Link>
             </div>
           )}
@@ -302,6 +310,7 @@ export default function StudentPortalPage() {
     pushToast,
     countryCode,
   } = useApp();
+  const { isPl, l, t, tCategory } = useLocale();
 
   const { entries: catalogEntries, deals } = useCatalogDeals();
   const [searchParams] = useSearchParams();
@@ -457,45 +466,54 @@ export default function StudentPortalPage() {
           <div className="relative z-10 max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#00E5FF]">
               <GraduationCap className="h-3.5 w-3.5" />
-              Student Login Portal
+              {t('Student Login Portal', 'Panel Studenta')}
             </span>
             <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl">
-              Unlock Exclusive Login-Only Student Deals
+              {t(
+                'Unlock Exclusive Login-Only Student Deals',
+                'Odblokuj ekskluzywne zniżki dla zalogowanych studentów',
+              )}
             </h1>
             <p className="mt-3 text-base leading-relaxed text-white/85">
-              Sign in to access your personalised Student Dashboard, instant 1-click exclusive promo
-              codes, saved watchlist, and verified Digital Student Pass.
+              {t(
+                'Sign in to access your personalised Student Dashboard, instant 1-click exclusive promo codes, saved watchlist, and verified Digital Student Pass.',
+                'Zaloguj się, aby uzyskać dostęp do panelu studenta, szybkich kodów rabatowych, listy zapisanych okazji oraz cyfrowej karty WOW ID.',
+              )}
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link
-                to="/login?redirect=/student-portal"
+                to={l('/login?redirect=/student-portal')}
                 className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-3 text-sm font-bold text-[#741FA2] shadow-md transition hover:bg-[#00E5FF] hover:text-[#120B1A]"
               >
-                Log In to Portal
+                {t('Log In to Portal', 'Zaloguj się do panelu')}
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
-                to="/join-now"
+                to={l('/join-now')}
                 className="inline-flex items-center gap-2 rounded-full border-2 border-white/70 bg-white/10 px-7 py-3 text-sm font-bold text-white transition hover:bg-white hover:text-[#741FA2]"
               >
                 <Sparkles className="h-4 w-4" />
-                Join Free (2-Step Student Signup)
+                {t('Join Free (2-Step Student Signup)', 'Dołącz za darmo (rejestracja w 2 krokach)')}
               </Link>
             </div>
 
             <div className="mt-7 grid gap-3 text-xs text-white/90 sm:grid-cols-3">
               <div className="flex items-center gap-2 rounded-[10px] bg-white/10 px-3.5 py-2.5 backdrop-blur-xs">
                 <Lock className="h-4 w-4 shrink-0 text-[#00E5FF]" />
-                <span>{loginDeals.length} Exclusive Login Deals</span>
+                <span>
+                  {isPl
+                    ? `${loginDeals.length} ekskluzywnych ofert`
+                    : `${loginDeals.length} Exclusive Login Deals`}
+                </span>
               </div>
               <div className="flex items-center gap-2 rounded-[10px] bg-white/10 px-3.5 py-2.5 backdrop-blur-xs">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-300" />
-                <span>Verified Education Email Only</span>
+                <span>{t('Verified Education Email Only', 'Zweryfikowany e-mail uczelniany')}</span>
               </div>
               <div className="flex items-center gap-2 rounded-[10px] bg-white/10 px-3.5 py-2.5 backdrop-blur-xs">
                 <Copy className="h-4 w-4 shrink-0 text-[#00E5FF]" />
-                <span>Instant 1-Click Code Copy</span>
+                <span>{t('Instant 1-Click Code Copy', 'Kopiowanie kodu jednym kliknięciem')}</span>
               </div>
             </div>
           </div>
@@ -507,17 +525,17 @@ export default function StudentPortalPage() {
             <div>
               <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#741FA2] dark:text-purple-300">
                 <Lock className="h-3.5 w-3.5" />
-                Sneak Peek Inside the Portal
+                {t('Sneak Peek Inside the Portal', 'Podgląd ofert w panelu')}
               </span>
               <h2 className="mt-1 text-2xl font-bold text-[#020202] dark:text-white">
-                Exclusive Login Deals ({loginDeals.length})
+                {t('Exclusive Login Deals', 'Ekskluzywne oferty po zalogowaniu')} ({loginDeals.length})
               </h2>
             </div>
             <Link
-              to="/join-now"
+              to={l('/join-now')}
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
             >
-              Unlock all with your student email
+              {t('Unlock all with your student email', 'Odblokuj wszystko adresem uczelnianym')}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -652,14 +670,14 @@ export default function StudentPortalPage() {
               </div>
 
               <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight sm:text-3xl">
-                Welcome back, {greetingName}!
+                {t('Welcome back', 'Witaj ponownie')}, {greetingName}!
               </h1>
               <p className="mt-1 text-xs text-white/80 sm:text-sm">
-                Account: <strong className="text-white">{verifiedEmail}</strong>
+                {t('Account:', 'Konto:')} <strong className="text-white">{verifiedEmail}</strong>
                 {studentEmail && studentEmail !== verifiedEmail && (
                   <>
                     {' '}
-                    &middot; Student Email:{' '}
+                    &middot; {t('Student Email:', 'E-mail studenta:')}{' '}
                     <strong className="text-[#00E5FF]">{studentEmail}</strong>
                   </>
                 )}
@@ -675,7 +693,7 @@ export default function StudentPortalPage() {
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#00E5FF] px-4 py-2.5 text-xs font-extrabold text-[#120B1A] shadow-xs transition hover:bg-white cursor-pointer"
               >
                 <QrCode className="h-4 w-4" />
-                My WOW ID ({wowId})
+                {t('My WOW ID', 'Moje WOW ID')} ({wowId})
               </button>
             )}
             {isAdmin && (
@@ -688,18 +706,18 @@ export default function StudentPortalPage() {
               </Link>
             )}
             <Link
-              to="/discounts"
+              to={l('/discounts')}
               className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-xs font-bold text-[#741FA2] shadow-xs transition hover:bg-[#FAF7FC]"
             >
               <Flame className="h-4 w-4" />
-              All 950+ Deals
+              {t('All 950+ Deals', 'Wszystkie zniżki')}
             </Link>
             <Link
-              to="/my-account"
+              to={l('/my-account')}
               className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20"
             >
               <Settings className="h-4 w-4" />
-              Settings
+              {t('Settings', 'Ustawienia')}
             </Link>
             <button
               type="button"
@@ -707,7 +725,7 @@ export default function StudentPortalPage() {
               className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/5 px-4 py-2.5 text-xs font-semibold text-white/90 transition hover:bg-rose-500/30 hover:text-white cursor-pointer"
             >
               <LogOut className="h-4 w-4" />
-              Sign Out
+              {t('Sign Out', 'Wyloguj się')}
             </button>
           </div>
         </div>
@@ -725,7 +743,7 @@ export default function StudentPortalPage() {
           </span>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Login Deals Unlocked
+              {t('Login Deals Unlocked', 'Odblokowane oferty')}
             </p>
             <p className="mt-0.5 text-2xl font-extrabold text-[#020202] dark:text-white">
               {loginDeals.length}
@@ -743,7 +761,7 @@ export default function StudentPortalPage() {
           </span>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Codes Claimed
+              {t('Codes Claimed', 'Skopiowane kody')}
             </p>
             <p className="mt-0.5 text-2xl font-extrabold text-[#020202] dark:text-white">
               {claimedIds.length}
@@ -761,7 +779,7 @@ export default function StudentPortalPage() {
           </span>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Saved Watchlist
+              {t('Saved Watchlist', 'Zapisane okazje')}
             </p>
             <p className="mt-0.5 text-2xl font-extrabold text-[#020202] dark:text-white">
               {savedDeals.length}
@@ -779,10 +797,10 @@ export default function StudentPortalPage() {
           </span>
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              In-Store WOW ID
+              {t('In-Store WOW ID', 'Karta WOW ID')}
             </p>
             <p className="mt-0.5 truncate font-mono text-base font-extrabold text-[#741FA2] dark:text-[#00E5FF]">
-              {wowId ?? 'Active'}
+              {wowId ?? t('Active', 'Aktywna')}
             </p>
           </div>
         </button>
@@ -795,25 +813,25 @@ export default function StudentPortalPage() {
             [
               {
                 id: 'login-deals' as const,
-                label: 'Exclusive Login Deals',
+                label: t('Exclusive Login Deals', 'Ekskluzywne oferty'),
                 count: loginDeals.length,
                 icon: Lock,
               },
               {
                 id: 'all-codes' as const,
-                label: 'All Member Codes',
+                label: t('All Member Codes', 'Wszystkie kody'),
                 count: allMemberCodes.length,
                 icon: Sparkles,
               },
               {
                 id: 'saved' as const,
-                label: 'Saved Watchlist',
+                label: t('Saved Watchlist', 'Zapisane'),
                 count: savedDeals.length,
                 icon: Bookmark,
               },
               {
                 id: 'student-id' as const,
-                label: 'WOW ID & QR Pass',
+                label: t('WOW ID & QR Pass', 'Karta QR WOW ID'),
                 icon: QrCode,
               },
             ]
@@ -859,13 +877,19 @@ export default function StudentPortalPage() {
             <div>
               <h2 className="text-xl font-bold text-[#020202] dark:text-white">
                 {activeTab === 'login-deals'
-                  ? 'Unlocked Login-Only Student Deals'
-                  : 'All Verified Student Codes & Exclusives'}
+                  ? t('Unlocked Login-Only Student Deals', 'Odblokowane oferty dla zalogowanych')
+                  : t('All Verified Student Codes & Exclusives', 'Wszystkie zweryfikowane kody studenckie')}
               </h2>
               <p className="mt-0.5 text-sm text-[#3F3F3F] dark:text-slate-300">
                 {activeTab === 'login-deals'
-                  ? 'These member-only student codes are exclusively unlocked for verified students in your portal.'
-                  : 'Copy any student promo code in one click and head straight to checkout.'}
+                  ? t(
+                      'These member-only student codes are exclusively unlocked for verified students in your portal.',
+                      'Te kody rabatowe są odblokowane wyłącznie dla zweryfikowanych studentów w Twoim panelu.',
+                    )
+                  : t(
+                      'Copy any student promo code in one click and head straight to checkout.',
+                      'Skopiuj dowolny kod jednym kliknięciem i przejdź prosto do sklepu.',
+                    )}
               </p>
             </div>
 
@@ -875,8 +899,8 @@ export default function StudentPortalPage() {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search brands or codes..."
-                aria-label="Search portal deals"
+                placeholder={t('Search brands or codes...', 'Szukaj marek lub kodów...')}
+                aria-label={t('Search portal deals', 'Szukaj ofert w panelu')}
                 className="h-10 w-full rounded-full border border-[#A2A2A2]/35 bg-white pl-10 pr-4 text-sm text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-white"
               />
             </div>
@@ -893,7 +917,7 @@ export default function StudentPortalPage() {
                   : 'border border-slate-200 bg-white text-[#181818] hover:border-[#741FA2] hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-200'
               }`}
             >
-              All Categories ({activeDealList.length})
+              {t('All Categories', 'Wszystkie kategorie')} ({activeDealList.length})
             </button>
             {CATEGORIES.map((cat) => {
               const count = activeDealList.filter((d) => d.category === cat.id).length;
@@ -910,7 +934,7 @@ export default function StudentPortalPage() {
                       : 'border border-slate-200 bg-white text-[#181818] hover:border-[#741FA2] hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-200'
                   }`}
                 >
-                  {cat.name} ({count})
+                  {tCategory(cat.id, cat.name)} ({count})
                 </button>
               );
             })}
@@ -1086,11 +1110,11 @@ export default function StudentPortalPage() {
               {/* Quick Settings Actions */}
               <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-5 dark:border-purple-900/40">
                 <Link
-                  to="/my-account"
+                  to={l('/my-account')}
                   className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#54366D]"
                 >
                   <Settings className="h-3.5 w-3.5" />
-                  Edit Profile
+                  {t('Edit Profile', 'Edytuj profil')}
                 </Link>
                 <button
                   type="button"
@@ -1130,10 +1154,10 @@ export default function StudentPortalPage() {
                   </p>
                 </div>
                 <Link
-                  to="/local-deals"
+                  to={l('/local-deals')}
                   className="text-xs font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
                 >
-                  Find Local Deals &rarr;
+                  {t('Find Local Deals', 'Znajdź lokalne zniżki')} &rarr;
                 </Link>
               </div>
 

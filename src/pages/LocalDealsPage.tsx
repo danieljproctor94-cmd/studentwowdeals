@@ -14,6 +14,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useLocale } from '../hooks/useLocale';
 import { useCatalogDeals, useLocalListings } from '../hooks/useCloudData';
 import { getAllLocalDeals } from '../data/sitemapCatalog';
 import { CountryFlag } from '../components/CountryFlag';
@@ -102,13 +103,27 @@ function mapCategoryToLocalFilter(category: string): string {
   }
 }
 
+const LOCAL_CATEGORY_PL: Record<string, string> = {
+  'Fast Food': 'Fast Food',
+  'Fun & Leisure': 'Rozrywka i czas wolny',
+  Restaurants: 'Restauracje',
+  "Cafe's & Treats": 'Kawiarnie i słodkości',
+  Gyms: 'Siłownie i fitness',
+  'Travel & Tours': 'Podróże i wycieczki',
+  Medical: 'Zdrowie',
+  'Bars & Nightlife': 'Bary i życie nocne',
+  'Student Accommodation': 'Zakwaterowanie studenckie',
+};
+
 export default function LocalDealsPage() {
   const { countryCode } = useApp();
+  const { isPl, l, t, tBadge, tDealTitle, tDealSubtitle } = useLocale();
   const { listings } = useLocalListings();
   const { entries: catalogEntries, deals } = useCatalogDeals();
 
   const normalizedCountry = normalizeCountryCode(countryCode);
-  const countryName = getCountryDisplayName(normalizedCountry);
+  const countryName =
+    isPl && normalizedCountry === 'PL' ? 'Polska' : getCountryDisplayName(normalizedCountry);
   const countryHubPath = getBestLocalDealsDestination(normalizedCountry);
 
   const [tab, setTab] = useState<'deals' | 'events' | 'rent'>('deals');
@@ -336,7 +351,11 @@ export default function LocalDealsPage() {
                     ? 'Paris, Lyon, Bordeaux...'
                     : normalizedCountry === 'TH'
                       ? 'Bangkok, Chiang Mai, Phuket...'
-                      : `City or campus in ${countryName}...`;
+                      : normalizedCountry === 'PL'
+                        ? 'Warszawa, Kraków, Wrocław, Gdańsk...'
+                        : isPl
+                          ? `Miasto lub uczelnia (${countryName})...`
+                          : `City or campus in ${countryName}...`;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -347,8 +366,10 @@ export default function LocalDealsPage() {
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2]/10 px-3 py-1 text-xs font-bold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
               <CountryFlag code={normalizedCountry} className="h-4 w-4" />
               {locationScope === 'all'
-                ? 'Showing All Global Locations'
-                : `Local Deal Finder · ${countryName}`}
+                ? t('Showing All Global Locations', 'Wszystkie lokalizacje na świecie')
+                : isPl
+                  ? `Mapa okazji · ${countryName}`
+                  : `Local Deal Finder · ${countryName}`}
             </span>
             <button
               type="button"
@@ -358,28 +379,34 @@ export default function LocalDealsPage() {
               className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#3F3F3F] transition hover:border-[#741FA2] hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-300"
             >
               <Globe className="h-3 w-3" />
-              {locationScope === 'local' ? 'Show All Countries' : `Only ${countryName}`}
+              {locationScope === 'local'
+                ? t('Show All Countries', 'Pokaż wszystkie kraje')
+                : isPl
+                  ? `Tylko ${countryName}`
+                  : `Only ${countryName}`}
             </button>
             <Link
-              to="/country-list/"
+              to={l('/country-list/')}
               className="text-xs font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
             >
-              Change Country
+              {t('Change Country', 'Zmień kraj')}
             </Link>
           </div>
           <h1 className="mt-2 text-2xl font-bold text-[#020202] dark:text-white">
             {locationScope === 'all'
-              ? 'Local Student Deals & Map Worldwide'
-              : `Local Student Deals in ${countryName}`}
+              ? t('Local Student Deals & Map Worldwide', 'Lokalne zniżki studenckie na świecie')
+              : isPl
+                ? `Lokalne zniżki studenckie: ${countryName}`
+                : `Local Student Deals in ${countryName}`}
           </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
-              { id: 'deals', label: 'Deals', count: tabCounts.deals },
-              { id: 'events', label: 'Events', count: tabCounts.events },
-              { id: 'rent', label: 'Rent', count: tabCounts.rent },
+              { id: 'deals', label: t('Deals', 'Zniżki'), count: tabCounts.deals },
+              { id: 'events', label: t('Events', 'Wydarzenia'), count: tabCounts.events },
+              { id: 'rent', label: t('Rent', 'Pokoje'), count: tabCounts.rent },
             ] as const
           ).map((item) => (
             <button
@@ -415,7 +442,7 @@ export default function LocalDealsPage() {
             <div className="flex items-center justify-between border-b border-slate-200/80 pb-3 dark:border-purple-900/50">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#020202] dark:text-white">
                 <SlidersHorizontal className="h-4 w-4 text-[#741FA2]" />
-                Filters
+                {t('Filters', 'Filtry')}
               </span>
               <button
                 type="button"
@@ -423,14 +450,14 @@ export default function LocalDealsPage() {
                 className="inline-flex items-center gap-1 text-xs font-medium text-[#741FA2] hover:underline cursor-pointer dark:text-purple-300"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Reset Filters
+                {t('Reset Filters', 'Wyczyść')}
               </button>
             </div>
 
             <div className="mt-4 space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-[#181818] dark:text-slate-200">
-                  Your current location
+                  {t('Your current location', 'Twoja lokalizacja')}
                 </label>
                 <div className="relative mt-1.5">
                   <Navigation className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#741FA2]" />
@@ -453,7 +480,9 @@ export default function LocalDealsPage() {
                   ) : (
                     <LocateFixed className="h-3.5 w-3.5" />
                   )}
-                  {userCoords ? 'GPS Active — Sorting Nearest First' : 'Use My Exact Location (GPS)'}
+                  {userCoords
+                    ? t('GPS Active — Sorting Nearest First', 'GPS aktywny: od najbliższych')
+                    : t('Use My Exact Location (GPS)', 'Użyj mojej lokalizacji (GPS)')}
                 </button>
                 {gpsError && (
                   <p className="mt-1.5 text-[11px] text-amber-700 dark:text-amber-300">{gpsError}</p>
@@ -462,7 +491,7 @@ export default function LocalDealsPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#181818] dark:text-slate-200">
-                  Searching for a specific deal?
+                  {t('Searching for a specific deal?', 'Szukasz konkretnej oferty?')}
                 </label>
                 <div className="relative mt-1.5">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -470,14 +499,16 @@ export default function LocalDealsPage() {
                     type="search"
                     value={keyword}
                     onChange={(e) => setKeyword(e.target.value)}
-                    placeholder="Burgers, cinema, gym..."
+                    placeholder={t('Burgers, cinema, gym...', 'Burgery, kino, siłownia...')}
                     className="h-10 w-full rounded-[8px] border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-9 pr-3 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
                   />
                 </div>
               </div>
 
               <div>
-                <p className="text-xs font-semibold text-[#181818] dark:text-slate-200">Categories</p>
+                <p className="text-xs font-semibold text-[#181818] dark:text-slate-200">
+                  {t('Categories', 'Kategorie')}
+                </p>
                 <div className="mt-2 space-y-2">
                   {LOCAL_CATEGORIES.map((cat) => (
                     <label
@@ -490,17 +521,17 @@ export default function LocalDealsPage() {
                         onChange={() => toggleCategory(cat)}
                         className="h-4 w-4 rounded border-slate-300 accent-[#741FA2]"
                       />
-                      <span>{cat}</span>
+                      <span>{isPl ? (LOCAL_CATEGORY_PL[cat] ?? cat) : cat}</span>
                     </label>
                   ))}
                 </div>
               </div>
 
               <Link
-                to="/add-listing/"
+                to={l('/add-listing/')}
                 className="block w-full rounded-full bg-[#741FA2] px-4 py-2.5 text-center text-sm font-medium text-white transition hover:bg-[#54366D]"
               >
-                + Add a local deal
+                {t('+ Add a local deal', '+ Dodaj lokalną zniżkę')}
               </Link>
             </div>
           </div>
@@ -510,12 +541,23 @@ export default function LocalDealsPage() {
         <div className="min-w-0 space-y-4 lg:col-span-5">
           <div className="flex items-center justify-between text-sm text-[#3F3F3F] dark:text-slate-300">
             <span>
-              Showing <strong className="text-[#020202] dark:text-white">{filtered.length}</strong>{' '}
-              local {tab}{' '}
-              {locationScope === 'local' ? `in ${countryName}` : 'worldwide'}
+              {isPl ? (
+                <>
+                  Wyniki: <strong className="text-[#020202] dark:text-white">{filtered.length}</strong>{' '}
+                  {locationScope === 'local' ? `(${countryName})` : '(cały świat)'}
+                </>
+              ) : (
+                <>
+                  Showing <strong className="text-[#020202] dark:text-white">{filtered.length}</strong>{' '}
+                  local {tab}{' '}
+                  {locationScope === 'local' ? `in ${countryName}` : 'worldwide'}
+                </>
+              )}
             </span>
             <span className="text-xs font-medium text-[#741FA2] dark:text-purple-300">
-              {userCoords ? 'Order by: Nearest' : `Region: ${countryName}`}
+              {userCoords
+                ? t('Order by: Nearest', 'Sortowanie: najbliżej')
+                : `Region: ${countryName}`}
             </span>
           </div>
 
@@ -539,16 +581,16 @@ export default function LocalDealsPage() {
                   <div className="relative h-40 w-full overflow-hidden bg-slate-100">
                     <img
                       src={item.coverUrl}
-                      alt={item.title}
+                      alt={tDealTitle(item.title, item.brand)}
                       loading="lazy"
                       decoding="async"
                       className="h-full w-full object-cover"
                     />
                     <span className="absolute left-3 top-3 rounded-full bg-[#741FA2] px-3 py-1 text-xs font-semibold text-white">
-                      {item.badge}
+                      {tBadge(item.badge)}
                     </span>
                     <span className="absolute right-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-medium text-[#181818]">
-                      {item.category}
+                      {isPl ? (LOCAL_CATEGORY_PL[item.category] ?? item.category) : item.category}
                     </span>
                   </div>
                   <div className="p-4">
@@ -563,10 +605,10 @@ export default function LocalDealsPage() {
                       )}
                     </div>
                     <h2 className="mt-0.5 text-lg font-bold text-[#040C06] dark:text-white">
-                      {item.title}
+                      {tDealTitle(item.title, item.brand)}
                     </h2>
                     <p className="mt-1.5 text-sm leading-relaxed text-[#3F3F3F] dark:text-slate-300">
-                      {item.excerpt}
+                      {tDealSubtitle(item.excerpt, item.brand)}
                     </p>
                     <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[#3F3F3F] dark:text-slate-400">
                       <span className="inline-flex items-center gap-1">
@@ -587,10 +629,15 @@ export default function LocalDealsPage() {
           ) : (
             <div className="swd-card-shadow rounded-[9px] bg-white p-10 text-center dark:bg-[#1B1226]">
               <p className="font-bold text-[#020202] dark:text-white">
-                No local {tab} matched in {locationScope === 'local' ? countryName : 'all countries'}
+                {isPl
+                  ? `Brak pasujących wyników w: ${locationScope === 'local' ? countryName : 'wszystkie kraje'}`
+                  : `No local ${tab} matched in ${locationScope === 'local' ? countryName : 'all countries'}`}
               </p>
               <p className="mt-1 text-xs text-[#3F3F3F] dark:text-slate-400">
-                Try clearing filters or switching to all global locations.
+                {t(
+                  'Try clearing filters or switching to all global locations.',
+                  'Spróbuj wyczyścić filtry lub przełączyć widok na wszystkie kraje.',
+                )}
               </p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                 <button
@@ -598,7 +645,7 @@ export default function LocalDealsPage() {
                   onClick={resetFilters}
                   className="rounded-full bg-[#741FA2] px-5 py-2 text-sm font-medium text-white cursor-pointer"
                 >
-                  Reset Filters
+                  {t('Reset Filters', 'Wyczyść filtry')}
                 </button>
                 {locationScope === 'local' && (
                   <button
@@ -606,7 +653,7 @@ export default function LocalDealsPage() {
                     onClick={() => setLocationScope('all')}
                     className="rounded-full border border-[#741FA2]/30 px-5 py-2 text-sm font-medium text-[#741FA2] hover:bg-[#741FA2]/5 cursor-pointer dark:text-purple-200"
                   >
-                    Show All Countries
+                    {t('Show All Countries', 'Pokaż wszystkie kraje')}
                   </button>
                 )}
               </div>
@@ -620,10 +667,15 @@ export default function LocalDealsPage() {
             <div className="flex items-center justify-between border-b border-slate-200/80 px-4 py-3 dark:border-purple-900/50">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#020202] dark:text-white">
                 <MapPin className="h-4 w-4 text-[#741FA2]" />
-                {locationScope === 'all' ? 'Global Deal Map' : `${countryName} Deal Map`}
+                {locationScope === 'all'
+                  ? t('Global Deal Map', 'Mapa zniżek na świecie')
+                  : isPl
+                    ? `Mapa zniżek: ${countryName}`
+                    : `${countryName} Deal Map`}
               </span>
               <span className="rounded-full bg-[#741FA2]/10 px-2.5 py-0.5 text-xs font-semibold text-[#741FA2] dark:text-purple-200">
-                {filtered.length} {filtered.length === 1 ? 'pin' : 'pins'}
+                {filtered.length}{' '}
+                {isPl ? (filtered.length === 1 ? 'punkt' : 'punktów') : filtered.length === 1 ? 'pin' : 'pins'}
               </span>
             </div>
 
@@ -665,10 +717,10 @@ export default function LocalDealsPage() {
             {activeListing && (
               <div className="p-4">
                 <p className="text-xs font-semibold text-[#741FA2] dark:text-purple-300">
-                  Selected Location · {activeListing.country}
+                  {t('Selected Location', 'Wybrana lokalizacja')} · {activeListing.country}
                 </p>
                 <h3 className="mt-0.5 text-base font-bold text-[#020202] dark:text-white">
-                  {activeListing.title}
+                  {tDealTitle(activeListing.title, activeListing.brand)}
                 </h3>
                 <p className="mt-1 text-xs text-[#3F3F3F] dark:text-slate-300">
                   {activeListing.location}
@@ -680,14 +732,14 @@ export default function LocalDealsPage() {
                     rel="noopener noreferrer"
                     className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-[#741FA2] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#54366D]"
                   >
-                    View Offer Details
+                    {t('View Offer Details', 'Zobacz szczegóły oferty')}
                   </a>
                 ) : (
                   <Link
-                    to={activeListing.url}
+                    to={l(activeListing.url)}
                     className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-[#741FA2] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#54366D]"
                   >
-                    Explore Offer
+                    {t('Explore Offer', 'Przejdź do oferty')}
                   </Link>
                 )}
               </div>
@@ -702,13 +754,22 @@ export default function LocalDealsPage() {
           <div>
             <h2 className="text-2xl font-bold text-[#020202] dark:text-white">
               {normalizedCountry === 'AU' || showAuDirectory
-                ? `Australian Local Student Deal Pages (${directoryDeals.length})`
-                : `Verified Student Deals Available in ${countryName} (${directoryDeals.length})`}
+                ? isPl
+                  ? `Lokalne oferty stacjonarne w Australii (${directoryDeals.length})`
+                  : `Australian Local Student Deal Pages (${directoryDeals.length})`
+                : isPl
+                  ? `Zweryfikowane zniżki studenckie w: ${countryName} (${directoryDeals.length})`
+                  : `Verified Student Deals Available in ${countryName} (${directoryDeals.length})`}
             </h2>
             <p className="mt-1 text-sm text-[#3F3F3F] dark:text-slate-300">
               {normalizedCountry === 'AU' || showAuDirectory
-                ? 'Browse every verified local in-store offer across Sunshine Coast, Brisbane, Sydney, Melbourne & Australia.'
-                : `Showing student discounts and online codes available when browsing from ${countryName}.`}
+                ? t(
+                    'Browse every verified local in-store offer across Sunshine Coast, Brisbane, Sydney, Melbourne & Australia.',
+                    'Przeglądaj zweryfikowane oferty stacjonarne w Australii.',
+                  )
+                : isPl
+                  ? `Wyświetlamy zniżki studenckie i kody online dostępne z Polski.`
+                  : `Showing student discounts and online codes available when browsing from ${countryName}.`}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -720,8 +781,13 @@ export default function LocalDealsPage() {
               >
                 <Compass className="h-3.5 w-3.5" />
                 {showAuDirectory
-                  ? `Back to ${countryName} Deals`
-                  : 'Browse Australian In-Store Directory (137)'}
+                  ? isPl
+                    ? `Wróć do ofert: ${countryName}`
+                    : `Back to ${countryName} Deals`
+                  : t(
+                      'Browse Australian In-Store Directory (137)',
+                      'Zobacz katalog zniżek w Australii (137)',
+                    )}
               </button>
             )}
             <Link
@@ -730,7 +796,9 @@ export default function LocalDealsPage() {
             >
               {normalizedCountry === 'AU'
                 ? 'Brisbane Student Discounts'
-                : `Explore ${countryName} Hub`}
+                : isPl
+                  ? `Strona główna: ${countryName}`
+                  : `Explore ${countryName} Hub`}
               <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -739,7 +807,7 @@ export default function LocalDealsPage() {
           {directoryDeals.map((item) => (
             <Link
               key={item.path}
-              to={item.path}
+              to={l(item.path)}
               className="swd-card-shadow group flex min-w-0 max-w-full items-center gap-3.5 overflow-hidden rounded-[9px] border border-white bg-white p-3.5 transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
             >
               <PartnerLogo
@@ -750,13 +818,13 @@ export default function LocalDealsPage() {
               />
               <div className="min-w-0 flex-1">
                 <span className="inline-block rounded-full bg-[#741FA2]/10 px-2 py-0.5 text-[10px] font-semibold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
-                  {item.discountBadge}
+                  {tBadge(item.discountBadge)}
                 </span>
                 <h3 className="mt-0.5 truncate text-sm font-bold text-[#020202] group-hover:text-[#741FA2] dark:text-white">
-                  {item.title}
+                  {tDealTitle(item.title, item.brand)}
                 </h3>
                 <p className="truncate text-xs text-[#3F3F3F] dark:text-slate-400">
-                  {item.location || `${countryName} & Online`}
+                  {item.location || (isPl ? `${countryName} i online` : `${countryName} & Online`)}
                 </p>
               </div>
               <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-[#741FA2]" />

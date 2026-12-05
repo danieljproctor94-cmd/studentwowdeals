@@ -9,10 +9,12 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useLocale } from '../hooks/useLocale';
 import { studentVerifySupabase } from '../lib/supabase';
 
 export default function VerifyStudentEmailCallbackPage() {
   const { verifyStudentEmailFromLinkToken } = useApp();
+  const { l, t } = useLocale();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -97,11 +99,11 @@ export default function VerifyStudentEmailCallbackPage() {
         setConfirmedEmail(res.verifiedStudentEmail ?? expectedEdu ?? '');
         setStatus('success');
         window.setTimeout(() => {
-          navigate('/student-portal/', { replace: true });
+          navigate(l('/student-portal/'), { replace: true });
         }, 2000);
       });
     });
-  }, [navigate, searchParams, verifyStudentEmailFromLinkToken]);
+  }, [l, navigate, searchParams, verifyStudentEmailFromLinkToken]);
 
   return (
     <div className="mx-auto max-w-lg px-4 py-16 sm:px-6">
@@ -112,10 +114,13 @@ export default function VerifyStudentEmailCallbackPage() {
               <Loader2 className="h-8 w-8 animate-spin" />
             </div>
             <h1 className="mt-5 text-2xl font-bold text-[#020202] dark:text-white">
-              Confirming Your Student Email...
+              {t('Confirming Your Student Email...', 'Potwierdzanie e-maila studenckiego...')}
             </h1>
             <p className="mt-2 text-sm text-[#3F3F3F] dark:text-slate-300">
-              Validating your 2-step education email verification link.
+              {t(
+                'Validating your 2-step education email verification link.',
+                'Sprawdzamy Twój link weryfikacyjny.',
+              )}
             </p>
           </>
         )}
@@ -127,21 +132,24 @@ export default function VerifyStudentEmailCallbackPage() {
             </div>
             <span className="mt-4 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Account Verified
+              {t('Account Verified', 'Konto zweryfikowane')}
             </span>
             <h1 className="mt-3 text-2xl font-bold text-[#020202] dark:text-white">
-              Student Email Confirmed!
+              {t('Student Email Confirmed!', 'E-mail studencki potwierdzony!')}
             </h1>
             <p className="mt-2 text-sm text-[#3F3F3F] dark:text-slate-300">
-              <strong className="text-[#741FA2] dark:text-purple-300">{confirmedEmail}</strong> is
-              now verified. Redirecting you to your Student Portal &amp; exclusive login deals...
+              <strong className="text-[#741FA2] dark:text-purple-300">{confirmedEmail}</strong>{' '}
+              {t(
+                'is now verified. Redirecting you to your Student Portal & exclusive login deals...',
+                'został zweryfikowany. Przekierowujemy Cię do Panelu Studenta...',
+              )}
             </p>
             <div className="mt-6">
               <Link
-                to="/student-portal/"
+                to={l('/student-portal/')}
                 className="inline-flex items-center gap-2 rounded-full bg-[#741FA2] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#54366D]"
               >
-                Open Student Portal Now
+                {t('Open Student Portal Now', 'Otwórz Panel Studenta')}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -154,25 +162,25 @@ export default function VerifyStudentEmailCallbackPage() {
               <AlertTriangle className="h-8 w-8" />
             </div>
             <span className="mt-4 inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-              Account Not Verified
+              {t('Account Not Verified', 'Konto niezweryfikowane')}
             </span>
             <h1 className="mt-3 text-2xl font-bold text-[#020202] dark:text-white">
-              Verification Link Could Not Be Confirmed
+              {t('Verification Link Could Not Be Confirmed', 'Nie udało się potwierdzić linku')}
             </h1>
             <p className="mt-2 text-sm text-[#3F3F3F] dark:text-slate-300">{errorMsg}</p>
             <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
               <Link
-                to="/verify/"
+                to={l('/verify/')}
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#54366D]"
               >
                 <RefreshCw className="h-4 w-4" />
-                Try Verification Again
+                {t('Try Verification Again', 'Spróbuj ponownie')}
               </Link>
               <Link
-                to="/student-portal/"
+                to={l('/student-portal/')}
                 className="inline-flex items-center justify-center rounded-full border border-slate-200 px-6 py-3 text-sm font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] dark:border-purple-900/60 dark:text-slate-200"
               >
-                Back to Portal
+                {t('Back to Portal', 'Wróć do panelu')}
               </Link>
             </div>
           </>

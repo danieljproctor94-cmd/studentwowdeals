@@ -19,6 +19,7 @@ import {
 } from '../data/sitemapCatalog';
 import { useCatalogDeals, useCountries } from '../hooks/useCloudData';
 import { useApp } from '../context/AppContext';
+import { useLocale } from '../hooks/useLocale';
 import type { CategoryId, Deal, DealType } from '../types/deal';
 import { DealCard } from '../components/DealCard';
 import { BrandSearchInput } from '../components/BrandSearchInput';
@@ -40,6 +41,36 @@ const CATEGORY_NAME_BY_ID: Record<string, string> = Object.fromEntries(
 );
 
 const PAGE_SIZE = 36;
+
+const DISCOUNT_FAQS_PL = [
+  {
+    q: 'Jak odebrać zniżkę studencką na Student Wow Deals?',
+    a: 'Wybierz interesującą Cię markę, kliknij przycisk odkrycia kodu lub przejścia do oferty i użyj kodu przy kasie online lub pokaż ważną legitymację studencką na miejscu.',
+  },
+  {
+    q: 'Czy Student Wow Deals jest bezpłatne dla studentów w Polsce?',
+    a: 'Tak. Rejestracja, przeglądanie ofert i korzystanie ze zniżek studenckich jest w 100% darmowe dla uczniów i studentów.',
+  },
+  {
+    q: 'Czy muszę mieć uczelniany adres e-mail?',
+    a: 'Wiele kodów i ofert otwartych działa bez weryfikacji. W przypadku ofert ekskluzywnych możesz zweryfikować status studenta uczelnianym adresem e-mail lub legitymacją studencką.',
+  },
+  {
+    q: 'Czy mogę zgłosić nową lokalną zniżkę studencką?',
+    a: 'Oczywiście! Użyj formularza Dodaj ofertę w menu, a nasz zespół sprawdzi i opublikuje ją w katalogu.',
+  },
+];
+
+const CATEGORY_DESC_PL: Record<string, string> = {
+  fashion: 'Oszczędzaj na ubraniach, butach, okularach i urodzie w popularnych sklepach online.',
+  'food-drink': 'Kody rabatowe na jedzenie z dowozem, restauracje, kawiarnie i przekąski dla studentów.',
+  entertainment: 'Zniżki studenckie do kina, na streaming, gry, wydarzenia i subskrypcje.',
+  'health-fitness': 'Tańsze karnety na siłownię, suplementy, odzież sportowa i zdrowy styl życia.',
+  'student-travel': 'Rabaty na loty, pociągi, hotele, hostele i wycieczki dla studentów.',
+  tech: 'Zniżki studenckie na laptopy, smartfony, słuchawki i elektronikę użytkową.',
+  software: 'Darmowe lub tańsze narzędzia do nauki, projektowania, produktywności i chmury.',
+  'student-accommodation': 'Akademiki, pokoje studenckie i mieszkania w najlepszych dzielnicach.',
+};
 
 function catalogEntryToDeal(entry: SitemapDealEntry, usedCovers: Set<string>): Deal {
   let hash = 0;
@@ -111,9 +142,12 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
   const { entries: allCatalog, deals } = useCatalogDeals();
   const { countries } = useCountries();
   const { countryCode } = useApp();
-  const activeCountryName = getCountryDisplayName(countryCode);
+  const { isPl, l, t, tCategory, tTag, tBadge } = useLocale();
+  const activeCountryName = isPl && countryCode === 'PL' ? 'Polska' : getCountryDisplayName(countryCode);
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
   const activeCategory = CATEGORIES.find((c) => c.id === category);
+  const activeCategoryName = activeCategory ? tCategory(activeCategory.id, activeCategory.name) : '';
+  const faqsToRender = isPl ? DISCOUNT_FAQS_PL : DISCOUNT_FAQS;
   const topCountries = countries.filter((c) => c.image).slice(0, 4);
 
   // Sync tag & reset pagination when switching categories or URL query params
@@ -266,21 +300,34 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
       <div className="border-b border-slate-200/80 pb-6 dark:border-purple-900/50">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-3xl font-bold text-[#020202] sm:text-4xl dark:text-white">
-            {activeCategory ? `${activeCategory.name} Student Discounts` : 'Search All Student Discounts'}
+            {activeCategory
+              ? isPl
+                ? `Zniżki studenckie: ${activeCategoryName}`
+                : `${activeCategory.name} Student Discounts`
+              : t('Search All Student Discounts', 'Przeszukaj wszystkie zniżki studenckie')}
           </h1>
           <Link
-            to="/country-list"
+            to={l('/country-list')}
             className="inline-flex items-center gap-2 rounded-full border border-[#741FA2]/25 bg-[#741FA2]/[0.06] px-3.5 py-1.5 text-xs font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/12 dark:border-purple-500/35 dark:bg-purple-500/15 dark:text-purple-200"
           >
             <CountryFlag code={countryCode} className="h-4 w-4" />
-            <span>Showing {activeCountryName} &amp; Global Deals</span>
-            <span className="underline">Change</span>
+            <span>
+              {isPl
+                ? `Oferty: ${activeCountryName} i świat`
+                : `Showing ${activeCountryName} & Global Deals`}
+            </span>
+            <span className="underline">{t('Change', 'Zmień')}</span>
           </Link>
         </div>
         <p className="mt-2 text-[15px] text-[#3F3F3F] dark:text-slate-300">
           {activeCategory
-            ? activeCategory.description
-            : 'Discover hundreds of verified student discounts categorized and tagged across fashion, food, entertainment, health, and travel.'}
+            ? isPl
+              ? (CATEGORY_DESC_PL[activeCategory.id] ?? activeCategory.description)
+              : activeCategory.description
+            : t(
+                'Discover hundreds of verified student discounts categorized and tagged across fashion, food, entertainment, health, and travel.',
+                'Odkryj setki zweryfikowanych zniżek studenckich z kategorii moda, jedzenie, rozrywka, zdrowie, technologia i podróże.',
+              )}
         </p>
 
         {/* Tag Filter Chips */}
@@ -288,7 +335,7 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#3F3F3F] dark:text-slate-400">
               <Tag className="h-3.5 w-3.5 text-[#741FA2]" />
-              Tags:
+              {t('Tags:', 'Tagi:')}
             </span>
             {availableTags.slice(0, 12).map((tag) => {
               const isSelected = selectedTag === tag;
@@ -303,7 +350,7 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
                       : 'bg-[#741FA2]/8 text-[#54366D] hover:bg-[#741FA2]/15 dark:bg-purple-500/15 dark:text-purple-200 dark:hover:bg-purple-500/25'
                   }`}
                 >
-                  {tag}
+                  {tTag(tag)}
                   {isSelected && <X className="h-3 w-3" />}
                 </button>
               );
@@ -314,7 +361,7 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
                 onClick={() => handleTagSelect(selectedTag)}
                 className="text-xs font-semibold text-[#741FA2] hover:underline cursor-pointer dark:text-purple-300"
               >
-                Clear tag
+                {t('Clear tag', 'Wyczyść tag')}
               </button>
             )}
           </div>
@@ -325,12 +372,14 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
       {!activeCategory && !deferredQuery && !selectedTag && (
         <section className="mt-8">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-black dark:text-white">Top Countries 📌</h2>
+            <h2 className="text-xl font-bold text-black dark:text-white">
+              {t('Top Countries 📌', 'Popularne kraje 📌')}
+            </h2>
             <Link
-              to="/country-list"
+              to={l('/country-list')}
               className="inline-flex items-center gap-0.5 text-sm font-medium text-[#741FA2] hover:underline dark:text-purple-300"
             >
-              All Countries
+              {t('All Countries', 'Wszystkie kraje')}
               <ChevronRight className="h-4 w-4" />
             </Link>
           </div>
@@ -371,14 +420,17 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
             value={query}
             onChange={handleQueryChange}
             inputHeightClass="h-11"
-            placeholder="Filter by brand, keyword, or tag (e.g. ASOS, Footwear, Pizza...)"
-            ariaLabel="Filter deals by brand"
+            placeholder={t(
+              'Filter by brand, keyword, or tag (e.g. ASOS, Footwear, Pizza...)',
+              'Filtruj po marce, słowie kluczowym lub tagu (np. ASOS, Buty, Pizza...)',
+            )}
+            ariaLabel={t('Filter deals by brand', 'Filtruj oferty po marce')}
             onSubmitSearch={handleQueryChange}
             onSelectBrand={(brandName, matchedDeal, targetPath) => {
               if (targetPath) {
-                navigate(targetPath);
+                navigate(l(targetPath));
               } else if (matchedDeal) {
-                navigate(getDealPath(matchedDeal));
+                navigate(l(getDealPath(matchedDeal)));
               } else {
                 handleQueryChange(brandName);
               }
@@ -392,27 +444,27 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
             setDealType(val as DealType | 'all');
             setVisibleCount(PAGE_SIZE);
           }}
-          ariaLabel="Filter by deal type"
+          ariaLabel={t('Filter by deal type', 'Filtruj po typie oferty')}
           variant="pill"
           leftIcon={<Filter className="h-4 w-4" />}
           options={[
-            { value: 'all', label: 'All Offer Types' },
-            { value: 'code', label: 'Online Student Codes' },
-            { value: 'local', label: 'Local In-Store Deals' },
+            { value: 'all', label: t('All Offer Types', 'Wszystkie typy ofert') },
+            { value: 'code', label: t('Online Student Codes', 'Kody rabatowe online') },
+            { value: 'local', label: t('Local In-Store Deals', 'Zniżki stacjonarne') },
           ]}
         />
 
         <ThemedSelect
           value={sortBy}
           onChange={(val) => setSortBy(val as SortOption)}
-          ariaLabel="Sort deals"
+          ariaLabel={t('Sort deals', 'Sortuj oferty')}
           variant="pill"
           menuAlign="right"
           leftIcon={<SlidersHorizontal className="h-4 w-4" />}
           options={[
-            { value: 'popular', label: 'Most Verified' },
-            { value: 'highest', label: 'Highest Discount' },
-            { value: 'expiring', label: 'Ending Soonest' },
+            { value: 'popular', label: t('Most Verified', 'Najczęściej wybierane') },
+            { value: 'highest', label: t('Highest Discount', 'Najwyższy rabat') },
+            { value: 'expiring', label: t('Ending Soonest', 'Wkrótce wygasają') },
           ]}
         />
       </div>
@@ -423,14 +475,16 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
           <div className="flex items-center justify-between gap-4">
             <h2 className="inline-flex items-center gap-1.5 text-xl font-bold text-black dark:text-white">
               <Flame className="h-5 w-5 text-[#741FA2]" />
-              Featured {activeCategory ? `${activeCategory.name} ` : ''}Brands
+              {isPl
+                ? `Polecane marki${activeCategory ? `: ${activeCategoryName}` : ''}`
+                : `Featured ${activeCategory ? `${activeCategory.name} ` : ''}Brands`}
             </h2>
             <Link
-              to="/local-deals"
+              to={l('/local-deals')}
               className="inline-flex items-center gap-1 text-sm font-medium text-[#741FA2] hover:underline dark:text-purple-300"
             >
               <MapPin className="h-4 w-4" />
-              Open Map View
+              {t('Open Map View', 'Otwórz mapę')}
             </Link>
           </div>
           <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -446,11 +500,16 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold text-black dark:text-white">
-              All {activeCategory ? `${activeCategory.name} ` : ''}Brands
-              {selectedTag ? ` · ${selectedTag}` : ''} ({filteredCatalog.length})
+              {isPl
+                ? `Wszystkie marki${activeCategory ? ` (${activeCategoryName})` : ''}`
+                : `All ${activeCategory ? `${activeCategory.name} ` : ''}Brands`}
+              {selectedTag ? ` · ${tTag(selectedTag)}` : ''} ({filteredCatalog.length})
             </h2>
             <p className="mt-0.5 text-xs text-[#3F3F3F] dark:text-slate-400">
-              Click any tag to refine or open a brand&apos;s dedicated student discount page.
+              {t(
+                "Click any tag to refine or open a brand's dedicated student discount page.",
+                'Kliknij dowolny tag, aby zawęzić wyniki lub przejdź do wybranej marki.',
+              )}
             </p>
           </div>
           {(query || selectedTag || dealType !== 'all') && (
@@ -460,7 +519,7 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
               className="inline-flex items-center gap-1.5 rounded-full border border-[#741FA2]/30 px-4 py-1.5 text-xs font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/5 cursor-pointer dark:text-purple-300"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reset Filters
+              {t('Reset Filters', 'Wyczyść filtry')}
             </button>
           )}
         </div>
@@ -473,7 +532,7 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
                   key={item.path}
                   className="swd-card-shadow group flex min-w-0 max-w-full flex-col justify-between overflow-hidden rounded-[9px] border border-white bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
                 >
-                  <Link to={item.path} className="flex items-start gap-3.5">
+                  <Link to={l(item.path)} className="flex items-start gap-3.5">
                     <PartnerLogo
                       name={item.brand}
                       logoUrl={resolveBrandLogo(item.brand, item.logoUrl)}
@@ -482,13 +541,14 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
                     />
                     <div className="min-w-0 flex-1">
                       <span className="inline-block rounded-full bg-[#741FA2]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#741FA2] dark:text-purple-200">
-                        {item.discountBadge}
+                        {tBadge(item.discountBadge)}
                       </span>
                       <h3 className="mt-1 truncate text-sm font-bold text-[#020202] group-hover:text-[#741FA2] dark:text-white">
                         {item.brand}
                       </h3>
                       <p className="mt-0.5 line-clamp-1 text-xs text-[#3F3F3F] dark:text-slate-400">
-                        {item.location ?? CATEGORY_NAME_BY_ID[item.category] ?? item.title}
+                        {item.location ??
+                          tCategory(item.category, CATEGORY_NAME_BY_ID[item.category] ?? item.title)}
                       </p>
                     </div>
                   </Link>
@@ -506,15 +566,15 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
                           }}
                           className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-[#3F3F3F] transition hover:bg-[#741FA2]/15 hover:text-[#741FA2] cursor-pointer dark:bg-purple-950/60 dark:text-slate-300"
                         >
-                          {tag}
+                          {tTag(tag)}
                         </button>
                       ))}
                     </div>
                     <Link
-                      to={item.path}
+                      to={l(item.path)}
                       className="inline-flex items-center gap-0.5 text-xs font-bold text-[#741FA2] hover:underline dark:text-purple-300"
                     >
-                      View
+                      {t('View', 'Zobacz')}
                       <ChevronRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
@@ -529,7 +589,9 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
                   onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
                   className="inline-flex items-center gap-2 rounded-full bg-[#741FA2] px-7 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D] cursor-pointer"
                 >
-                  Show More Brands ({filteredCatalog.length - visibleCount} remaining)
+                  {isPl
+                    ? `Pokaż więcej marek (pozostało ${filteredCatalog.length - visibleCount})`
+                    : `Show More Brands (${filteredCatalog.length - visibleCount} remaining)`}
                 </button>
               </div>
             )}
@@ -537,7 +599,7 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
         ) : (
           <div className="swd-card-shadow mt-6 rounded-[9px] bg-white p-12 text-center dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
             <p className="text-lg font-bold text-[#020202] dark:text-white">
-              No matching student deals found
+              {t('No matching student deals found', 'Nie znaleziono pasujących zniżek studenckich')}
             </p>
             <button
               type="button"
@@ -545,7 +607,7 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
               className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-medium text-white hover:bg-[#54366D] cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" />
-              Reset Filters
+              {t('Reset Filters', 'Wyczyść filtry')}
             </button>
           </div>
         )}
@@ -554,9 +616,11 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
       {/* Student Discount FAQs */}
       <section className="mt-16 py-2">
         <div className="swd-card-shadow rounded-[9px] bg-white p-6 sm:p-8 dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
-          <h2 className="text-2xl font-bold text-black dark:text-white">Student Discount FAQs</h2>
+          <h2 className="text-2xl font-bold text-black dark:text-white">
+            {t('Student Discount FAQs', 'Najczęściej zadawane pytania (FAQ)')}
+          </h2>
           <div className="mt-5 divide-y divide-slate-200/80 dark:divide-purple-900/50">
-            {DISCOUNT_FAQS.map((faq, idx) => {
+            {faqsToRender.map((faq, idx) => {
               const isOpen = openFaq === idx;
               return (
                 <div key={faq.q} className="py-4">

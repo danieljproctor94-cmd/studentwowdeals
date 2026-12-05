@@ -12,6 +12,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useLocale } from '../hooks/useLocale';
 import { getDealPath } from '../lib/routes';
 import { trackDealEvent } from '../lib/dealAnalytics';
 import { sanitizeSafeUrl } from '../lib/security';
@@ -51,13 +52,14 @@ export function DealModal() {
 
   if (!activeDeal) return null;
 
+  const { l, t, tBadge, tDealTitle, tDealSubtitle } = useLocale();
   const saved = isDealSaved(activeDeal.id);
   const upvoted = upvotedIds.includes(activeDeal.id);
   const canRevealCode = !activeDeal.requiresVerification || isStudentVerified;
-  const unlockPath = verifiedEmail ? '/verify' : '/join-now';
+  const unlockPath = l(verifiedEmail ? '/verify' : '/join-now');
 
   const activeDealKind = activeDeal.type === 'local' ? 'local' : 'online';
-  const dealPath = getDealPath(activeDeal);
+  const dealPath = l(getDealPath(activeDeal));
 
   const handleRevealCode = () => {
     if (!activeDeal.code) return;
@@ -125,7 +127,7 @@ export function DealModal() {
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-[#741FA2] px-2.5 py-0.5 text-xs font-semibold text-white">
                 <Zap className="h-3 w-3 fill-current" />
-                {activeDeal.discountBadge}
+                {tBadge(activeDeal.discountBadge)}
               </span>
               {activeDeal.cashbackBonus && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#00E5FF]/20 px-2.5 py-0.5 text-xs font-semibold text-[#020202] dark:text-[#00E5FF]">
@@ -137,13 +139,13 @@ export function DealModal() {
               id="deal-modal-title"
               className="mt-1 text-xl font-bold leading-tight text-[#020202] dark:text-white"
             >
-              {activeDeal.title}
+              {tDealTitle(activeDeal.title, activeDeal.brand)}
             </h2>
           </div>
         </div>
 
         <p className="mt-3 text-sm leading-relaxed text-[#3F3F3F] dark:text-slate-300">
-          {activeDeal.subtitle}
+          {tDealSubtitle(activeDeal.subtitle, activeDeal.brand)}
         </p>
 
         {/* Promo code / Unlock box */}
@@ -152,10 +154,10 @@ export function DealModal() {
             canRevealCode ? (
               <div>
                 <div className="flex items-center justify-between text-xs font-semibold text-[#741FA2] dark:text-purple-300">
-                  <span>Your verified student code</span>
+                  <span>{t('Your verified student code', 'Twój sprawdzony kod studencki')}</span>
                   <span className="inline-flex items-center gap-1 text-[#23A455]">
                     <ShieldCheck className="h-3.5 w-3.5" />
-                    Active
+                    {t('Active', 'Aktywny')}
                   </span>
                 </div>
                 <div className="mt-2.5 flex items-center gap-2">
@@ -168,7 +170,7 @@ export function DealModal() {
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#54366D] cursor-pointer"
                   >
                     <Sparkles className="h-4 w-4 text-[#00E5FF]" />
-                    Reveal Code
+                    {t('Reveal Code', 'Odkryj kod')}
                   </button>
                 </div>
               </div>
@@ -179,11 +181,20 @@ export function DealModal() {
                   <div>
                     <p className="text-sm font-semibold text-[#020202] dark:text-white">
                       {verifiedEmail
-                        ? 'Verify your education email to reveal this code'
-                        : 'Join free to reveal this student code'}
+                        ? t(
+                            'Verify your education email to reveal this code',
+                            'Potwierdź uczelniany e-mail, aby odkryć kod',
+                          )
+                        : t(
+                            'Join free to reveal this student code',
+                            'Dołącz za darmo, aby odkryć kod studencki',
+                          )}
                     </p>
                     <p className="text-xs text-[#3F3F3F] dark:text-slate-300">
-                      Requires a verified university, TAFE, or school education email.
+                      {t(
+                        'Requires a verified university, TAFE, or school education email.',
+                        'Wymaga potwierdzonego adresu e-mail z uczelni lub szkoły.',
+                      )}
                     </p>
                   </div>
                 </div>
@@ -192,7 +203,9 @@ export function DealModal() {
                   onClick={closeDealModal}
                   className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#741FA2] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#54366D]"
                 >
-                  {verifiedEmail ? 'Verify Student Email' : 'Join Free'}
+                  {verifiedEmail
+                    ? t('Verify Student Email', 'Potwierdź e-mail')
+                    : t('Join Free', 'Dołącz za darmo')}
                 </Link>
               </div>
             )
@@ -200,10 +213,17 @@ export function DealModal() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-semibold text-[#020202] dark:text-white">
-                  No code needed — discount applies automatically
+                  {t(
+                    'No code needed — discount applies automatically',
+                    'Kod nie jest wymagany — zniżka nalicza się automatycznie',
+                  )}
                 </p>
                 <p className="text-xs text-[#3F3F3F] dark:text-slate-300">
-                  Click below to unlock student pricing{activeDeal.cashbackBonus ? ` + ${activeDeal.cashbackBonus}` : ''}.
+                  {t(
+                    'Click below to unlock student pricing',
+                    'Kliknij poniżej, aby przejść do oferty studenckiej',
+                  )}
+                  {activeDeal.cashbackBonus ? ` + ${activeDeal.cashbackBonus}` : ''}.
                 </p>
               </div>
               <CheckCircle2 className="h-6 w-6 shrink-0 text-[#23A455]" />
@@ -255,7 +275,7 @@ export function DealModal() {
               }`}
             >
               <ThumbsUp className="h-3.5 w-3.5" />
-              {upvoted ? 'Confirmed' : 'Worked'} (
+              {upvoted ? t('Confirmed', 'Potwierdzono') : t('Worked', 'Działa')} (
               {(activeDeal.verifiedCount + (upvoted ? 1 : 0)).toLocaleString()})
             </button>
 
@@ -268,7 +288,7 @@ export function DealModal() {
               className="inline-flex items-center gap-1.5 rounded-full border border-[#A2A2A2]/35 bg-white px-3.5 py-2 text-xs font-medium text-[#181818] transition hover:border-[#741FA2]/40 hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
             >
               <Bookmark className={`h-3.5 w-3.5 ${saved ? 'fill-[#741FA2] text-[#741FA2] dark:fill-purple-300 dark:text-purple-300' : ''}`} />
-              {saved ? 'Saved' : 'Save'}
+              {saved ? t('Saved', 'Zapisano') : t('Save', 'Zapisz')}
             </button>
           </div>
 
@@ -280,7 +300,7 @@ export function DealModal() {
               onClick={() => trackDealEvent(activeDealKind, activeDeal.slug, 'click')}
               className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#54366D]"
             >
-              Go to {activeDeal.brand}
+              {t(`Go to ${activeDeal.brand}`, `Przejdź do ${activeDeal.brand}`)}
               <ExternalLink className="h-4 w-4" />
             </a>
           ) : (
@@ -290,7 +310,9 @@ export function DealModal() {
               className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#54366D]"
             >
               <Lock className="h-4 w-4" />
-              {verifiedEmail ? 'Verify Education Email' : 'Verify Student to Claim'}
+              {verifiedEmail
+                ? t('Verify Education Email', 'Potwierdź e-mail uczelniany')
+                : t('Verify Student to Claim', 'Zweryfikuj status studenta')}
             </Link>
           )}
         </div>

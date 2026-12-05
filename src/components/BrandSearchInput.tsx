@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X, Zap } from 'lucide-react';
 import { useCatalogDeals } from '../hooks/useCloudData';
 import { useApp } from '../context/AppContext';
+import { useLocale } from '../hooks/useLocale';
 import { getDealPath } from '../lib/routes';
 import { isDealAvailableInCountry } from '../lib/geoDeals';
 import type { Deal } from '../types/deal';
@@ -71,15 +72,24 @@ export function BrandSearchInput({
   onChange,
   onSelectBrand,
   onSubmitSearch,
-  placeholder = 'Search brands (e.g. ASOS, Apple, Uber Eats, Canva...)',
-  ariaLabel = 'Search brands',
+  placeholder,
+  ariaLabel,
   showSubmitButton = false,
-  submitLabel = 'Search Deals',
+  submitLabel,
   inputHeightClass = 'h-12',
   variant = 'default',
 }: BrandSearchInputProps) {
   const { entries: catalogEntries, deals } = useCatalogDeals();
   const { countryCode } = useApp();
+  const { t, tBadge } = useLocale();
+  const resolvedPlaceholder =
+    placeholder ??
+    t(
+      'Search brands (e.g. ASOS, Apple, Uber Eats, Canva...)',
+      'Szukaj marek (np. ASOS, Apple, Uber Eats, Canva...)',
+    );
+  const resolvedAriaLabel = ariaLabel ?? t('Search brands', 'Szukaj marek');
+  const resolvedSubmitLabel = submitLabel ?? t('Search Deals', 'Szukaj zniżek');
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -241,7 +251,7 @@ export function BrandSearchInput({
           <input
             type="text"
             role="combobox"
-            aria-label={ariaLabel}
+            aria-label={resolvedAriaLabel}
             aria-expanded={showDropdown}
             aria-autocomplete="list"
             aria-controls="brand-search-listbox"
@@ -254,7 +264,7 @@ export function BrandSearchInput({
               setActiveIndex(-1);
             }}
             onKeyDown={handleKeyDown}
-            placeholder={placeholder}
+            placeholder={resolvedPlaceholder}
             className={
               variant === 'header'
                 ? `${inputHeightClass} w-full rounded-full border border-white/30 bg-white/15 pl-10 pr-8 text-sm text-white placeholder:text-white/80 transition focus:border-white focus:bg-white/25 focus:outline-none`
@@ -269,7 +279,7 @@ export function BrandSearchInput({
                 setActiveIndex(-1);
                 setOpen(false);
               }}
-              aria-label="Clear search"
+              aria-label={t('Clear search', 'Wyczyść wyszukiwanie')}
               className={`absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 cursor-pointer ${
                 variant === 'header'
                   ? 'text-white/80 hover:bg-white/20 hover:text-white'
@@ -286,7 +296,7 @@ export function BrandSearchInput({
             type="submit"
             className="inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-[#741FA2] px-7 text-[15px] font-medium text-white transition hover:bg-[#54366D] cursor-pointer"
           >
-            {submitLabel}
+            {resolvedSubmitLabel}
           </button>
         )}
       </form>
@@ -333,7 +343,7 @@ export function BrandSearchInput({
 
                       <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#741FA2]/10 px-2.5 py-0.5 text-xs font-semibold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
                         <Zap className="h-3 w-3 fill-current" />
-                        {item.discount}
+                        {tBadge(item.discount)}
                       </span>
                     </button>
                   </li>
@@ -342,7 +352,8 @@ export function BrandSearchInput({
             </ul>
           ) : (
             <div className="px-4 py-3 text-sm text-[#3F3F3F] dark:text-slate-300">
-              No brands starting with &ldquo;<strong>{value}</strong>&rdquo; — press Enter to search all deals.
+              {t('No brands starting with', 'Brak marek zaczynających się od')} &ldquo;<strong>{value}</strong>&rdquo;.{' '}
+              {t('Press Enter to search all deals.', 'Naciśnij Enter, aby przeszukać wszystkie zniżki.')}
             </div>
           )}
         </div>

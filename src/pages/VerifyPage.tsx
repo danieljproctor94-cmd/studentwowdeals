@@ -16,6 +16,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useLocale } from '../hooks/useLocale';
 import { CountryFlag } from '../components/CountryFlag';
 import { RecentJoinPopup, recordLocalRecentJoiner } from '../components/RecentJoinPopup';
 import { ThemedSelect } from '../components/ThemedSelect';
@@ -67,6 +68,7 @@ export default function VerifyPage() {
     clearVerification,
     countryCode,
   } = useApp();
+  const { isPl, l, t } = useLocale();
   const navigate = useNavigate();
 
   // Step 1: Register with regular email (creates account in Not Verified status)
@@ -155,15 +157,15 @@ export default function VerifyPage() {
               <ShieldCheck className="h-8 w-8" />
             </div>
             <h1 className="mt-5 text-3xl font-bold text-[#020202] dark:text-white">
-              Your Student Account is Verified
+              {t('Your Student Account is Verified', 'Twoje konto studenta jest zweryfikowane')}
             </h1>
             <p className="mt-2 text-sm text-[#3F3F3F] dark:text-slate-300">
-              Signed in as{' '}
+              {t('Signed in as', 'Zalogowano jako')}{' '}
               <span className="font-semibold text-[#020202] dark:text-white">{verifiedEmail}</span>
               {existingStudentEmail && (
                 <>
                   {' '}
-                  &middot; Verified student email{' '}
+                  &middot; {t('Verified student email', 'Zweryfikowany e-mail studenta')}{' '}
                   <span className="font-semibold text-[#741FA2] dark:text-purple-300">
                     {existingStudentEmail}
                   </span>
@@ -180,18 +182,18 @@ export default function VerifyPage() {
 
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Link
-                to="/student-portal"
+                to={l('/student-portal')}
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-7 py-3 text-sm font-semibold text-white transition hover:bg-[#54366D]"
               >
                 <Sparkles className="h-4 w-4" />
-                Open Student Portal
+                {t('Open Student Portal', 'Otwórz Panel Studenta')}
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
-                to="/discounts"
+                to={l('/discounts')}
                 className="inline-flex items-center justify-center gap-2 rounded-full border border-[#741FA2]/30 bg-[#741FA2]/5 px-6 py-3 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/12 dark:border-purple-500/40 dark:bg-purple-500/15 dark:text-purple-200"
               >
-                Browse All Discounts
+                {t('Browse All Discounts', 'Przeglądaj wszystkie zniżki')}
               </Link>
               <button
                 type="button"
@@ -199,7 +201,7 @@ export default function VerifyPage() {
                 className="inline-flex items-center justify-center gap-2 rounded-full border border-[#A2A2A2]/35 bg-white px-5 py-3 text-sm font-medium text-[#181818] transition hover:border-[#741FA2]/40 hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
               >
                 <LogOut className="h-4 w-4" />
-                Sign Out
+                {t('Sign Out', 'Wyloguj się')}
               </button>
             </div>
           </div>
@@ -219,10 +221,10 @@ export default function VerifyPage() {
                 </span>
                 <div className="min-w-0">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[#741FA2] dark:text-purple-300">
-                    Step 1
+                    {t('Step 1', 'Krok 1')}
                   </p>
                   <p className="truncate text-xs font-semibold text-[#020202] dark:text-white">
-                    Create Account
+                    {t('Create Account', 'Załóż konto')}
                   </p>
                 </div>
               </div>
@@ -251,7 +253,7 @@ export default function VerifyPage() {
                         : 'text-slate-400 dark:text-slate-500'
                     }`}
                   >
-                    Step 2
+                    {t('Step 2', 'Krok 2')}
                   </p>
                   <p
                     className={`truncate text-xs font-semibold ${
@@ -260,7 +262,7 @@ export default function VerifyPage() {
                         : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
-                    2-Step Student Email Verify
+                    {t('2-Step Student Email Verify', 'Weryfikacja e-maila studenta')}
                   </p>
                 </div>
               </div>
@@ -269,12 +271,20 @@ export default function VerifyPage() {
             {activeStep === 1 ? (
               <>
                 <h1 className="text-3xl font-bold text-[#020202] dark:text-white">
-                  Join Student Wow Deals Free
+                  {t('Join Student Wow Deals Free', 'Dołącz za darmo do Student Wow Deals')}
                 </h1>
                 <p className="mt-2 text-sm leading-relaxed text-[#3F3F3F] dark:text-slate-300">
-                  Register with your regular email first. In Step 2, you&apos;ll enter your
-                  official education email and confirm it via email — until confirmed, your account
-                  sits as <strong>Not Verified</strong>.
+                  {isPl ? (
+                    <>
+                      Najpierw załóż konto za pomocą zwykłego adresu e-mail. W kroku 2 potwierdzisz swój uczelniany adres e-mail, aby odblokować wszystkie zniżki studenckie.
+                    </>
+                  ) : (
+                    <>
+                      Register with your regular email first. In Step 2, you&apos;ll enter your
+                      official education email and confirm it via email — until confirmed, your account
+                      sits as <strong>Not Verified</strong>.
+                    </>
+                  )}
                 </p>
 
                 <form onSubmit={(e) => void handleStep1Register(e)} className="mt-7 space-y-4">
@@ -284,7 +294,7 @@ export default function VerifyPage() {
                         htmlFor="join-first"
                         className="block text-xs font-bold uppercase tracking-wider text-[#181818] dark:text-slate-300"
                       >
-                        First Name
+                        {t('First Name', 'Imię')}
                       </label>
                       <input
                         id="join-first"
@@ -292,7 +302,7 @@ export default function VerifyPage() {
                         required
                         value={firstName}
                         onChange={(e) => setFirstName(e.target.value)}
-                        placeholder="First Name"
+                        placeholder={t('First Name', 'Imię')}
                         className="mt-1.5 h-11 w-full rounded-[8px] border border-[#A2A2A2]/35 bg-[#FAFAFA] px-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
                       />
                     </div>
@@ -301,7 +311,7 @@ export default function VerifyPage() {
                         htmlFor="join-last"
                         className="block text-xs font-bold uppercase tracking-wider text-[#181818] dark:text-slate-300"
                       >
-                        Last Name
+                        {t('Last Name', 'Nazwisko')}
                       </label>
                       <input
                         id="join-last"
@@ -309,7 +319,7 @@ export default function VerifyPage() {
                         required
                         value={lastName}
                         onChange={(e) => setLastName(e.target.value)}
-                        placeholder="Last Name"
+                        placeholder={t('Last Name', 'Nazwisko')}
                         className="mt-1.5 h-11 w-full rounded-[8px] border border-[#A2A2A2]/35 bg-[#FAFAFA] px-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
                       />
                     </div>
@@ -320,7 +330,7 @@ export default function VerifyPage() {
                       htmlFor="join-email"
                       className="block text-xs font-bold uppercase tracking-wider text-[#181818] dark:text-slate-300"
                     >
-                      Regular / Personal Email Address
+                      {t('Regular / Personal Email Address', 'Prywatny adres e-mail')}
                     </label>
                     <div className="relative mt-1.5">
                       <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -333,13 +343,15 @@ export default function VerifyPage() {
                           setEmail(e.target.value);
                           if (error) setError('');
                         }}
-                        placeholder="alex@gmail.com"
+                        placeholder={t('alex@gmail.com', 'jan@gmail.com')}
                         className="h-11 w-full rounded-[8px] border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
                       />
                     </div>
                     <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      Used to log in to your account. Next, you&apos;ll verify your official
-                      student education email via email.
+                      {t(
+                        "Used to log in to your account. Next, you'll verify your official student education email via email.",
+                        'Służy do logowania na konto. W kolejnym kroku zweryfikujesz adres uczelniany.',
+                      )}
                     </p>
                   </div>
 
@@ -348,7 +360,7 @@ export default function VerifyPage() {
                       htmlFor="join-password"
                       className="block text-xs font-bold uppercase tracking-wider text-[#181818] dark:text-slate-300"
                     >
-                      Create Password
+                      {t('Create Password', 'Utwórz hasło')}
                     </label>
                     <div className="relative mt-1.5">
                       <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -362,7 +374,7 @@ export default function VerifyPage() {
                           setPassword(e.target.value);
                           if (error) setError('');
                         }}
-                        placeholder="At least 6 characters"
+                        placeholder={t('At least 6 characters', 'Minimum 6 znaków')}
                         className="h-11 w-full rounded-[8px] border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-11 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
                       />
                       <button
@@ -381,12 +393,12 @@ export default function VerifyPage() {
                       htmlFor="join-country"
                       className="block text-xs font-bold uppercase tracking-wider text-[#181818] dark:text-slate-300"
                     >
-                      Select your country
+                      {t('Select your country', 'Wybierz swój kraj')}
                     </label>
                     <div className="mt-1.5">
                       <ThemedSelect
                         id="join-country"
-                        ariaLabel="Select your country"
+                        ariaLabel={t('Select your country', 'Wybierz swój kraj')}
                         value={country}
                         onChange={(val) => {
                           setUserEditedCountry(true);
@@ -411,19 +423,19 @@ export default function VerifyPage() {
                       className="mt-1 h-4 w-4 accent-[#741FA2]"
                     />
                     <span>
-                      I agree to the{' '}
+                      {t('I agree to the', 'Akceptuję')}{' '}
                       <Link
-                        to="/terms-and-conditions"
+                        to={l('/terms-and-conditions')}
                         className="font-semibold text-[#741FA2] underline dark:text-purple-300"
                       >
-                        terms and conditions
+                        {t('terms and conditions', 'regulamin')}
                       </Link>{' '}
-                      and{' '}
+                      {t('and', 'oraz')}{' '}
                       <Link
-                        to="/privacy-policy"
+                        to={l('/privacy-policy')}
                         className="font-semibold text-[#741FA2] underline dark:text-purple-300"
                       >
-                        privacy policy
+                        {t('privacy policy', 'politykę prywatności')}
                       </Link>
                       .
                     </span>
@@ -441,7 +453,9 @@ export default function VerifyPage() {
                     disabled={loading}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#741FA2] py-3 text-[15px] font-semibold text-white shadow-xs transition hover:bg-[#54366D] disabled:opacity-60 cursor-pointer"
                   >
-                    {loading ? 'Creating Account...' : 'Create Account & Continue to Step 2'}
+                    {loading
+                      ? t('Creating Account...', 'Tworzenie konta...')
+                      : t('Create Account & Continue to Step 2', 'Załóż konto i przejdź do kroku 2')}
                     <ArrowRight className="h-4 w-4" />
                   </button>
                 </form>
@@ -451,7 +465,7 @@ export default function VerifyPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                     <AlertTriangle className="h-3.5 w-3.5" />
-                    Account Status: Not Verified
+                    {t('Account Status: Not Verified', 'Status konta: Niezweryfikowane')}
                   </span>
                   <button
                     type="button"
@@ -459,34 +473,46 @@ export default function VerifyPage() {
                     className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-rose-600 cursor-pointer dark:text-slate-400"
                   >
                     <LogOut className="h-3.5 w-3.5" />
-                    Sign Out
+                    {t('Sign Out', 'Wyloguj się')}
                   </button>
                 </div>
 
                 <h1 className="mt-3 text-2xl font-bold text-[#020202] sm:text-3xl dark:text-white">
                   {studentVerificationStatus === 'pending_email'
-                    ? 'Confirm Your Student Email'
-                    : '2-Step Verify Your Student Email'}
+                    ? t('Confirm Your Student Email', 'Potwierdź swój e-mail studencki')
+                    : t('2-Step Verify Your Student Email', 'Zweryfikuj swój e-mail studencki')}
                 </h1>
                 <p className="mt-1.5 text-sm leading-relaxed text-[#3F3F3F] dark:text-slate-300">
-                  Your account (<strong>{verifiedEmail}</strong>) is created, but sits as{' '}
-                  <strong>Not Verified</strong> until you enter an official education email and
-                  confirm the verification email we send you.
+                  {isPl ? (
+                    <>
+                      Twoje konto (<strong>{verifiedEmail}</strong>) zostało utworzone. Podaj swój uczelniany adres e-mail i kliknij link potwierdzający, aby odblokować zniżki.
+                    </>
+                  ) : (
+                    <>
+                      Your account (<strong>{verifiedEmail}</strong>) is created, but sits as{' '}
+                      <strong>Not Verified</strong> until you enter an official education email and
+                      confirm the verification email we send you.
+                    </>
+                  )}
                 </p>
 
                 <div className="mt-6">
                   <StudentEmailVerificationFlow
-                    onVerified={() => navigate('/student-portal')}
+                    onVerified={() => navigate(l('/student-portal'))}
                   />
                 </div>
 
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-5 text-xs text-[#3F3F3F] dark:border-purple-900/50 dark:text-slate-400">
-                  <span>Need to verify later?</span>
+                  <span>{t('Need to verify later?', 'Chcesz zweryfikować później?')}</span>
                   <Link
-                    to="/student-portal"
+                    to={l('/student-portal')}
                     className="font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
                   >
-                    Continue to Portal (Unverified — deals stay locked) &rarr;
+                    {t(
+                      'Continue to Portal (Unverified — deals stay locked)',
+                      'Przejdź do panelu (oferty pozostaną zablokowane)',
+                    )}{' '}
+                    &rarr;
                   </Link>
                 </div>
               </>
@@ -495,17 +521,17 @@ export default function VerifyPage() {
             {activeStep === 1 && (
               <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-5 text-sm dark:border-purple-900/50">
                 <span className="text-[#3F3F3F] dark:text-slate-300">
-                  Already have an account?{' '}
+                  {t('Already have an account?', 'Masz już konto?')}{' '}
                   <Link
-                    to="/login"
+                    to={l('/login')}
                     className="font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
                   >
-                    Log in to Student Portal
+                    {t('Log in to Student Portal', 'Zaloguj się do Panelu Studenta')}
                   </Link>
                 </span>
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-[#23A455]">
                   <CheckCircle2 className="h-4 w-4" />
-                  100% Free Forever
+                  {t('100% Free Forever', '100% za darmo na zawsze')}
                 </span>
               </div>
             )}

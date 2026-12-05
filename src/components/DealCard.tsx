@@ -6,6 +6,7 @@ import { useApp } from '../context/AppContext';
 import { getDealPath } from '../lib/routes';
 import { resolveDealCover } from '../lib/media';
 import { resolveBrandLogo } from './PartnerLogo';
+import { useLocale } from '../hooks/useLocale';
 
 interface DealCardProps {
   deal: Deal;
@@ -13,8 +14,12 @@ interface DealCardProps {
 
 export const DealCard = memo(function DealCard({ deal }: DealCardProps) {
   const { isDealSaved, toggleSaveDeal } = useApp();
+  const { l, t, tBadge, tDealTitle, tDealSubtitle } = useLocale();
   const saved = isDealSaved(deal.id);
-  const dealPath = getDealPath(deal);
+  const dealPath = l(getDealPath(deal));
+  const badgeText = tBadge(deal.discountBadge);
+  const titleText = tDealTitle(deal.title, deal.brand);
+  const subtitleText = tDealSubtitle(deal.subtitle, deal.brand);
   const resolvedCover = resolveDealCover({
     slug: deal.slug,
     brand: deal.brand,
@@ -47,7 +52,7 @@ export const DealCard = memo(function DealCard({ deal }: DealCardProps) {
         />
         <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#741FA2] px-3 py-1 text-xs font-semibold text-white shadow-sm">
           <Zap className="h-3.5 w-3.5 fill-current" />
-          {deal.discountBadge}
+          {badgeText}
         </span>
       </Link>
 
@@ -82,13 +87,15 @@ export const DealCard = memo(function DealCard({ deal }: DealCardProps) {
                 {deal.trending && (
                   <span className="inline-flex items-center gap-0.5 rounded-full bg-[#741FA2]/10 px-2 py-0.5 text-[10px] font-semibold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
                     <Flame className="h-3 w-3" />
-                    Hot
+                    {t('Hot', 'Hit')}
                   </span>
                 )}
               </div>
               <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[#3F3F3F] dark:text-slate-400">
                 <CheckCircle2 className="h-3.5 w-3.5 text-[#23A455]" />
-                <span>{deal.verifiedCount.toLocaleString()} verified</span>
+                <span>
+                  {deal.verifiedCount.toLocaleString()} {t('verified', 'zweryfikowano')}
+                </span>
               </div>
             </div>
           </Link>
@@ -112,19 +119,19 @@ export const DealCard = memo(function DealCard({ deal }: DealCardProps) {
           <div className="mt-3.5 flex items-center gap-2">
             <span className="inline-flex items-center gap-1 text-[16px] font-semibold text-black transition-colors group-hover:text-[#741FA2] dark:text-white dark:group-hover:text-purple-300">
               <Zap className="h-4 w-4 fill-current text-[#741FA2] dark:text-[#00E5FF]" />
-              {deal.discountBadge}
+              {badgeText}
             </span>
           </div>
         )}
 
         <h3 className="mt-2.5 text-[18px] font-bold leading-snug text-[#040C06] transition-colors group-hover:text-[#741FA2] dark:text-white dark:group-hover:text-purple-300">
           <Link to={dealPath} className="focus:outline-none">
-            {deal.title}
+            {titleText}
           </Link>
         </h3>
 
         <p className="mt-1 line-clamp-2 text-[14px] leading-[22px] tracking-[0.2px] text-[#3F3F3F] dark:text-slate-300">
-          {deal.subtitle}
+          {subtitleText}
         </p>
 
         {deal.location && (
@@ -140,7 +147,9 @@ export const DealCard = memo(function DealCard({ deal }: DealCardProps) {
             className="flex w-full items-center justify-center gap-2 rounded-full bg-[#741FA2] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#54366D]"
           >
             <Zap className="h-4 w-4" />
-            {deal.code ? 'Get Student Code' : 'Get Student Deal'}
+            {deal.code
+              ? t('Get Student Code', 'Pobierz kod studencki')
+              : t('Get Student Deal', 'Odbierz zniżkę')}
           </Link>
         </div>
       </div>

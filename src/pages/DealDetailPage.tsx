@@ -46,6 +46,7 @@ import {
   type DealKind,
 } from '../lib/dealOverrides';
 import { useApp } from '../context/AppContext';
+import { useLocale } from '../hooks/useLocale';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
 import { sanitizeSafeUrl } from '../lib/security';
 import { QuickEditDealDrawer } from '../components/QuickEditDealDrawer';
@@ -114,6 +115,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     toggleSaveDeal,
     pushToast,
   } = useApp();
+  const { isPl, l, t, tCategory, tTag, tBadge, tDealTitle, tDealSubtitle } = useLocale();
 
   const [copied, setCopied] = useState(false);
   const [revealed, setRevealed] = useState(isRevealParam);
@@ -297,7 +299,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
   if (!resolved) {
     const deletedRedirect = getDeletedDealRedirect(slug);
     if (deletedRedirect) {
-      return <Navigate to={deletedRedirect} replace />;
+      return <Navigate to={l(deletedRedirect)} replace />;
     }
     return <NotFoundPage />;
   }
@@ -306,6 +308,9 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
   const categoryInfo =
     CATEGORIES.find((c) => c.id === entry.category) ??
     CATEGORIES.find((c) => c.id === 'fashion')!;
+  const displayCategoryName = tCategory(categoryInfo.id, categoryInfo.name);
+  const displayBadge = tBadge(entry.discountBadge);
+  const displayTitle = tDealTitle(entry.title, entry.brand);
 
   const isLocal = kind === 'local';
   const sectionMeta = kind === 'jasper' ? null : getDealSectionMeta(kind);
@@ -445,10 +450,20 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     try {
       await navigator.clipboard.writeText(promoCode);
       setCopied(true);
-      pushToast({ title: `Copied code ${promoCode} for ${entry.brand}!`, variant: 'success' });
+      pushToast({
+        title: isPl
+          ? `Skopiowano kod ${promoCode} do ${entry.brand}!`
+          : `Copied code ${promoCode} for ${entry.brand}!`,
+        variant: 'success',
+      });
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      pushToast({ title: `Use code ${promoCode} at checkout`, variant: 'info' });
+      pushToast({
+        title: isPl
+          ? `Użyj kodu ${promoCode} w koszyku`
+          : `Use code ${promoCode} at checkout`,
+        variant: 'info',
+      });
     }
   };
 
@@ -456,7 +471,12 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     if (upvoted) return;
     setUpvoted(true);
     setExtraVotes((v) => v + 1);
-    pushToast({ title: `Thanks! Verified ${entry.brand} deal for other students.`, variant: 'success' });
+    pushToast({
+      title: isPl
+        ? `Dzięki! Potwierdzono ofertę ${entry.brand} dla innych studentów.`
+        : `Thanks! Verified ${entry.brand} deal for other students.`,
+      variant: 'success',
+    });
     if (featured) {
       await incrementDealVerified(featured.id).catch(() => {});
     }
@@ -476,8 +496,10 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     setReportingBrokenLink(false);
     setLinkReported(true);
     pushToast({
-      title: 'Broken link reported — thank you!',
-      description: `Our team has been alerted to check and update the ${entry.brand} link.`,
+      title: isPl ? 'Zgłoszono niedziałający link, dziękujemy!' : 'Broken link reported — thank you!',
+      description: isPl
+        ? `Nasz zespół otrzymał zgłoszenie i sprawdzi link do ${entry.brand}.`
+        : `Our team has been alerted to check and update the ${entry.brand} link.`,
       variant: 'info',
     });
   };
@@ -551,75 +573,131 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     });
   };
 
-  const faqs = isLocal
-    ? [
-        {
-          q: `How do I redeem the ${entry.brand} student discount in-store?`,
-          a: `Visit ${entry.brand}${entry.location ? ` in ${entry.location}` : ''} and present your valid student ID card or show this listing on the Student Wow Deals app before ordering or paying.`,
-        },
-        {
-          q: `Is the ${entry.brand} student deal free to use?`,
-          a: 'Yes! Student Wow Deals is 100% free for university, TAFE, college, and high school students. Simply bring your current student ID.',
-        },
-        {
-          q: `Can I combine this ${entry.brand} student offer with other specials?`,
-          a: 'Most local student offers cannot be stacked with other in-store promos or public holiday specials. Check with staff when ordering.',
-        },
-      ]
-    : [
-        {
-          q: `Does ${entry.brand} offer a student discount?`,
-          a: `Yes! Students can unlock savings at ${entry.brand} using our verified student code or direct student offer link above.`,
-        },
-        {
-          q: `How do I apply my ${entry.brand} student discount code?`,
-          a: `Click "Reveal Code" to view your code and open ${entry.brand}'s official store, then enter the promo code into the discount/coupon box at checkout.`,
-        },
-        {
-          q: `Do I need a student email to claim the ${entry.brand} deal?`,
-          a: `Some ${entry.brand} offers require quick verification with a university/college email (.edu, .edu.au, .ac.uk) or Student Wow Deals membership, while select codes apply instantly at checkout.`,
-        },
-      ];
-
-  const terms = featured?.terms?.length
-    ? featured.terms
-    : isLocal
+  const faqs = isPl
+    ? isLocal
       ? [
-          `Valid at participating ${entry.brand} location${entry.location ? ` (${entry.location})` : ''}.`,
-          'Valid current student photo ID must be shown at the time of purchase.',
-          'Not valid in conjunction with any other offer or third-party delivery app.',
+          {
+            q: `Jak odebrać zniżkę studencką w ${entry.brand} na miejscu?`,
+            a: `Odwiedź ${entry.brand}${entry.location ? ` (${entry.location})` : ''} i pokaż ważną legitymację studencką lub ofertę w Student Wow Deals przed złożeniem zamówienia.`,
+          },
+          {
+            q: `Czy zniżka studencka w ${entry.brand} jest darmowa?`,
+            a: 'Tak! Student Wow Deals jest w 100% darmowe dla uczniów i studentów. Wystarczy okazać ważną legitymację studencką.',
+          },
+          {
+            q: `Czy promocja ${entry.brand} łączy się z innymi ofertami?`,
+            a: 'Większość zniżek stacjonarnych nie łączy się z innymi promocjami ani zestawami specjalnymi. Zapytaj obsługę na miejscu.',
+          },
         ]
       : [
-          `Valid for eligible students shopping online at ${entry.brand}.`,
-          'Exclusions may apply on gift cards, clearance items, or select new-season drops.',
-          'Offers are verified regularly and may change at partner discretion.',
-        ];
-
-  const highlights = featured?.highlights?.length
-    ? featured.highlights
+          {
+            q: `Czy ${entry.brand} oferuje zniżkę studencką?`,
+            a: `Tak! Studenci mogą oszczędzać w ${entry.brand} za pomocą naszego zweryfikowanego kodu studenckiego lub bezpośredniego linku powyżej.`,
+          },
+          {
+            q: `Jak użyć kodu rabatowego ${entry.brand}?`,
+            a: `Kliknij „Odkryj kod”, skopiuj kod rabatowy i przejdź do oficjalnego sklepu ${entry.brand}, a następnie wklej kod w koszyku przy płatności.`,
+          },
+          {
+            q: `Czy potrzebuję uczelnianego adresu e-mail dla oferty ${entry.brand}?`,
+            a: `Część ofert ${entry.brand} wymaga szybkiej weryfikacji uczelnianym adresem e-mail lub kontem Student Wow Deals, a wybrane kody działają od razu w koszyku.`,
+          },
+        ]
     : isLocal
       ? [
-          `Instant in-store savings at ${entry.brand}`,
-          `Located in ${entry.location ?? 'Australia'}`,
-          '100% free to claim — just flash your student ID',
+          {
+            q: `How do I redeem the ${entry.brand} student discount in-store?`,
+            a: `Visit ${entry.brand}${entry.location ? ` in ${entry.location}` : ''} and present your valid student ID card or show this listing on the Student Wow Deals app before ordering or paying.`,
+          },
+          {
+            q: `Is the ${entry.brand} student deal free to use?`,
+            a: 'Yes! Student Wow Deals is 100% free for university, TAFE, college, and high school students. Simply bring your current student ID.',
+          },
+          {
+            q: `Can I combine this ${entry.brand} student offer with other specials?`,
+            a: 'Most local student offers cannot be stacked with other in-store promos or public holiday specials. Check with staff when ordering.',
+          },
         ]
       : [
-          `Verified ${entry.brand} student savings (${entry.discountBadge})`,
-          'Quick copy-and-paste checkout redemption',
-          'Updated for 2026 student shoppers',
+          {
+            q: `Does ${entry.brand} offer a student discount?`,
+            a: `Yes! Students can unlock savings at ${entry.brand} using our verified student code or direct student offer link above.`,
+          },
+          {
+            q: `How do I apply my ${entry.brand} student discount code?`,
+            a: `Click "Reveal Code" to view your code and open ${entry.brand}'s official store, then enter the promo code into the discount/coupon box at checkout.`,
+          },
+          {
+            q: `Do I need a student email to claim the ${entry.brand} deal?`,
+            a: `Some ${entry.brand} offers require quick verification with a university/college email (.edu, .edu.au, .ac.uk) or Student Wow Deals membership, while select codes apply instantly at checkout.`,
+          },
         ];
+
+  const terms =
+    !isPl && featured?.terms?.length
+      ? featured.terms
+      : isPl
+        ? isLocal
+          ? [
+              `Oferta obowiązuje w wybranym punkcie ${entry.brand}${entry.location ? ` (${entry.location})` : ''}.`,
+              'Ważna legitymacja studencka ze zdjęciem musi zostać okazana przy płatności.',
+              'Zniżka nie łączy się z innymi promocjami ani aplikacjami dowozowymi.',
+            ]
+          : [
+              `Oferta ważna dla uprawnionych studentów robiących zakupy online w ${entry.brand}.`,
+              'Wyłączenia mogą obejmować karty podarunkowe, wyprzedaże lub wybrane kolekcje.',
+              'Oferty są regularnie weryfikowane i mogą ulec zmianie decyzją partnera.',
+            ]
+        : isLocal
+          ? [
+              `Valid at participating ${entry.brand} location${entry.location ? ` (${entry.location})` : ''}.`,
+              'Valid current student photo ID must be shown at the time of purchase.',
+              'Not valid in conjunction with any other offer or third-party delivery app.',
+            ]
+          : [
+              `Valid for eligible students shopping online at ${entry.brand}.`,
+              'Exclusions may apply on gift cards, clearance items, or select new-season drops.',
+              'Offers are verified regularly and may change at partner discretion.',
+            ];
+
+  const highlights =
+    !isPl && featured?.highlights?.length
+      ? featured.highlights
+      : isPl
+        ? isLocal
+          ? [
+              `Natychmiastowa zniżka na miejscu w ${entry.brand}`,
+              `Lokalizacja: ${entry.location ?? 'Polska'}`,
+              'W 100% darmowe, wystarczy pokazać legitymację studencką',
+            ]
+          : [
+              `Zweryfikowana zniżka studencka ${entry.brand} (${displayBadge})`,
+              'Szybkie kopiowanie i użycie przy kasie online',
+              'Zaktualizowano dla studentów na rok 2026',
+            ]
+        : isLocal
+          ? [
+              `Instant in-store savings at ${entry.brand}`,
+              `Located in ${entry.location ?? 'Australia'}`,
+              '100% free to claim — just flash your student ID',
+            ]
+          : [
+              `Verified ${entry.brand} student savings (${entry.discountBadge})`,
+              'Quick copy-and-paste checkout redemption',
+              'Updated for 2026 student shoppers',
+            ];
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Breadcrumbs */}
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[#3F3F3F] dark:text-slate-400">
-        <Link to="/" className="hover:text-[#741FA2] hover:underline">
-          Home
+        <Link to={l('/')} className="hover:text-[#741FA2] hover:underline">
+          {t('Home', 'Strona główna')}
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
         {isLocal ? (
-          <Link to="/local-deals" className="hover:text-[#741FA2] hover:underline">
-            Local Deals
+          <Link to={l('/local-deals')} className="hover:text-[#741FA2] hover:underline">
+            {t('Local Deals', 'Lokalne zniżki')}
           </Link>
         ) : sectionMeta?.countryPath && sectionMeta.countryName ? (
           <Link to={sectionMeta.countryPath} className="hover:text-[#741FA2] hover:underline">
@@ -627,12 +705,12 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
           </Link>
         ) : (
           <>
-            <Link to="/discounts" className="hover:text-[#741FA2] hover:underline">
-              Discounts
+            <Link to={l('/discounts')} className="hover:text-[#741FA2] hover:underline">
+              {t('Discounts', 'Zniżki')}
             </Link>
             <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-            <Link to={`/discounts/${categoryInfo.id}`} className="hover:text-[#741FA2] hover:underline">
-              {categoryInfo.name}
+            <Link to={l(`/discounts/${categoryInfo.id}`)} className="hover:text-[#741FA2] hover:underline">
+              {displayCategoryName}
             </Link>
           </>
         )}
@@ -648,13 +726,13 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
           <div className="relative h-52 w-full overflow-hidden rounded-t-[12px] sm:h-64">
             <img
               src={heroCoverUrl}
-              alt={entry.title}
+              alt={displayTitle}
               className="h-full w-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
             <span className="absolute bottom-4 left-6 inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-1.5 text-xs font-bold text-white shadow-md">
               <Zap className="h-3.5 w-3.5 fill-current" />
-              {entry.discountBadge}
+              {displayBadge}
             </span>
           </div>
         )}
@@ -672,23 +750,25 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#23A455]/12 px-2.5 py-0.5 text-xs font-semibold text-[#1B8142] dark:bg-emerald-500/20 dark:text-emerald-300">
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    Verified {isLocal ? 'Local Listing' : 'Student Offer'}
+                    {isLocal
+                      ? t('Verified Local Listing', 'Zweryfikowana oferta lokalna')
+                      : t('Verified Student Offer', 'Zweryfikowana oferta studencka')}
                   </span>
                   <Link
-                    to={`/discounts/${categoryInfo.id}`}
+                    to={l(`/discounts/${categoryInfo.id}`)}
                     className="inline-flex items-center gap-1 rounded-full bg-[#741FA2]/10 px-2.5 py-0.5 text-xs font-semibold text-[#741FA2] transition hover:bg-[#741FA2] hover:text-white dark:bg-purple-500/20 dark:text-purple-200"
                   >
-                    {categoryInfo.name}
+                    {displayCategoryName}
                   </Link>
                   {entry.tags
-                    .filter((t) => t !== 'Online Code' && t !== 'In-Store')
+                    .filter((tagItem) => tagItem !== 'Online Code' && tagItem !== 'In-Store')
                     .map((tag) => (
                       <Link
                         key={tag}
-                        to={`/discounts/${categoryInfo.id}?tag=${encodeURIComponent(tag)}`}
+                        to={l(`/discounts/${categoryInfo.id}?tag=${encodeURIComponent(tag)}`)}
                         className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-[#3F3F3F] transition hover:bg-[#741FA2]/15 hover:text-[#741FA2] dark:bg-purple-950/60 dark:text-slate-300"
                       >
-                        #{tag}
+                        #{tTag(tag)}
                       </Link>
                     ))}
                   {googleMapsInfo ? (
@@ -710,13 +790,19 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                 </div>
 
                 <h1 className="mt-2.5 text-2xl font-bold leading-tight text-[#020202] sm:text-4xl dark:text-white">
-                  {entry.title}
+                  {displayTitle}
                 </h1>
                 <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-[#3F3F3F] dark:text-slate-300">
-                  {featured?.subtitle ??
-                    (isLocal
-                      ? `Flash your student ID at ${entry.brand}${entry.location ? ` (${entry.location})` : ''} to claim this exclusive in-store student discount.`
-                      : `Unlock verified ${entry.brand} student discount codes, promo deals, and student perks. Updated for 2026.`)}
+                  {isPl
+                    ? isLocal
+                      ? `Pokaż legitymację studencką w ${entry.brand}${entry.location ? ` (${entry.location})` : ''}, aby odebrać tę lokalną zniżkę studencką.`
+                      : featured?.subtitle
+                        ? tDealSubtitle(featured.subtitle, entry.brand)
+                        : `Odblokuj zweryfikowane kody rabatowe i zniżki studenckie w ${entry.brand}. Aktualne na rok 2026.`
+                    : featured?.subtitle ??
+                      (isLocal
+                        ? `Flash your student ID at ${entry.brand}${entry.location ? ` (${entry.location})` : ''} to claim this exclusive in-store student discount.`
+                        : `Unlock verified ${entry.brand} student discount codes, promo deals, and student perks. Updated for 2026.`)}
                 </p>
               </div>
             </div>
@@ -733,9 +819,9 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                 </button>
               )}
               <ShareDealButton
-                title={entry.title}
+                title={displayTitle}
                 brand={entry.brand}
-                discountBadge={entry.discountBadge}
+                discountBadge={displayBadge}
                 className="w-full md:w-auto"
               />
               <button
@@ -751,7 +837,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                 }`}
               >
                 <Bookmark className={`h-4 w-4 shrink-0 ${saved ? 'fill-current' : ''}`} />
-                <span>{saved ? 'Saved' : 'Save Deal'}</span>
+                <span>{saved ? t('Saved', 'Zapisano') : t('Save Deal', 'Zapisz okazję')}</span>
               </button>
             </div>
           </div>
@@ -766,8 +852,12 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
           <section className="swd-card-shadow rounded-[10px] border border-white bg-white p-6 sm:p-7 dark:border-purple-900/50 dark:bg-[#1B1226]">
             <h2 className="text-xl font-bold text-[#020202] dark:text-white">
               {isLocal
-                ? `How to Claim ${entry.brand} In-Store`
-                : `All ${entry.brand} Discount Codes & Offers`}
+                ? isPl
+                  ? `Jak odebrać zniżkę w ${entry.brand} na miejscu`
+                  : `How to Claim ${entry.brand} In-Store`
+                : isPl
+                  ? `Wszystkie kody rabatowe i oferty ${entry.brand}`
+                  : `All ${entry.brand} Discount Codes & Offers`}
             </h2>
 
             {isAdmin && linkAlert && (linkAlert.status === 'broken' || linkAlert.status === 'warning') && (
@@ -820,20 +910,22 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#741FA2] px-3 py-1 text-xs font-bold text-white">
                       <Zap className="h-3.5 w-3.5 fill-current" />
-                      {entry.discountBadge}
+                      {displayBadge}
                     </span>
                     {requiresVerification && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#741FA2]/12 px-2.5 py-1 text-[11px] font-bold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
                         <Lock className="h-3 w-3" />
-                        Verified Students Only
+                        {t('Verified Students Only', 'Tylko dla zweryfikowanych studentów')}
                       </span>
                     )}
                   </div>
                   <h3 className="mt-2.5 text-lg font-bold text-[#020202] dark:text-white">
-                    {entry.title}
+                    {displayTitle}
                   </h3>
                   <p className="mt-1 text-xs text-[#3F3F3F] dark:text-slate-300">
-                    {verifiedTotal.toLocaleString()} students verified this deal &middot; 100% Free
+                    {isPl
+                      ? `${verifiedTotal.toLocaleString()} studentów potwierdziło tę ofertę · 100% za darmo`
+                      : `${verifiedTotal.toLocaleString()} students verified this deal · 100% Free`}
                   </p>
                 </div>
 
@@ -843,41 +935,44 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                       {promoCode && (
                         <span className="inline-flex items-center gap-1.5 rounded-[8px] border-2 border-dashed border-[#741FA2]/40 bg-white px-3.5 py-2 font-mono text-xs font-bold tracking-wider text-slate-400 dark:bg-[#120B1A] dark:text-slate-400">
                           <Lock className="h-3.5 w-3.5 text-[#741FA2]" />
-                          LOCKED
+                          {t('LOCKED', 'ZABLOKOWANY')}
                         </span>
                       )}
                       {verifiedEmail && userRole === 'business' ? (
                         <span className="rounded-full border border-[#741FA2]/30 bg-white px-4 py-2 text-xs font-semibold text-[#741FA2] dark:bg-[#120B1A] dark:text-purple-200">
-                          Student Account Required
+                          {t('Student Account Required', 'Wymagane konto studenta')}
                         </span>
                       ) : verifiedEmail ? (
                         <Link
-                          to="/verify"
+                          to={l('/verify')}
                           className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D]"
                         >
                           <Lock className="h-3.5 w-3.5" />
-                          Verify Student Education Email
+                          {t('Verify Student Education Email', 'Zweryfikuj studencki e-mail')}
                         </Link>
                       ) : (
                         <>
                           <Link
-                            to="/join-now"
+                            to={l('/join-now')}
                             className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D]"
                           >
                             <Lock className="h-3.5 w-3.5" />
-                            Verify &amp; Unlock Free
+                            {t('Verify & Unlock Free', 'Zweryfikuj i odblokuj za darmo')}
                           </Link>
                           <Link
-                            to="/login?redirect=/student-portal"
+                            to={l('/login?redirect=/student-portal')}
                             className="inline-flex items-center justify-center rounded-full border border-[#741FA2]/35 bg-white px-4 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/8 dark:bg-[#120B1A] dark:text-purple-200"
                           >
-                            Log In
+                            {t('Log In', 'Zaloguj się')}
                           </Link>
                         </>
                       )}
                     </div>
                     <p className="text-[11px] font-medium text-[#3F3F3F] dark:text-slate-400">
-                      Sign in as a verified student to reveal &amp; claim this offer.
+                      {t(
+                        'Sign in as a verified student to reveal & claim this offer.',
+                        'Zaloguj się jako zweryfikowany student, aby odkryć i odebrać tę ofertę.',
+                      )}
                     </p>
                   </div>
                 ) : promoCode ? (
@@ -893,7 +988,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                           className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D] cursor-pointer"
                         >
                           {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                          {copied ? 'Copied!' : 'Copy Code'}
+                          {copied ? t('Copied!', 'Skopiowano!') : t('Copy Code', 'Kopiuj kod')}
                         </button>
                       ) : (
                         <button
@@ -902,7 +997,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                           className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D] cursor-pointer"
                         >
                           <Sparkles className="h-4 w-4 text-[#00E5FF]" />
-                          Reveal Code
+                          {t('Reveal Code', 'Odkryj kod')}
                         </button>
                       )}
                     </div>
@@ -913,7 +1008,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                       onClick={() => trackDealEvent(kind, entry.slug, 'click')}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
                     >
-                      Go to {entry.brand}
+                      {isPl ? `Przejdź do ${entry.brand}` : `Go to ${entry.brand}`}
                       <ExternalLink className="h-3.5 w-3.5" />
                     </a>
                   </div>
@@ -926,11 +1021,14 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                       onClick={() => trackDealEvent(kind, entry.slug, 'click')}
                       className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D]"
                     >
-                      Claim Deal at {entry.brand}
+                      {isPl ? `Odbierz zniżkę w ${entry.brand}` : `Claim Deal at ${entry.brand}`}
                       <ExternalLink className="h-4 w-4" />
                     </a>
                     <span className="text-[11px] font-medium text-[#3F3F3F] dark:text-slate-400">
-                      No code required &mdash; student offer applies via link
+                      {t(
+                        'No code required — student offer applies via link',
+                        'Bez kodu rabatowego, zniżka aktywuje się po przejściu przez link',
+                      )}
                     </span>
                   </div>
                 ) : (
@@ -945,39 +1043,44 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                         className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D] cursor-pointer"
                       >
                         <QrCode className="h-4 w-4 text-[#00E5FF]" />
-                        Redeem In-Store with WOW ID
+                        {t('Redeem In-Store with WOW ID', 'Odbierz na miejscu z WOW ID')}
                       </button>
                     ) : verifiedEmail ? (
                       <Link
-                        to="/verify"
+                        to={l('/verify')}
                         onClick={() => trackDealEvent(kind, entry.slug, 'click')}
                         className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D]"
                       >
                         <QrCode className="h-4 w-4 text-[#00E5FF]" />
-                        Verify Student Email for WOW ID
+                        {t('Verify Student Email for WOW ID', 'Zweryfikuj e-mail dla WOW ID')}
                       </Link>
                     ) : (
                       <Link
-                        to="/join-now"
+                        to={l('/join-now')}
                         onClick={() => trackDealEvent(kind, entry.slug, 'click')}
                         className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D]"
                       >
                         <QrCode className="h-4 w-4 text-[#00E5FF]" />
-                        Get Free WOW ID QR Pass
+                        {t('Get Free WOW ID QR Pass', 'Odbierz darmową kartę QR WOW ID')}
                       </Link>
                     )}
                     <span className="text-[11px] font-medium text-[#3F3F3F] dark:text-slate-400">
                       {isStudentVerified && wowId
-                        ? `Show your WOW ID (${wowId}) QR code at counter · NFC coming soon`
-                        : 'Verified students get a free WOW ID QR code for in-store redemption'}
+                        ? isPl
+                          ? `Pokaż kod QR WOW ID (${wowId}) przy kasie`
+                          : `Show your WOW ID (${wowId}) QR code at counter · NFC coming soon`
+                        : t(
+                            'Verified students get a free WOW ID QR code for in-store redemption',
+                            'Zweryfikowani studenci otrzymują darmową kartę QR WOW ID do zniżek stacjonarnych',
+                          )}
                     </span>
                     <Link
-                      to="/local-deals"
+                      to={l('/local-deals')}
                       onClick={() => trackDealEvent(kind, entry.slug, 'click')}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
                     >
                       <MapPin className="h-3.5 w-3.5" />
-                      View on Local Deals Map
+                      {t('View on Local Deals Map', 'Zobacz na mapie zniżek')}
                     </Link>
                   </div>
                 )}
@@ -994,7 +1097,11 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
               </ul>
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#741FA2]/15 pt-3.5 text-xs text-[#3F3F3F] dark:text-slate-400">
-                <span>Did this {entry.brand} student deal work for you?</span>
+                <span>
+                  {isPl
+                    ? `Czy zniżka studencka ${entry.brand} zadziałała?`
+                    : `Did this ${entry.brand} student deal work for you?`}
+                </span>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
@@ -1007,7 +1114,9 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                     }`}
                   >
                     <ThumbsUp className="h-3.5 w-3.5" />
-                    {upvoted ? 'Verified! Thanks' : 'Yes, it worked!'}
+                    {upvoted
+                      ? t('Verified! Thanks', 'Potwierdzono! Dzięki')
+                      : t('Yes, it worked!', 'Tak, zadziałało!')}
                   </button>
                   {/^https?:\/\//i.test(outboundUrl) && (
                     <button
@@ -1022,10 +1131,10 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                     >
                       <Flag className="h-3 w-3" />
                       {linkReported
-                        ? 'Link Reported'
+                        ? t('Link Reported', 'Zgłoszono link')
                         : reportingBrokenLink
-                          ? 'Reporting...'
-                          : 'Report broken link'}
+                          ? t('Reporting...', 'Wysyłanie...')
+                          : t('Report broken link', 'Zgłoś niedziałający link')}
                     </button>
                   )}
                 </div>
@@ -1033,12 +1142,15 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
             </div>
 
             <p className="mt-4 text-xs text-[#3F3F3F] dark:text-slate-400">
-              When you buy through links on Student Wow Deals{' '}
+              {t(
+                'When you buy through links on Student Wow Deals',
+                'Gdy kupujesz przez linki w Student Wow Deals,',
+              )}{' '}
               <Link
-                to="/terms-and-conditions"
+                to={l('/terms-and-conditions')}
                 className="font-medium text-[#741FA2] underline hover:text-[#54366D] dark:text-purple-300"
               >
-                we may earn a commission.
+                {t('we may earn a commission.', 'możemy otrzymać prowizję partnerską.')}
               </Link>
             </p>
           </section>
@@ -1055,7 +1167,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                 </span>
                 <div className="min-w-0">
                   <h2 className="text-lg font-bold text-[#020202] dark:text-white">
-                    Location &amp; Map
+                    {t('Location & Map', 'Lokalizacja i mapa')}
                   </h2>
                   <p className="mt-1 text-sm leading-snug text-[#3F3F3F] dark:text-slate-300">
                     {entry.brand} &middot; {googleMapsInfo.label}
@@ -1083,7 +1195,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                   className="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#741FA2] px-5 text-sm font-semibold text-white shadow-2xs transition hover:bg-[#54366D]"
                 >
                   <Navigation className="h-4 w-4 shrink-0" />
-                  <span>Get Directions</span>
+                  <span>{t('Get Directions', 'Wyznacz trasę')}</span>
                 </a>
                 <a
                   href={googleMapsInfo.mapsUrl}
@@ -1092,7 +1204,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                   onClick={() => trackDealEvent(kind, entry.slug, 'click')}
                   className="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-white px-5 text-sm font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-slate-200"
                 >
-                  <span>Open in Google Maps</span>
+                  <span>{t('Open in Google Maps', 'Otwórz w Mapach Google')}</span>
                   <ExternalLink className="h-4 w-4 shrink-0" />
                 </a>
               </div>
@@ -1104,7 +1216,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-bold text-[#020202] dark:text-white">
-                  Student Reviews for {entry.brand}
+                  {isPl ? `Opinie studentów o ${entry.brand}` : `Student Reviews for ${entry.brand}`}
                 </h2>
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   <div className="flex items-center gap-0.5 text-amber-400" aria-label={`Rated ${displayRatingValue} out of 5`}>
@@ -1123,7 +1235,9 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                     {displayRatingValue} / 5
                   </span>
                   <span className="text-xs text-[#3F3F3F] dark:text-slate-400">
-                    ({displayReviewCount} student {displayReviewCount === 1 ? 'review' : 'reviews'})
+                    {isPl
+                      ? `(${displayReviewCount} opinii studentów)`
+                      : `(${displayReviewCount} student ${displayReviewCount === 1 ? 'review' : 'reviews'})`}
                   </span>
                 </div>
               </div>
@@ -1134,7 +1248,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                 className="inline-flex items-center gap-1.5 rounded-full border border-[#741FA2]/30 bg-[#741FA2]/5 px-4 py-2 text-xs font-bold text-[#741FA2] transition hover:bg-[#741FA2] hover:text-white cursor-pointer dark:border-purple-500/40 dark:bg-purple-500/15 dark:text-purple-200"
               >
                 <Star className="h-3.5 w-3.5" />
-                {reviewFormOpen ? 'Cancel' : 'Write a Review'}
+                {reviewFormOpen ? t('Cancel', 'Anuluj') : t('Write a Review', 'Dodaj opinię')}
               </button>
             </div>
 
@@ -1142,10 +1256,17 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
               <div className="mt-4 flex items-start gap-3 rounded-[10px] border border-amber-300/80 bg-amber-50 p-4 dark:border-amber-700/60 dark:bg-amber-950/30">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
                 <div className="min-w-0 flex-1 text-xs leading-relaxed text-amber-950 dark:text-amber-100">
-                  <p className="font-bold">Thank you! Your review is pending admin moderation.</p>
+                  <p className="font-bold">
+                    {t(
+                      'Thank you! Your review is pending admin moderation.',
+                      'Dziękujemy! Twoja opinia czeka na moderację.',
+                    )}
+                  </p>
                   <p className="mt-0.5 text-amber-900/90 dark:text-amber-200/90">
-                    All student reviews are checked by our team before going live. Once approved, it
-                    will appear publicly below.
+                    {t(
+                      'All student reviews are checked by our team before going live. Once approved, it will appear publicly below.',
+                      'Wszystkie opinie są sprawdzane przed publikacją. Po akceptacji pojawi się publicznie poniżej.',
+                    )}
                   </p>
                 </div>
               </div>
@@ -1159,7 +1280,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="text-xs font-bold text-[#181818] dark:text-slate-200">
-                      Your Rating:
+                      {t('Your Rating:', 'Twoja ocena:')}
                     </span>
                     <div className="flex items-center gap-1">
                       {[1, 2, 3, 4, 5].map((star) => (
@@ -1187,7 +1308,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                     type="text"
                     value={reviewName}
                     onChange={(e) => setReviewName(e.target.value)}
-                    placeholder="Your name (e.g. Alex M.)"
+                    placeholder={t('Your name (e.g. Alex M.)', 'Twoje imię (np. Kasia M.)')}
                     maxLength={80}
                     className="h-9 w-full rounded-[8px] border border-slate-200 bg-white px-3 text-xs text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-white"
                   />
@@ -1197,8 +1318,8 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                     onChange={(e) => setReviewInstitution(e.target.value)}
                     placeholder={
                       institutionName
-                        ? `University (${institutionName})`
-                        : 'University / College (optional)'
+                        ? `${t('University', 'Uczelnia')} (${institutionName})`
+                        : t('University / College (optional)', 'Uczelnia / szkoła (opcjonalnie)')
                     }
                     maxLength={120}
                     className="h-9 w-full rounded-[8px] border border-slate-200 bg-white px-3 text-xs text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-white"
@@ -1214,7 +1335,11 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                     setReviewText(e.target.value);
                     if (reviewError) setReviewError('');
                   }}
-                  placeholder={`Share how the ${entry.brand} student discount worked for you (at least 10 characters)...`}
+                  placeholder={
+                    isPl
+                      ? `Napisz, jak zadziałała zniżka studencka w ${entry.brand} (min. 10 znaków)...`
+                      : `Share how the ${entry.brand} student discount worked for you (at least 10 characters)...`
+                  }
                   className="w-full rounded-[8px] border border-slate-200 bg-white p-3 text-xs text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-white"
                 />
                 {reviewError && (
@@ -1224,14 +1349,19 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[11px] text-[#3F3F3F] dark:text-slate-400">
-                    New reviews are held in pending moderation until approved.
+                    {t(
+                      'New reviews are held in pending moderation until approved.',
+                      'Nowe opinie czekają na zatwierdzenie przez moderatora.',
+                    )}
                   </p>
                   <button
                     type="submit"
                     disabled={reviewSubmitting}
                     className="rounded-full bg-[#741FA2] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#54366D] disabled:opacity-60 cursor-pointer"
                   >
-                    {reviewSubmitting ? 'Submitting...' : 'Submit for Moderation'}
+                    {reviewSubmitting
+                      ? t('Submitting...', 'Wysyłanie...')
+                      : t('Submit for Moderation', 'Wyślij opinię')}
                   </button>
                 </div>
               </form>
@@ -1326,13 +1456,13 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
           {/* Terms & Conditions */}
           <section className="swd-card-shadow rounded-[10px] border border-white bg-white p-6 sm:p-7 dark:border-purple-900/50 dark:bg-[#1B1226]">
             <h2 className="text-lg font-bold text-[#020202] dark:text-white">
-              Terms &amp; Eligibility
+              {t('Terms & Eligibility', 'Warunki oferty')}
             </h2>
             <ul className="mt-3 space-y-2 text-sm leading-relaxed text-[#3F3F3F] dark:text-slate-300">
-              {terms.map((t) => (
-                <li key={t} className="flex items-start gap-2.5">
+              {terms.map((termItem) => (
+                <li key={termItem} className="flex items-start gap-2.5">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#741FA2]" />
-                  <span>{t}</span>
+                  <span>{termItem}</span>
                 </li>
               ))}
             </ul>
@@ -1341,7 +1471,9 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
           {/* Brand FAQs */}
           <section className="swd-card-shadow rounded-[10px] border border-white bg-white p-6 sm:p-7 dark:border-purple-900/50 dark:bg-[#1B1226]">
             <h2 className="text-lg font-bold text-[#020202] dark:text-white">
-              {entry.brand} Student Discount FAQs
+              {isPl
+                ? `Najczęstsze pytania o zniżkę ${entry.brand}`
+                : `${entry.brand} Student Discount FAQs`}
             </h2>
             <div className="mt-4 divide-y divide-slate-200/80 dark:divide-purple-900/50">
               {faqs.map((faq, idx) => {
@@ -1376,54 +1508,61 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
         <aside className="min-w-0 space-y-6 lg:col-span-4">
           <div className="swd-card-shadow rounded-[10px] border border-white bg-white p-6 dark:border-purple-900/50 dark:bg-[#1B1226]">
             <h2 className="text-base font-bold text-[#020202] dark:text-white">
-              Deal Summary
+              {t('Deal Summary', 'Podsumowanie oferty')}
             </h2>
             <dl className="mt-4 space-y-3 text-sm">
               <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-purple-900/40">
-                <dt className="text-[#3F3F3F] dark:text-slate-400">Brand</dt>
+                <dt className="text-[#3F3F3F] dark:text-slate-400">{t('Brand', 'Marka')}</dt>
                 <dd className="font-semibold text-[#020202] dark:text-white">{entry.brand}</dd>
               </div>
               <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-purple-900/40">
-                <dt className="text-[#3F3F3F] dark:text-slate-400">Offer</dt>
-                <dd className="font-semibold text-[#741FA2] dark:text-purple-300">{entry.discountBadge}</dd>
+                <dt className="text-[#3F3F3F] dark:text-slate-400">{t('Offer', 'Zniżka')}</dt>
+                <dd className="font-semibold text-[#741FA2] dark:text-purple-300">{displayBadge}</dd>
               </div>
               <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-purple-900/40">
-                <dt className="text-[#3F3F3F] dark:text-slate-400">Category</dt>
+                <dt className="text-[#3F3F3F] dark:text-slate-400">{t('Category', 'Kategoria')}</dt>
                 <dd>
                   <Link
-                    to={`/discounts/${categoryInfo.id}`}
+                    to={l(`/discounts/${categoryInfo.id}`)}
                     className="font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
                   >
-                    {categoryInfo.name}
+                    {displayCategoryName}
                   </Link>
                 </dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-[#3F3F3F] dark:text-slate-400">Redemption</dt>
+                <dt className="text-[#3F3F3F] dark:text-slate-400">{t('Redemption', 'Realizacja')}</dt>
                 <dd className="font-semibold text-[#020202] dark:text-white">
-                  {isLocal ? 'In-Store (Student ID)' : 'Online Code / Link'}
+                  {isLocal
+                    ? t('In-Store (Student ID)', 'Na miejscu (legitymacja)')
+                    : t('Online Code / Link', 'Kod lub link online')}
                 </dd>
               </div>
             </dl>
           </div>
 
           <div className="swd-card-shadow rounded-[10px] bg-[#741FA2] p-6 text-white">
-            <h2 className="text-lg font-bold">Never miss a student drop</h2>
+            <h2 className="text-lg font-bold">
+              {t('Never miss a student drop', 'Nie przegap nowych zniżek')}
+            </h2>
             <p className="mt-2 text-sm leading-relaxed text-white/90">
-              Join Student Wow Deals free to save your favourite offers and unlock exclusive local campus deals.
+              {t(
+                'Join Student Wow Deals free to save your favourite offers and unlock exclusive local campus deals.',
+                'Dołącz za darmo do Student Wow Deals, zapisuj ulubione oferty i odbieraj ekskluzywne rabaty studenckie.',
+              )}
             </p>
             <div className="mt-5 flex flex-col gap-2.5">
               <Link
-                to="/join-now"
+                to={l('/join-now')}
                 className="inline-flex items-center justify-center rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#54366D] transition hover:bg-[#FAFAFA]"
               >
-                Join Now — It&apos;s Free
+                {t("Join Now — It's Free", 'Dołącz za darmo')}
               </Link>
               <Link
-                to="/brands"
+                to={l('/brands')}
                 className="inline-flex items-center justify-center rounded-full border border-white/40 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-white/15"
               >
-                Browse All 800+ Brands
+                {t('Browse All 800+ Brands', 'Przeglądaj ponad 800 marek')}
               </Link>
             </div>
           </div>
@@ -1436,14 +1575,16 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
           <div className="flex items-center justify-between gap-4">
             <h2 className="text-xl font-bold text-[#020202] dark:text-white">
               {isLocal
-                ? 'You May Also Be Interested In'
-                : `Interested in more ${categoryInfo.name} discounts?`}
+                ? t('You May Also Be Interested In', 'Może Cię również zainteresować')
+                : isPl
+                  ? `Więcej zniżek z kategorii ${displayCategoryName}`
+                  : `Interested in more ${categoryInfo.name} discounts?`}
             </h2>
             <Link
-              to={isLocal ? '/local-deals' : `/discounts/${categoryInfo.id}`}
+              to={l(isLocal ? '/local-deals' : `/discounts/${categoryInfo.id}`)}
               className="inline-flex items-center gap-0.5 text-sm font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
             >
-              View All
+              {t('View All', 'Zobacz wszystkie')}
               <ChevronRight className="h-4 w-4" />
             </Link>
           </div>
@@ -1452,7 +1593,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
             {relatedDeals.map((rel) => (
               <Link
                 key={rel.path}
-                to={rel.path}
+                to={l(rel.path)}
                 className="swd-card-shadow group flex min-w-0 max-w-full items-center gap-4 overflow-hidden rounded-[9px] border border-white bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
               >
                 <PartnerLogo
@@ -1463,10 +1604,10 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                 />
                 <div className="min-w-0 flex-1">
                   <span className="inline-block rounded-full bg-[#741FA2]/10 px-2 py-0.5 text-[11px] font-semibold text-[#741FA2] dark:text-purple-200">
-                    {rel.discountBadge}
+                    {tBadge(rel.discountBadge)}
                   </span>
                   <h3 className="mt-1 truncate text-sm font-bold text-[#020202] group-hover:text-[#741FA2] dark:text-white">
-                    {rel.title}
+                    {tDealTitle(rel.title, rel.brand)}
                   </h3>
                   {rel.location && (
                     <p className="mt-0.5 truncate text-xs text-[#3F3F3F] dark:text-slate-400">
@@ -1540,14 +1681,16 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
 
             <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-[#741FA2]/10 px-3 py-1 text-xs font-bold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
               <Zap className="h-3.5 w-3.5 fill-current" />
-              {entry.discountBadge}
+              {displayBadge}
             </span>
 
             <h3 className="mt-2.5 text-lg font-extrabold text-[#020202] dark:text-white">
-              Your {entry.brand} Student Code
+              {isPl ? `Twój kod studencki do ${entry.brand}` : `Your ${entry.brand} Student Code`}
             </h3>
             <p className="mt-1 text-xs text-[#3F3F3F] dark:text-slate-300">
-              Enter this code at {entry.brand} checkout to claim your student discount.
+              {isPl
+                ? `Wpisz ten kod w koszyku sklepu ${entry.brand}, aby odebrać zniżkę studencką.`
+                : `Enter this code at ${entry.brand} checkout to claim your student discount.`}
             </p>
 
             <div className="mt-4 rounded-[12px] border-2 border-dashed border-[#741FA2]/50 bg-[#FAF7FC] px-4 py-4 dark:border-purple-500/50 dark:bg-[#120B1A]">
@@ -1563,7 +1706,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                 className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[#741FA2]/35 bg-white px-5 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/8 cursor-pointer dark:border-purple-500/40 dark:bg-[#231833] dark:text-purple-200"
               >
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                {copied ? 'Copied!' : 'Copy Code'}
+                {copied ? t('Copied!', 'Skopiowano!') : t('Copy Code', 'Kopiuj kod')}
               </button>
               <a
                 href={outboundUrl}
@@ -1572,7 +1715,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                 onClick={() => trackDealEvent(kind, entry.slug, 'click')}
                 className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#741FA2] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D]"
               >
-                Go to {entry.brand}
+                {isPl ? `Przejdź do ${entry.brand}` : `Go to ${entry.brand}`}
                 <ExternalLink className="h-4 w-4" />
               </a>
             </div>

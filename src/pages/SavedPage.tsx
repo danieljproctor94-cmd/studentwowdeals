@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useCatalogDeals } from '../hooks/useCloudData';
 import { useApp } from '../context/AppContext';
+import { useLocale } from '../hooks/useLocale';
 import { DealCard } from '../components/DealCard';
 import { CountryFlag } from '../components/CountryFlag';
 import { ThemedSelect } from '../components/ThemedSelect';
@@ -55,6 +56,7 @@ export default function SavedPage() {
     clearVerification,
     pushToast,
   } = useApp();
+  const { l, t } = useLocale();
   const { entries: catalogEntries, deals } = useCatalogDeals();
 
   const meta = (user?.user_metadata ?? {}) as {
@@ -152,7 +154,7 @@ export default function SavedPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[#741FA2] dark:text-purple-300">
                     <Settings className="h-3.5 w-3.5" />
-                    My Profile &amp; Settings
+                    {t('My Profile & Settings', 'Mój profil i ustawienia')}
                   </span>
                   {isAdmin || userRole === 'admin' ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#741FA2] px-2.5 py-0.5 text-[11px] font-bold text-white">
@@ -162,20 +164,20 @@ export default function SavedPage() {
                   ) : userRole === 'business' ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">
                       <Briefcase className="h-3 w-3" />
-                      Business
+                      {t('Business', 'Partner')}
                     </span>
                   ) : isStudentVerified ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                       <GraduationCap className="h-3 w-3" />
-                      Verified Student
+                      {t('Verified Student', 'Zweryfikowany student')}
                     </span>
                   ) : (
                     <Link
-                      to="/verify"
+                      to={l('/verify')}
                       className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 hover:bg-amber-200 dark:bg-amber-950/60 dark:text-amber-300"
                     >
                       <GraduationCap className="h-3 w-3" />
-                      Not Verified &middot; Verify Now
+                      {t('Not Verified · Verify Now', 'Niezweryfikowane · Zweryfikuj')}
                     </Link>
                   )}
                 </div>
@@ -192,11 +194,11 @@ export default function SavedPage() {
 
             <div className="flex flex-wrap items-center gap-2.5">
               <Link
-                to="/student-portal"
+                to={l('/student-portal')}
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#54366D]"
               >
                 <GraduationCap className="h-4 w-4 text-[#00E5FF]" />
-                Student Portal
+                {t('Student Portal', 'Panel Studenta')}
               </Link>
 
               {isAdmin && (
@@ -216,7 +218,7 @@ export default function SavedPage() {
                   className="inline-flex items-center gap-1.5 rounded-full border border-[#741FA2]/30 bg-[#741FA2]/5 px-4 py-2.5 text-xs font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/12 cursor-pointer dark:border-purple-500/40 dark:bg-purple-500/15 dark:text-purple-200"
                 >
                   {editingProfile ? <X className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
-                  {editingProfile ? 'Cancel Edit' : 'Edit Profile'}
+                  {editingProfile ? t('Cancel Edit', 'Anuluj edycję') : t('Edit Profile', 'Edytuj profil')}
                 </button>
               )}
 
@@ -226,7 +228,7 @@ export default function SavedPage() {
                 className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
               >
                 {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+                {theme === 'dark' ? t('Light Mode', 'Tryb jasny') : t('Dark Mode', 'Tryb ciemny')}
               </button>
 
               {user && (
@@ -236,7 +238,7 @@ export default function SavedPage() {
                   className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
                 >
                   <KeyRound className="h-4 w-4" />
-                  Reset Password
+                  {t('Reset Password', 'Zmień hasło')}
                 </button>
               )}
 
@@ -246,7 +248,7 @@ export default function SavedPage() {
                 className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-rose-600 transition hover:border-rose-300 hover:bg-rose-50 cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-rose-400"
               >
                 <LogOut className="h-4 w-4" />
-                Sign Out
+                {t('Sign Out', 'Wyloguj się')}
               </button>
             </div>
           </div>
@@ -254,17 +256,21 @@ export default function SavedPage() {
           {!isStudentVerified && !isAdmin && (
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-amber-300/80 bg-amber-50/90 px-4 py-3 text-xs text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/35 dark:text-amber-100">
               <div>
-                <p className="font-bold">Account Status: Not Verified</p>
+                <p className="font-bold">
+                  {t('Account Status: Not Verified', 'Status konta: Niezweryfikowane')}
+                </p>
                 <p className="mt-0.5 text-amber-900/90 dark:text-amber-200/90">
-                  Enter your official student education email and complete 2-step email
-                  verification to unlock exclusive login deals.
+                  {t(
+                    'Enter your official student education email and complete 2-step email verification to unlock exclusive login deals.',
+                    'Podaj swój uczelniany adres e-mail i dokończ weryfikację, aby odblokować ekskluzywne kody studenckie.',
+                  )}
                 </p>
               </div>
               <Link
-                to="/verify"
+                to={l('/verify')}
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-amber-700"
               >
-                Verify Student Email
+                {t('Verify Student Email', 'Zweryfikuj e-mail studenta')}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -348,13 +354,16 @@ export default function SavedPage() {
         <div>
           <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#741FA2] dark:text-purple-300">
             <Bookmark className="h-4 w-4" />
-            Personal Watchlist
+            {t('Personal Watchlist', 'Twoja lista okazji')}
           </div>
           <h1 className="mt-1 text-3xl font-bold text-[#020202] dark:text-white">
-            Saved Deals ({savedDeals.length})
+            {t('Saved Deals', 'Zapisane okazje')} ({savedDeals.length})
           </h1>
           <p className="mt-1 text-sm text-[#3F3F3F] dark:text-slate-300">
-            Bookmark offers you want to redeem later. Saved automatically on this device.
+            {t(
+              'Bookmark offers you want to redeem later. Saved automatically on this device.',
+              'Zapisuj zniżki, z których chcesz skorzystać później.',
+            )}
           </p>
         </div>
 
@@ -365,7 +374,7 @@ export default function SavedPage() {
             className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 cursor-pointer sm:self-auto dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-300"
           >
             <X className="h-3.5 w-3.5" />
-            Clear All
+            {t('Clear All', 'Wyczyść wszystkie')}
           </button>
         )}
       </div>
@@ -380,16 +389,19 @@ export default function SavedPage() {
         <div className="swd-card-shadow mt-10 rounded-[9px] bg-white p-12 text-center dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
           <Bookmark className="mx-auto h-10 w-10 text-[#741FA2]/40" />
           <h2 className="mt-4 text-lg font-bold text-[#020202] dark:text-white">
-            No saved deals yet
+            {t('No saved deals yet', 'Brak zapisanych okazji')}
           </h2>
           <p className="mt-1 text-sm text-[#3F3F3F] dark:text-slate-300">
-            Tap the bookmark icon on any deal card to keep it handy for checkout.
+            {t(
+              'Tap the bookmark icon on any deal card to keep it handy for checkout.',
+              'Kliknij ikonę zakładki przy wybranej ofercie, aby mieć ją zawsze pod ręką.',
+            )}
           </p>
           <Link
-            to="/discounts"
+            to={l('/discounts')}
             className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#54366D]"
           >
-            Browse Deals
+            {t('Browse Deals', 'Przeglądaj zniżki')}
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

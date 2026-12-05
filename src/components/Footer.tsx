@@ -1,54 +1,60 @@
 import { Link } from 'react-router-dom';
 import { BrandLogo } from './BrandLogo';
+import { useLocale } from '../hooks/useLocale';
 
 const USEFUL_LINKS = [
-  { label: 'Local Deal Finder', to: '/local-deals/' },
-  { label: 'All Discounts', to: '/discounts/' },
-  { label: 'Food & Drink', to: '/discounts/food-drink/' },
-  { label: 'Entertainment', to: '/discounts/entertainment/' },
-  { label: 'Health & Fitness', to: '/discounts/health-fitness/' },
-  { label: 'Beauty & Fashion', to: '/discounts/fashion/' },
-  { label: 'Student Blog', to: '/blog/' },
-  { label: 'Business Login', to: '/business/login/' },
+  { label: 'Local Deal Finder', pl: 'Mapa Zniżek Lokalnych', to: '/local-deals/' },
+  { label: 'All Discounts', pl: 'Wszystkie Zniżki', to: '/discounts/' },
+  { label: 'Food & Drink', pl: 'Jedzenie i Napoje', to: '/discounts/food-drink/' },
+  { label: 'Entertainment', pl: 'Rozrywka i Tech', to: '/discounts/entertainment/' },
+  { label: 'Health & Fitness', pl: 'Zdrowie i Fitness', to: '/discounts/health-fitness/' },
+  { label: 'Beauty & Fashion', pl: 'Moda i Uroda', to: '/discounts/fashion/' },
+  { label: 'Student Blog', pl: 'Blog Studencki (EN)', to: '/blog/' },
+  { label: 'Business Login', pl: 'Logowanie dla Firm', to: '/business/login/' },
 ];
 
 const ABOUT_LINKS = [
-  { label: 'How It Works', to: '/how-it-works/' },
-  { label: 'About Us', to: '/about-us/' },
-  { label: 'Advertise', to: '/advertise/' },
-  { label: 'Contact Us', to: '/contact/' },
-  { label: 'Ad Disclosure', to: '/terms-and-conditions/#ad-disclosure' },
-  { label: 'Terms & Conditions', to: '/terms-and-conditions/' },
-  { label: 'Privacy Policy', to: '/privacy-policy/' },
-  { label: 'Our Sitemap', to: '/sitemap/' },
+  { label: 'How It Works', pl: 'Jak to działa', to: '/how-it-works/' },
+  { label: 'About Us', pl: 'O nas', to: '/about-us/' },
+  { label: 'Advertise', pl: 'Reklama dla firm', to: '/advertise/' },
+  { label: 'Contact Us', pl: 'Kontakt', to: '/contact/' },
+  { label: 'Ad Disclosure', pl: 'Informacja o reklamach', to: '/terms-and-conditions/#ad-disclosure' },
+  { label: 'Terms & Conditions', pl: 'Regulamin', to: '/terms-and-conditions/' },
+  { label: 'Privacy Policy', pl: 'Polityka prywatności', to: '/privacy-policy/' },
+  { label: 'Our Sitemap', pl: 'Mapa strony', to: '/sitemap/' },
 ];
 
 const COUNTRY_LINKS = [
-  { label: 'Australia', to: '/au/' },
-  { label: 'New Zealand', to: '/nz/' },
-  { label: 'United Kingdom', to: '/uk/' },
-  { label: 'United States', to: '/us/' },
-  { label: 'Canada', to: '/ca/' },
-  { label: 'Denmark', to: '/studierabatter/' },
-  { label: 'Spain', to: '/descuento-estudiantes/' },
-  { label: 'France', to: '/fr/' },
-  { label: 'Thailand', to: '/th/' },
-  { label: 'Polska', to: '/pl/' },
-  { label: 'All Countries', to: '/country-list/' },
+  { label: 'Australia', pl: 'Australia', to: '/au/' },
+  { label: 'New Zealand', pl: 'Nowa Zelandia', to: '/nz/' },
+  { label: 'United Kingdom', pl: 'Wielka Brytania', to: '/uk/' },
+  { label: 'United States', pl: 'Stany Zjednoczone', to: '/us/' },
+  { label: 'Canada', pl: 'Kanada', to: '/ca/' },
+  { label: 'Denmark', pl: 'Dania', to: '/studierabatter/' },
+  { label: 'Spain', pl: 'Hiszpania', to: '/descuento-estudiantes/' },
+  { label: 'France', pl: 'Francja', to: '/fr/' },
+  { label: 'Thailand', pl: 'Tajlandia', to: '/th/' },
+  { label: 'Polska', pl: 'Polska', to: '/pl/' },
+  { label: 'All Countries', pl: 'Wszystkie kraje', to: '/country-list/' },
 ];
 
 export function Footer() {
+  const { isPl, l, t } = useLocale();
+
   return (
     <footer className="cv-auto bg-[#741FA2] text-white">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand Column */}
           <div>
-            <Link to="/" className="inline-flex items-center" aria-label="Student Wow Deals">
+            <Link to={l('/')} className="inline-flex items-center" aria-label="Student Wow Deals">
               <BrandLogo className="h-9 w-auto" />
             </Link>
             <p className="mt-4 text-[15px] leading-[24px] text-white/95">
-              Discover hundreds of exclusive student discounts, events and accommodation from your favorite brands online and in-store using the local deals locator.
+              {t(
+                'Discover hundreds of exclusive student discounts, events and accommodation from your favorite brands online and in-store using the local deals locator.',
+                'Odkryj setki sprawdzonych zniżek studenckich, kodów rabatowych, wydarzeń i ofert zakwaterowania online oraz stacjonarnie.',
+              )}
             </p>
             <div className="mt-5">
               <div className="flex items-center gap-3">
@@ -84,12 +90,14 @@ export function Footer() {
 
           {/* Column 1 — Useful links */}
           <div>
-            <h3 className="text-base font-bold text-white">Useful links</h3>
+            <h3 className="text-base font-bold text-white">
+              {t('Useful links', 'Przydatne linki')}
+            </h3>
             <ul className="mt-4 space-y-2.5 text-[15px] text-white/95">
               {USEFUL_LINKS.map((item) => (
                 <li key={item.label}>
-                  <Link to={item.to} className="transition hover:text-[#00E5FF] hover:underline">
-                    {item.label}
+                  <Link to={l(item.to)} className="transition hover:text-[#00E5FF] hover:underline">
+                    {isPl ? item.pl : item.label}
                   </Link>
                 </li>
               ))}
@@ -98,12 +106,12 @@ export function Footer() {
 
           {/* Column 2 — About us */}
           <div>
-            <h3 className="text-base font-bold text-white">About us</h3>
+            <h3 className="text-base font-bold text-white">{t('About us', 'O nas')}</h3>
             <ul className="mt-4 space-y-2.5 text-[15px] text-white/95">
               {ABOUT_LINKS.map((item) => (
                 <li key={item.label}>
-                  <Link to={item.to} className="transition hover:text-[#00E5FF] hover:underline">
-                    {item.label}
+                  <Link to={l(item.to)} className="transition hover:text-[#00E5FF] hover:underline">
+                    {isPl ? item.pl : item.label}
                   </Link>
                 </li>
               ))}
@@ -114,7 +122,7 @@ export function Footer() {
                   rel="noopener noreferrer"
                   className="transition hover:text-[#00E5FF] hover:underline"
                 >
-                  Climate Positive Website
+                  {t('Climate Positive Website', 'Strona przyjazna klimatowi')}
                 </a>
               </li>
             </ul>
@@ -122,12 +130,17 @@ export function Footer() {
 
           {/* Column 3 — Select a country */}
           <div>
-            <h3 className="text-base font-bold text-white">Select a country</h3>
+            <h3 className="text-base font-bold text-white">
+              {t('Select a country', 'Wybierz kraj')}
+            </h3>
             <ul className="mt-4 space-y-2.5 text-[15px] text-white/95">
               {COUNTRY_LINKS.map((item) => (
                 <li key={item.label}>
-                  <Link to={item.to} className="transition hover:text-[#00E5FF] hover:underline">
-                    {item.label}
+                  <Link
+                    to={item.to === '/country-list/' ? l(item.to) : item.to}
+                    className="transition hover:text-[#00E5FF] hover:underline"
+                  >
+                    {isPl ? item.pl : item.label}
                   </Link>
                 </li>
               ))}
@@ -136,7 +149,10 @@ export function Footer() {
         </div>
 
         <div className="mt-12 border-t border-white/25 pt-6 text-center text-[15px] text-white/95 sm:flex sm:items-center sm:justify-between sm:text-left">
-          <p>&copy; 2026 Student Wow Deals. All Rights reserved.</p>
+          <p>
+            &copy; 2026 Student Wow Deals.{' '}
+            {t('All Rights reserved.', 'Wszelkie prawa zastrzeżone.')}
+          </p>
           <p className="mt-2 text-xs text-white/80 sm:mt-0">
             ABN 68 857 006 693 &middot; Sippy Downs, QLD Australia
           </p>

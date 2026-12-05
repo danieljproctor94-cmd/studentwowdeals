@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useCatalogDeals, useCountries } from '../hooks/useCloudData';
 import { useApp } from '../context/AppContext';
+import { useLocale } from '../hooks/useLocale';
 import { DealCard } from '../components/DealCard';
 import { CountryFlag } from '../components/CountryFlag';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
@@ -33,6 +34,7 @@ export default function CountryListPage({ forcedCode }: CountryListPageProps = {
   const { countries } = useCountries();
   const { entries: catalogEntries, deals } = useCatalogDeals();
   const { setCountryCode } = useApp();
+  const { isPl, t } = useLocale();
   const activeCountry = countries.find((c) => c.code.toLowerCase() === code);
   const countryDetail = getCountryDetail(activeCountry?.code);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -394,13 +396,16 @@ export default function CountryListPage({ forcedCode }: CountryListPageProps = {
           <div className="border-b border-slate-200/80 pb-6 dark:border-purple-900/50">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#741FA2] dark:text-purple-300">
               <Globe className="h-4 w-4" />
-              Global Student Discounts
+              {t('Global Student Discounts', 'Zniżki studenckie na świecie')}
             </span>
             <h1 className="mt-1 text-3xl font-bold text-[#020202] sm:text-4xl dark:text-white">
-              Select Your Country
+              {t('Select Your Country', 'Wybierz swój kraj')}
             </h1>
             <p className="mt-2 text-[15px] text-[#3F3F3F] dark:text-slate-300">
-              Choose your country to browse local in-store deals and region-specific student codes.
+              {t(
+                'Choose your country to browse local in-store deals and region-specific student codes.',
+                'Wybierz kraj, aby przeglądać lokalne zniżki stacjonarne i regionalne kody studenckie.',
+              )}
             </p>
           </div>
 
@@ -449,7 +454,9 @@ export default function CountryListPage({ forcedCode }: CountryListPageProps = {
                   <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#741FA2] dark:text-purple-300">
                     {country.code.toLowerCase() === 'pl'
                       ? 'Sprawdź oferty w Polsce'
-                      : `Explore ${country.name}`}
+                      : isPl
+                        ? `Zobacz: ${country.name}`
+                        : `Explore ${country.name}`}
                     <ChevronRight className="h-4 w-4" />
                   </span>
                 </div>

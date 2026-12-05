@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, Link2, Mail, MessageCircle, Share2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useLocale } from '../hooks/useLocale';
 
 interface ShareDealButtonProps {
   title: string;
@@ -15,11 +16,13 @@ export function ShareDealButton({
   title,
   brand,
   discountBadge,
-  heading = 'Share this deal',
+  heading,
   className = '',
   buttonClassName = '',
 }: ShareDealButtonProps) {
   const { pushToast } = useApp();
+  const { t } = useLocale();
+  const resolvedHeading = heading ?? t('Share this deal', 'Udostępnij tę okazję');
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [popoverStyle, setPopoverStyle] = useState<{ left?: number; width: number }>({
@@ -85,10 +88,16 @@ export function ShareDealButton({
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
-      pushToast({ title: `Copied ${brand} deal link!`, variant: 'success' });
+      pushToast({
+        title: t(`Copied ${brand} deal link!`, `Skopiowano link do okazji ${brand}!`),
+        variant: 'success',
+      });
       setTimeout(() => setCopied(false), 2200);
     } catch {
-      pushToast({ title: 'Copy the URL from your browser address bar.', variant: 'info' });
+      pushToast({
+        title: t('Copy the URL from your browser address bar.', 'Skopiuj adres z paska przeglądarki.'),
+        variant: 'info',
+      });
     }
   };
 
@@ -123,7 +132,7 @@ export function ShareDealButton({
         } ${buttonClassName}`}
       >
         <Share2 className="h-4 w-4 shrink-0" />
-        <span>Share</span>
+        <span>{t('Share', 'Udostępnij')}</span>
       </button>
 
       {open && (
@@ -136,7 +145,7 @@ export function ShareDealButton({
           className="swd-hero-shadow absolute top-full z-40 mt-2 rounded-[12px] border border-slate-200/90 bg-white p-3.5 text-[#181818] dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-100"
         >
           <p className="px-1 text-xs font-bold uppercase tracking-wider text-[#741FA2] dark:text-purple-300">
-            {heading}
+            {resolvedHeading}
           </p>
 
           {/* Social Share Grid */}
@@ -210,7 +219,7 @@ export function ShareDealButton({
               ) : (
                 <Link2 className="h-4 w-4 shrink-0 text-[#741FA2]" />
               )}
-              <span>{copied ? 'Copied!' : 'Copy Link'}</span>
+              <span>{copied ? t('Copied!', 'Skopiowano!') : t('Copy Link', 'Skopiuj link')}</span>
             </button>
           </div>
 
@@ -222,7 +231,7 @@ export function ShareDealButton({
               className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#54366D] cursor-pointer"
             >
               <Share2 className="h-3.5 w-3.5" />
-              <span>More Sharing Options...</span>
+              <span>{t('More Sharing Options...', 'Więcej opcji udostępniania...')}</span>
             </button>
           )}
         </div>

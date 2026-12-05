@@ -32,6 +32,8 @@ export interface PageSeoMetadata {
   ogImage: string;
   ogImageAlt: string;
   statusCode: 200 | 404;
+  htmlLang?: string;
+  ogLocale?: string;
   hreflangs?: HreflangAlternate[];
   jsonLd: Record<string, unknown>;
 }
@@ -166,6 +168,157 @@ const CATEGORY_SEO: Record<string, { title: string; description: string; image: 
     image: '/images/feat-travel-flights.jpg',
   },
 };
+
+const POLISH_CATEGORY_SEO: Record<string, { title: string; description: string }> = {
+  fashion: {
+    title: `Zniżki Studenckie Moda i Uroda ${CURRENT_YEAR} | Kody Rabatowe | Student Wow Deals`,
+    description:
+      'Najlepsze zniżki studenckie na modę, buty i kosmetyki online. Oszczędzaj w ASOS, Zalando, Nike, H&M, Vans i innych popularnych sklepach.',
+  },
+  'food-drink': {
+    title: `Zniżki Studenckie Jedzenie i Napoje ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Sprawdzone kody rabatowe dla studentów na jedzenie z dowozem, restauracje i kawiarnie, w tym Uber Eats, Wolt i popularne lokale.',
+  },
+  entertainment: {
+    title: `Zniżki Studenckie Rozrywka i Technologia ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Odkryj zniżki studenckie na elektronikę, oprogramowanie, streaming, kino i naukę. Oszczędzaj w Canva, ASUS, Spotify, Grammarly i innych markach.',
+  },
+  'health-fitness': {
+    title: `Zniżki Studenckie Zdrowie i Fitness ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Rabaty studenckie na odzież sportową, suplementy, siłownie i pielęgnację. Sprawdź oferty Decathlon, Myprotein i topowych marek fitness.',
+  },
+  'student-travel': {
+    title: `Zniżki Studenckie na Podróże, Loty i Hotele ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Tańsze loty, pociągi, hotele i autobusy dla studentów. Odbierz zniżki studenckie w Booking.com, FlixBus, Emirates, Trip.com i Uber.',
+  },
+};
+
+const POLISH_STATIC_SEO: Record<string, { title: string; description: string }> = {
+  '/discounts': {
+    title: `Wszystkie Zniżki Studenckie i Kody Rabatowe ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Przeglądaj ponad 950 zweryfikowanych zniżek studenckich i kodów rabatowych z kategorii moda, jedzenie, rozrywka, fitness, technologia i podróże.',
+  },
+  '/local-deals': {
+    title: `Mapa Zniżek Studenckich i Oferty Lokalne ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Korzystaj z interaktywnej mapy Student Wow Deals, aby odkrywać lokalne zniżki studenckie, wydarzenia i zakwaterowanie w pobliżu uczelni.',
+  },
+  '/brands': {
+    title: `Marki A–Z ze Zniżkami Studenckimi ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Przeglądaj alfabetyczną listę marek oferujących zniżki studenckie i kody rabatowe w Polsce oraz online.',
+  },
+  '/country-list': {
+    title: 'Wybierz Swój Kraj | Zniżki Studenckie na Świecie | Student Wow Deals',
+    description:
+      'Wybierz kraj, aby przeglądać lokalne zniżki studenckie i kody rabatowe w Polsce, Europie, Australii, Wielkiej Brytanii i Ameryce Północnej.',
+  },
+  '/student-accommodation': {
+    title: `Zakwaterowanie Studenckie i Akademiki ${CURRENT_YEAR} | Student Wow Deals`,
+    description:
+      'Porównaj sprawdzone akademiki prywatne i mieszkania studenckie z szybkim Wi-Fi i promocjami dla studentów.',
+  },
+  '/how-it-works': {
+    title: 'Jak to Działa | Darmowe Zniżki Studenckie | Student Wow Deals',
+    description:
+      'Dowiedz się, jak w 3 prostych krokach odbierać darmowe zniżki studenckie i kody rabatowe w Student Wow Deals.',
+  },
+  '/about-us': {
+    title: 'O nas | Student Wow Deals',
+    description:
+      'Poznaj Student Wow Deals. Od 2014 roku pomagamy ponad 400 000 studentów oszczędzać na zakupach online i stacjonarnych.',
+  },
+  '/advertise': {
+    title: 'Reklama dla Firm i Partnerstwa Studenckie | Student Wow Deals',
+    description:
+      'Dotrzyj do ponad 400 000 aktywnych studentów. Promuj swoją markę, zniżkę studencką lub wydarzenie w Student Wow Deals.',
+  },
+  '/add-listing': {
+    title: 'Dodaj Lokalną Zniżkę Studencką | Student Wow Deals',
+    description:
+      'Zgłoś zniżkę studencką, wydarzenie lub akademik i dotrzyj do studentów w swoim mieście.',
+  },
+  '/student-wow-deals-app': {
+    title: 'Pobierz Aplikację Student Wow Deals (iOS i Android)',
+    description:
+      'Miej ponad 500 kodów studenckich i mapę lokalnych zniżek zawsze pod ręką w aplikacji Student Wow Deals.',
+  },
+  '/contact': {
+    title: 'Kontakt | Student Wow Deals',
+    description:
+      'Skontaktuj się z zespołem Student Wow Deals w sprawie współpracy, zniżek lub wsparcia dla studentów.',
+  },
+  '/join-now': {
+    title: 'Dołącz za Darmo do Student Wow Deals',
+    description:
+      'Załóż darmowe konto studenckie w Student Wow Deals, zapisuj ulubione oferty i odblokuj ekskluzywne kody rabatowe.',
+  },
+  '/terms-and-conditions': {
+    title: 'Regulamin | Student Wow Deals',
+    description: 'Zapoznaj się z regulaminem korzystania z serwisu Student Wow Deals.',
+  },
+  '/privacy-policy': {
+    title: 'Polityka Prywatności | Student Wow Deals',
+    description: 'Dowiedz się, jak Student Wow Deals chroni prywatność użytkowników serwisu.',
+  },
+  '/sitemap': {
+    title: 'Mapa Strony | Student Wow Deals',
+    description: 'Pełny katalog stron, kategorii, krajów i marek ze zniżkami studenckimi w Student Wow Deals.',
+  },
+  '/login': {
+    title: 'Logowanie | Panel Studenta | Student Wow Deals',
+    description: 'Zaloguj się do Panelu Studenta, aby uzyskać dostęp do zapisanych ofert i ekskluzywnych kodów.',
+  },
+  '/student-portal': {
+    title: 'Panel Studenta i Ekskluzywne Kody | Student Wow Deals',
+    description: 'Twój panel studencki z ekskluzywnymi kodami rabatowymi, listą ulubionych i kartą WOW ID.',
+  },
+  '/verify': {
+    title: 'Weryfikacja Konta Studenta | Student Wow Deals',
+    description: 'Zweryfikuj swój uczelniany adres e-mail, aby odblokować wszystkie zniżki studenckie.',
+  },
+  '/saved': {
+    title: 'Zapisane Okazje | Student Wow Deals',
+    description: 'Twoje zapisane zniżki studenckie i kody rabatowe w jednym miejscu.',
+  },
+  '/my-account': {
+    title: 'Moje Konto i Ustawienia | Student Wow Deals',
+    description: 'Zarządzaj profilem, ustawieniami i zapisanymi zniżkami w Student Wow Deals.',
+  },
+};
+
+const POLISH_MIRROR_STATIC_PATHS = new Set<string>([
+  '/discounts',
+  '/local-deals',
+  '/brands',
+  '/country-list',
+  '/student-accommodation',
+  '/how-it-works',
+  '/about-us',
+  '/advertise',
+  '/add-listing',
+  '/student-wow-deals-app',
+  '/contact',
+  '/join-now',
+  '/terms-and-conditions',
+  '/privacy-policy',
+  '/sitemap',
+  '/jasper-ai',
+]);
+
+function hasPolishMirror(lowerPath: string): boolean {
+  if (POLISH_MIRROR_STATIC_PATHS.has(lowerPath)) return true;
+  if (lowerPath.startsWith('/discounts/') || lowerPath.startsWith('/discount/')) {
+    const segs = lowerPath.split('/').filter(Boolean);
+    return segs.length === 2;
+  }
+  return false;
+}
 
 const STATIC_PAGE_SEO: Record<
   string,
@@ -873,7 +1026,122 @@ export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN):
     rawPathname === '/' ? '/' : rawPathname.replace(/\/+$/, '') || '/';
   const lowerPath = cleanPath.toLowerCase();
 
-  // 1. Canonical Country Pages (/au, /uk, /descuento-estudiantes, /studierabatter, /nz, /us, /ca, /fr)
+  // 0. Full-Site Polish Localization (/pl/...)
+  if (lowerPath.startsWith('/pl/')) {
+    const innerPath = lowerPath.slice(3) || '/';
+    const base = resolveSeoForPath(innerPath, normalizedOrigin);
+    const plCanonical = toAbsolutePageUrl(normalizedOrigin, lowerPath);
+
+    if (base.statusCode === 404) {
+      return {
+        ...base,
+        title: 'Strona nie znaleziona | Student Wow Deals',
+        description:
+          'Nie znaleziono szukanej strony. Przeglądaj ponad 950 zweryfikowanych zniżek studenckich na Student Wow Deals.',
+        canonical: plCanonical,
+        htmlLang: 'pl',
+        ogLocale: 'pl_PL',
+      };
+    }
+
+    let plTitle = base.title;
+    let plDescription = base.description;
+
+    const innerSegs = innerPath.split('/').filter(Boolean);
+    if (POLISH_STATIC_SEO[innerPath]) {
+      plTitle = POLISH_STATIC_SEO[innerPath].title;
+      plDescription = POLISH_STATIC_SEO[innerPath].description;
+    } else if (
+      innerSegs[0] === 'discounts' &&
+      innerSegs.length === 2 &&
+      POLISH_CATEGORY_SEO[innerSegs[1]]
+    ) {
+      plTitle = POLISH_CATEGORY_SEO[innerSegs[1]].title;
+      plDescription = POLISH_CATEGORY_SEO[innerSegs[1]].description;
+    } else if (
+      innerPath === '/jasper-ai' ||
+      ((innerSegs[0] === 'discounts' || innerSegs[0] === 'discount') && innerSegs.length === 2)
+    ) {
+      const slug = innerPath === '/jasper-ai' ? 'jasper-ai' : innerSegs[1];
+      const entry =
+        innerSegs[0] === 'discount'
+          ? findSitemapDeal('local', slug)
+          : findSitemapDeal('online', slug);
+      const brandName =
+        entry?.brand ?? slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+      const badge = entry?.discountBadge ?? 'Zniżka studencka';
+      plTitle = `Zniżka studencka ${brandName} ${CURRENT_YEAR} | Kod rabatowy | Student Wow Deals`;
+      plDescription = `Odbierz zweryfikowaną zniżkę studencką ${brandName} (${badge}) w Polsce i online. Darmowe kody rabatowe i promocje dla studentów na Student Wow Deals.`;
+    }
+
+    const isIndexable = !base.robots.includes('noindex');
+    const hreflangs: HreflangAlternate[] | undefined =
+      isIndexable && hasPolishMirror(innerPath)
+        ? [
+            { hreflang: 'en', href: base.canonical },
+            { hreflang: 'pl-PL', href: plCanonical },
+            { hreflang: 'x-default', href: base.canonical },
+          ]
+        : undefined;
+
+    const baseGraph = Array.isArray((base.jsonLd as { '@graph'?: unknown[] })['@graph'])
+      ? ((base.jsonLd as { '@graph': Record<string, unknown>[] })['@graph']).map((node) => {
+          const copy = { ...node };
+          if (typeof copy.inLanguage === 'string') {
+            copy.inLanguage = 'pl-PL';
+          }
+          if (copy['@id'] === `${base.canonical}#webpage`) {
+            copy['@id'] = `${plCanonical}#webpage`;
+            copy.url = plCanonical;
+            copy.name = plTitle;
+            copy.description = plDescription;
+          }
+          return copy;
+        })
+      : [];
+
+    return {
+      ...base,
+      title: plTitle,
+      description: plDescription,
+      canonical: plCanonical,
+      htmlLang: 'pl',
+      ogLocale: 'pl_PL',
+      hreflangs,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': baseGraph,
+      },
+    };
+  }
+
+  // Wrap standard English resolver to automatically attach reciprocal en <-> pl-PL hreflangs
+  const result = resolveEnglishSeoForPath(cleanPath, lowerPath, normalizedOrigin);
+  if (
+    result.statusCode === 200 &&
+    !result.robots.includes('noindex') &&
+    !result.hreflangs &&
+    hasPolishMirror(lowerPath)
+  ) {
+    const plUrl = toAbsolutePageUrl(normalizedOrigin, `/pl${lowerPath}`);
+    return {
+      ...result,
+      hreflangs: [
+        { hreflang: 'en', href: result.canonical },
+        { hreflang: 'pl-PL', href: plUrl },
+        { hreflang: 'x-default', href: result.canonical },
+      ],
+    };
+  }
+  return result;
+}
+
+function resolveEnglishSeoForPath(
+  cleanPath: string,
+  lowerPath: string,
+  normalizedOrigin: string,
+): PageSeoMetadata {
+  // 1. Canonical Country Pages (/au, /uk, /descuento-estudiantes, /studierabatter, /nz, /us, /ca, /fr, /th, /pl)
   if (COUNTRY_SLUG_TO_CODE[lowerPath]) {
     const code = COUNTRY_SLUG_TO_CODE[lowerPath];
     const seo = COUNTRY_SEO[code];
@@ -925,6 +1193,8 @@ export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN):
       ogImage,
       ogImageAlt: `${seo.countryName} Student Discounts`,
       statusCode: 200,
+      htmlLang: code === 'pl' ? 'pl' : 'en',
+      ogLocale: code === 'pl' ? 'pl_PL' : 'en_US',
       hreflangs: buildCountryHreflangs(normalizedOrigin),
       jsonLd: {
         '@context': 'https://schema.org',

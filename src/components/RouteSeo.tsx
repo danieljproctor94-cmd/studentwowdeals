@@ -32,12 +32,13 @@ export function RouteSeo() {
         const seo = resolveSeoForPath(pathname, PRODUCTION_ORIGIN);
 
         document.title = seo.title;
+        document.documentElement.lang = seo.htmlLang ?? 'en';
         upsertMeta('name', 'description', seo.description);
         upsertMeta('name', 'robots', seo.robots);
         upsertLink('canonical', seo.canonical);
 
         // Open Graph
-        upsertMeta('property', 'og:locale', 'en_US');
+        upsertMeta('property', 'og:locale', seo.ogLocale ?? 'en_US');
         upsertMeta('property', 'og:type', seo.ogType);
         upsertMeta('property', 'og:title', seo.title);
         upsertMeta('property', 'og:description', seo.description);

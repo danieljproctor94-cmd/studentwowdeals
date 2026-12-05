@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, MapPin, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useLocale } from '../hooks/useLocale';
 import { CountryFlag } from './CountryFlag';
 import {
   getBestLocalDealsDestination,
@@ -32,6 +33,7 @@ export function GeoCountryBanner() {
   } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
+  const { isPl, t } = useLocale();
   const [dismissedKeys, setDismissedKeys] = useState<string[]>(() => readDismissedKeys());
 
   const routeCountries = getRouteCountryScope(location.pathname);
@@ -87,12 +89,30 @@ export function GeoCountryBanner() {
           </span>
           <div className="min-w-0 text-xs sm:text-sm">
             <p className="font-bold text-[#020202] dark:text-white">
-              Hey! It looks like you&apos;re in{' '}
-              <span className="text-[#741FA2] dark:text-[#00E5FF]">{detectedName}</span> currently.
+              {isPl ? (
+                <>
+                  Hej! Wygląda na to, że przebywasz obecnie w kraju:{' '}
+                  <span className="text-[#741FA2] dark:text-[#00E5FF]">{detectedName}</span>.
+                </>
+              ) : (
+                <>
+                  Hey! It looks like you&apos;re in{' '}
+                  <span className="text-[#741FA2] dark:text-[#00E5FF]">{detectedName}</span> currently.
+                </>
+              )}
             </p>
             <p className="mt-0.5 text-[#3F3F3F] dark:text-slate-300">
-              You&apos;re viewing a <strong>{pageCountryName}</strong> deal page — want to see local
-              &amp; global deals available in <strong>{detectedName}</strong>?
+              {isPl ? (
+                <>
+                  Przeglądasz polską wersję strony — chcesz zobaczyć oferty dostępne w{' '}
+                  <strong>{detectedName}</strong>?
+                </>
+              ) : (
+                <>
+                  You&apos;re viewing a <strong>{pageCountryName}</strong> deal page — want to see local
+                  &amp; global deals available in <strong>{detectedName}</strong>?
+                </>
+              )}
             </p>
           </div>
         </div>
@@ -104,7 +124,7 @@ export function GeoCountryBanner() {
             className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#54366D] cursor-pointer"
           >
             <MapPin className="h-3.5 w-3.5 text-[#00E5FF]" />
-            See {detectedName} Deals
+            {isPl ? `Zobacz oferty (${detectedName})` : `See ${detectedName} Deals`}
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
           <button
@@ -112,7 +132,7 @@ export function GeoCountryBanner() {
             onClick={handleDismiss}
             className="rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#3F3F3F] transition hover:border-[#741FA2]/40 hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-300"
           >
-            Stay here
+            {t('Stay here', 'Zostań tutaj')}
           </button>
           <button
             type="button"
