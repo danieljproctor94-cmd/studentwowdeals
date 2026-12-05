@@ -165,47 +165,101 @@ export interface AdminDealRecord {
   updatedAt?: string;
 }
 
+export interface DeletedDealEntry {
+  slug: string;
+  brand: string;
+  title: string;
+  category: CategoryId;
+  kind: DealKind;
+  fromPath: string;
+  redirectTo: string;
+  logoUrl?: string;
+  deletedAt: string;
+  source: 'cloud' | 'local';
+  snapshot?: AdminDealRecord;
+}
+
 interface DealOverrideStore {
   upserts: Record<string, AdminDealRecord>;
   deletedSlugs: string[];
   deletedRedirects: Record<string, string>;
+  deletedSnapshots: Record<string, DeletedDealEntry>;
 }
 
 const STORAGE_KEY = 'swd-admin-deal-overrides-v1';
 export const DEALS_UPDATED_EVENT = 'swd-deals-updated';
 
 // In-memory registry of globally deleted deals (synced from Supabase `deals` tombstone rows)
-const cloudDeletedRedirects = new Map<string, string>();
+const cloudDeletedDeals = new Map<string, DeletedDealEntry>();
 
-export function setCloudDeletedRedirects(
-  entries: Array<{ slug: string; redirectTo: string }>,
-): void {
-  cloudDeletedRedirects.clear();
+export function setCloudDeletedDeals(entries: DeletedDealEntry[]): void {
+  cloudDeletedDeals.clear();
   for (const entry of entries) {
     const key = entry.slug.trim().toLowerCase();
     if (key && entry.redirectTo) {
-      cloudDeletedRedirects.set(key, entry.redirectTo);
+      cloudDeletedDeals.set(key, { ...entry, slug: key, source: 'cloud' });
     }
   }
 }
 
-export function registerCloudDeletedRedirect(slug: string, redirectTo: string): void {
-  const key = slug.trim().toLowerCase();
-  if (key && redirectTo) {
-    cloudDeletedRedirects.set(key, redirectTo);
+export function registerCloudDeletedDeal(entry: DeletedDealEntry): void {
+  const key = entry.slug.trim().toLowerCase();
+  if (key && entry.redirectTo) {
+    cloudDeletedDeals.set(key, { ...entry, slug: key, source: 'cloud' });
   }
 }
 
 export function unregisterCloudDeletedRedirect(slug: string): void {
-  cloudDeletedRedirects.delete(slug.trim().toLowerCase());
+  cloudDeletedDeals.delete(slug.trim().toLowerCase());
 }
 
 export function getCloudDeletedRedirects(): Record<string, string> {
-  return Object.fromEntries(cloudDeletedRedirects.entries());
+  const out: Record<string, string> = {};
+  for (const [key, entry] of cloudDeletedDeals.entries()) {
+    out[key] = entry.redirectTo;
+  }
+  return out;
+}
+
+export function getAllDeletedDeals(): DeletedDealEntry[] {
+  const store = readDealOverrideStore();
+  const bySlug = new Map<string, DeletedDealEntry>();
+
+  for (const [key, entry] of cloudDeletedDeals.entries()) {
+    bySlug.set(key, entry);
+  }
+
+  for (const [slug, snap] of Object.entries(store.deletedSnapshots)) {
+    const key = slug.trim().toLowerCase();
+    if (!bySlug.has(key)) {
+      bySlug.set(key, { ...snap, slug: key, source: 'local' });
+    }
+  }
+
+  for (const rawSlug of store.deletedSlugs) {
+    const key = rawSlug.trim().toLowerCase();
+    if (!key || bySlug.has(key)) continue;
+    const redirectTo = store.deletedRedirects[key] || '/discounts/';
+    bySlug.set(key, {
+      slug: key,
+      brand: key,
+      title: key,
+      category: 'fashion',
+      kind: 'online',
+      fromPath: `/discounts/${key}/`,
+      redirectTo,
+      deletedAt: new Date().toISOString(),
+      source: 'local',
+    });
+  }
+
+  return Array.from(bySlug.values()).sort(
+    (a, b) => (Date.parse(b.deletedAt) || 0) - (Date.parse(a.deletedAt) || 0),
+  );
 }
 
 function emptyStore(): DealOverrideStore {
-  return { upserts: {}, deletedSlugs: [], deletedRedirects: {} };
+  return { upserts: {}, deletedSlugs: [], deletedRedirects: {}, deletedSnapshots: {} };
 }
 
 export function readDealOverrideStore(): DealOverrideStore {
@@ -220,6 +274,10 @@ export function readDealOverrideStore(): DealOverrideStore {
       deletedRedirects:
         parsed.deletedRedirects && typeof parsed.deletedRedirects === 'object'
           ? parsed.deletedRedirects
+          : {},
+      deletedSnapshots:
+        parsed.deletedSnapshots && typeof parsed.deletedSnapshots === 'object'
+          ? parsed.deletedSnapshots
           : {},
     };
   } catch {
@@ -252,11 +310,16 @@ export function saveLocalDealOverride(record: AdminDealRecord): void {
   };
   store.deletedSlugs = store.deletedSlugs.filter((s) => s !== key);
   delete store.deletedRedirects[key];
-  cloudDeletedRedirects.delete(key);
+  delete store.deletedSnapshots[key];
+  cloudDeletedDeals.delete(key);
   writeDealOverrideStore(store);
 }
 
-export function deleteLocalDealOverride(slug: string, redirectTo?: string): void {
+export function deleteLocalDealOverride(
+  slug: string,
+  redirectTo?: string,
+  snapshotEntry?: Omit<DeletedDealEntry, 'source'>,
+): void {
   const store = readDealOverrideStore();
   const key = slug.toLowerCase();
   delete store.upserts[key];
@@ -265,18 +328,28 @@ export function deleteLocalDealOverride(slug: string, redirectTo?: string): void
   }
   if (redirectTo) {
     store.deletedRedirects[key] = redirectTo;
-    cloudDeletedRedirects.set(key, redirectTo);
+  }
+  if (snapshotEntry) {
+    store.deletedSnapshots[key] = { ...snapshotEntry, slug: key, source: 'local' };
   }
   writeDealOverrideStore(store);
 }
 
-export function revertLocalDealOverride(slug: string): void {
+export function revertLocalDealOverride(slug: string, restoreSnapshot?: AdminDealRecord): void {
   const store = readDealOverrideStore();
   const key = slug.toLowerCase();
   delete store.upserts[key];
   store.deletedSlugs = store.deletedSlugs.filter((s) => s !== key);
   delete store.deletedRedirects[key];
-  cloudDeletedRedirects.delete(key);
+  delete store.deletedSnapshots[key];
+  cloudDeletedDeals.delete(key);
+  if (restoreSnapshot) {
+    store.upserts[key] = {
+      ...restoreSnapshot,
+      slug: key,
+      updatedAt: new Date().toISOString(),
+    };
+  }
   writeDealOverrideStore(store);
 }
 
@@ -422,7 +495,7 @@ export function applyOverridesToDeals(baseDeals: Deal[]): Deal[] {
   const store = readDealOverrideStore();
   const deleted = new Set([
     ...store.deletedSlugs.map((s) => s.toLowerCase()),
-    ...cloudDeletedRedirects.keys(),
+    ...cloudDeletedDeals.keys(),
   ]);
   const merged = new Map<string, Deal>();
 
@@ -448,7 +521,7 @@ export function mergeCatalogEntriesWithOverrides(
   const store = readDealOverrideStore();
   const deleted = new Set([
     ...store.deletedSlugs.map((s) => s.toLowerCase()),
-    ...cloudDeletedRedirects.keys(),
+    ...cloudDeletedDeals.keys(),
   ]);
   const cloudBySlug = new Map<string, Deal>(
     cloudDeals.map((d) => [d.slug.toLowerCase(), d]),
@@ -544,7 +617,7 @@ export function getLocalOverrideBySlug(slug: string): AdminDealRecord | undefine
 
 export function isSlugDeletedLocally(slug: string): boolean {
   const key = slug.toLowerCase();
-  if (cloudDeletedRedirects.has(key)) return true;
+  if (cloudDeletedDeals.has(key)) return true;
   const store = readDealOverrideStore();
   return store.deletedSlugs.includes(key);
 }
@@ -552,8 +625,8 @@ export function isSlugDeletedLocally(slug: string): boolean {
 export function getDeletedDealRedirect(slug: string): string | null {
   const key = slug.trim().toLowerCase();
   if (!key) return null;
-  const cloudTarget = cloudDeletedRedirects.get(key);
-  if (cloudTarget) return cloudTarget;
+  const cloudEntry = cloudDeletedDeals.get(key);
+  if (cloudEntry?.redirectTo) return cloudEntry.redirectTo;
   const store = readDealOverrideStore();
   if (store.deletedRedirects[key]) return store.deletedRedirects[key];
   if (store.deletedSlugs.includes(key)) return '/discounts/';

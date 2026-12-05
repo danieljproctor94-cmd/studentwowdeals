@@ -46,6 +46,7 @@ import { useApp } from '../context/AppContext';
 import { useDeals } from '../hooks/useCloudData';
 import {
   deleteDealInCloud,
+  fetchDeals,
   fetchIsCurrentUserAdmin,
   invalidateDealsCache,
   restoreDeletedDealInCloud,
@@ -58,6 +59,7 @@ import {
   DEAL_URL_SECTIONS,
   dealToAdminRecord,
   deleteLocalDealOverride,
+  getAllDeletedDeals,
   getCloudDeletedRedirects,
   getDealPathForKind,
   getDealSectionMeta,
@@ -68,6 +70,7 @@ import {
   saveLocalDealOverride,
   type AdminDealRecord,
   type DealKind,
+  type DeletedDealEntry,
 } from '../lib/dealOverrides';
 import { getCategoryDisplayName, getCategoryPagePath } from '../lib/routes';
 import {
@@ -85,6 +88,7 @@ import { ThemedSelect } from '../components/ThemedSelect';
 import { AdminPendingEditsModal } from '../components/AdminPendingEditsModal';
 import { AdminReviewsModal } from '../components/AdminReviewsModal';
 import { AdminLinkAlertsModal } from '../components/AdminLinkAlertsModal';
+import { AdminDeletedDealsModal } from '../components/AdminDeletedDealsModal';
 import { DealBusinessAssigner } from '../components/DealBusinessAssigner';
 import { fetchPendingReviewCount, SWD_REVIEWS_EVENT } from '../lib/dealReviews';
 import {
@@ -841,6 +845,7 @@ function AdminDealsDashboard({
   const [showReviewsModal, setShowReviewsModal] = useState(false);
   const [pendingReviewsCount, setPendingReviewsCount] = useState(0);
   const [showLinkAlertsModal, setShowLinkAlertsModal] = useState(false);
+  const [showDeletedModal, setShowDeletedModal] = useState(false);
   const [linkAlertsBySlug, setLinkAlertsBySlug] = useState<Map<string, DealLinkAlert>>(new Map());
   const [brokenLinksCount, setBrokenLinksCount] = useState(0);
   const [warningLinksCount, setWarningLinksCount] = useState(0);
@@ -927,6 +932,12 @@ function AdminDealsDashboard({
     }
     return map;
   }, [businessAssignments]);
+
+  const deletedDeals = useMemo<DeletedDealEntry[]>(() => {
+    void revision;
+    void liveDeals;
+    return getAllDeletedDeals();
+  }, [revision, liveDeals]);
 
   // Build unified editable list across ALL 958+ sitemap deals + Supabase deals + custom deals
   const allRows = useMemo<UnifiedDealRow[]>(() => {
@@ -1222,17 +1233,35 @@ function AdminDealsDashboard({
     const fromPath = getDealPathForKind(kind, slug);
     const redirectTo = getCategoryPagePath(category);
     const categoryLabel = getCategoryDisplayName(category);
+    const wasCustomOrEdited = !row.isCatalog || row.isLocallyModified || row.isCloudSynced;
 
     setDeletingDeal(true);
     try {
-      const cloudRes = await deleteDealInCloud(id, slug, { category, brand, title });
-      deleteLocalDealOverride(slug, cloudRes.redirectTo || redirectTo);
+      const cloudRes = await deleteDealInCloud(id, slug, {
+        category,
+        brand,
+        title,
+        record: row.record,
+        wasCustomOrEdited,
+      });
+      const finalTarget = cloudRes.redirectTo || redirectTo;
+      deleteLocalDealOverride(slug, finalTarget, {
+        slug: slug.toLowerCase(),
+        brand,
+        title,
+        category,
+        kind,
+        fromPath,
+        redirectTo: finalTarget,
+        logoUrl: row.record.logoUrl,
+        deletedAt: new Date().toISOString(),
+        snapshot: row.record,
+      });
       invalidateDealsCache();
       notifyDealsUpdated();
       setRevision((r) => r + 1);
       setConfirmDelete(null);
 
-      const finalTarget = cloudRes.redirectTo || redirectTo;
       setLastDeletedRedirect({
         brand,
         slug,
@@ -1247,8 +1276,8 @@ function AdminDealsDashboard({
           ? `Deleted "${brand}" — 301 Redirect Active`
           : `Deleted "${brand}" locally — Redirect Active`,
         description: cloudRes.ok
-          ? `Confirmed: ${fromPath} now permanently 301 redirects to ${finalTarget} (${categoryLabel}).`
-          : `${fromPath} redirects to ${finalTarget} in this browser. Enable Cloud Sync for global 301 redirects.`,
+          ? `Confirmed: ${fromPath} now permanently 301 redirects to ${finalTarget} (${categoryLabel}). You can undo anytime in Deleted / 301s.`
+          : `${fromPath} redirects to ${finalTarget} in this browser. You can undo anytime in Deleted / 301s.`,
         variant: cloudRes.ok ? 'success' : 'info',
       });
     } finally {
@@ -1256,20 +1285,30 @@ function AdminDealsDashboard({
     }
   };
 
-  const handleUndoDeletedRedirect = async () => {
-    if (!lastDeletedRedirect) return;
-    const { slug, brand } = lastDeletedRedirect;
-    await restoreDeletedDealInCloud(slug);
-    revertLocalDealOverride(slug);
+  const handleRestoreDeletedDeal = async (entry: Pick<DeletedDealEntry, 'slug' | 'brand' | 'snapshot'>) => {
+    const res = await restoreDeletedDealInCloud(entry.slug, entry.snapshot);
+    revertLocalDealOverride(entry.slug, res.restoredSnapshot);
     invalidateDealsCache();
     notifyDealsUpdated();
     setRevision((r) => r + 1);
-    setLastDeletedRedirect(null);
+    if (lastDeletedRedirect?.slug.toLowerCase() === entry.slug.toLowerCase()) {
+      setLastDeletedRedirect(null);
+    }
     pushToast({
-      title: `Restored "${brand}"`,
+      title: `Restored "${entry.brand}"`,
       description: 'Deal is live again and its 301 redirect has been removed.',
       variant: 'success',
     });
+  };
+
+  const handleUndoDeletedRedirect = async () => {
+    if (!lastDeletedRedirect) return;
+    const match = deletedDeals.find(
+      (d) => d.slug.toLowerCase() === lastDeletedRedirect.slug.toLowerCase(),
+    );
+    await handleRestoreDeletedDeal(
+      match ?? { slug: lastDeletedRedirect.slug, brand: lastDeletedRedirect.brand },
+    );
   };
 
   const handleRevertRow = (row: UnifiedDealRow) => {
@@ -1424,6 +1463,23 @@ function AdminDealsDashboard({
             </button>
             <button
               type="button"
+              onClick={() => setShowDeletedModal(true)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2.5 text-xs font-bold transition cursor-pointer ${
+                deletedDeals.length > 0
+                  ? 'border border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white dark:border-rose-800/70 dark:bg-rose-950/40 dark:text-rose-300'
+                  : 'border border-[#741FA2]/25 bg-[#741FA2]/8 text-[#741FA2] hover:bg-[#741FA2] hover:text-white dark:border-purple-500/30 dark:bg-purple-500/15 dark:text-purple-200'
+              }`}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Deleted / 301s
+              {deletedDeals.length > 0 && (
+                <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                  {deletedDeals.length}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
               onClick={() => setShowReviewsModal(true)}
               className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2.5 text-xs font-bold transition cursor-pointer ${
                 pendingReviewsCount > 0
@@ -1514,6 +1570,13 @@ function AdminDealsDashboard({
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Undo
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowDeletedModal(true)}
+                className="inline-flex items-center gap-1 rounded-full border border-emerald-400/70 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100 cursor-pointer dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-200"
+              >
+                All Deleted ({deletedDeals.length})
               </button>
               <button
                 type="button"
@@ -2924,6 +2987,18 @@ function AdminDealsDashboard({
         onCountsChanged={({ broken, warning }) => {
           setBrokenLinksCount(broken);
           setWarningLinksCount(warning);
+        }}
+      />
+
+      <AdminDeletedDealsModal
+        open={showDeletedModal}
+        onClose={() => setShowDeletedModal(false)}
+        deletedDeals={deletedDeals}
+        onRestore={handleRestoreDeletedDeal}
+        onRefresh={async () => {
+          invalidateDealsCache();
+          await fetchDeals(true);
+          setRevision((r) => r + 1);
         }}
       />
     </div>

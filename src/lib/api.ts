@@ -3,9 +3,14 @@ import { resolveDealCover } from './media';
 import { createLeadId, upsertLocalLead } from './leadsStorage';
 import { getCategoryPagePath } from './routes';
 import {
-  registerCloudDeletedRedirect,
-  setCloudDeletedRedirects,
+  adminRecordToDeal,
+  getDealPathForKind,
+  registerCloudDeletedDeal,
+  setCloudDeletedDeals,
   unregisterCloudDeletedRedirect,
+  type AdminDealRecord,
+  type DealKind,
+  type DeletedDealEntry,
 } from './dealOverrides';
 import { getAffiliateCoupon } from '../data/affiliateCoupons';
 
@@ -296,6 +301,84 @@ export function getCachedDeals() {
   return dealsCache;
 }
 
+interface DeletedDealMetaPayload {
+  __swdDeletedMeta: true;
+  originalId?: string;
+  originalType?: DealType;
+  originalUrl?: string;
+  originalCashbackBonus?: string | null;
+  kind?: DealKind;
+  deletedAt?: string;
+  wasCustomOrEdited?: boolean;
+}
+
+function parseDeletedDealRow(row: DealRow): DeletedDealEntry {
+  let meta: DeletedDealMetaPayload | null = null;
+  if (row.cashback_bonus && row.cashback_bonus.trim().startsWith('{')) {
+    try {
+      const parsed = JSON.parse(row.cashback_bonus) as Partial<DeletedDealMetaPayload>;
+      if (parsed && parsed.__swdDeletedMeta) {
+        meta = parsed as DeletedDealMetaPayload;
+      }
+    } catch {
+      // ignore non-JSON cashback_bonus
+    }
+  }
+
+  const normalizedCategory = (LEGACY_CATEGORY_MAP[row.category] ?? row.category) as CategoryId;
+  const redirectTo =
+    row.url && row.url.startsWith('/')
+      ? row.url
+      : getCategoryPagePath(normalizedCategory);
+  const kind: DealKind = meta?.kind ?? 'online';
+  const fromPath = getDealPathForKind(kind, row.slug);
+  const deletedAt = meta?.deletedAt || new Date().toISOString();
+
+  const snapshot: AdminDealRecord | undefined = meta?.originalUrl
+    ? {
+        id: meta.originalId || row.slug,
+        slug: row.slug.toLowerCase(),
+        kind,
+        brand: row.brand || row.slug,
+        title: row.title || row.brand || row.slug,
+        subtitle: row.subtitle || '',
+        discountBadge: row.discount_badge || 'Student Deal',
+        discountValue: Number.isFinite(row.discount_value) ? row.discount_value : 15,
+        cashbackBonus: meta.originalCashbackBonus ?? undefined,
+        category: normalizedCategory,
+        type: meta.originalType ?? 'code',
+        code: row.code ?? undefined,
+        url: meta.originalUrl,
+        location: row.location ?? undefined,
+        logoUrl: row.logo_url ?? undefined,
+        coverUrl: row.cover_url ?? undefined,
+        tags: [],
+        terms: Array.isArray(row.terms) ? row.terms : [],
+        highlights: Array.isArray(row.highlights) ? row.highlights : [],
+        featuredCode: Boolean(row.featured_code),
+        featuredLocal: Boolean(row.featured_local),
+        trending: Boolean(row.trending),
+        verifiedCount: Number.isFinite(row.verified_count) ? row.verified_count : 500,
+        expiresInDays: Number.isFinite(row.expires_in_days) ? row.expires_in_days : 30,
+        requiresVerification: Boolean(row.requires_verification),
+      }
+    : undefined;
+
+  return {
+    slug: row.slug.toLowerCase(),
+    brand: row.brand || row.slug,
+    title: row.title || row.brand || row.slug,
+    category: normalizedCategory,
+    kind,
+    fromPath,
+    redirectTo,
+    logoUrl: row.logo_url ?? undefined,
+    deletedAt,
+    source: 'cloud',
+    snapshot,
+  };
+}
+
 export async function fetchDeals(force = false): Promise<Deal[]> {
   if (!force && dealsCache) return dealsCache;
   if (!force && dealsPromise) return dealsPromise;
@@ -307,22 +390,18 @@ export async function fetchDeals(force = false): Promise<Deal[]> {
       .order('verified_count', { ascending: false });
     if (error) throw error;
     const rows = (data as DealRow[]) ?? [];
-    const redirects: Array<{ slug: string; redirectTo: string }> = [];
+    const deletedEntries: DeletedDealEntry[] = [];
     const activeRows: DealRow[] = [];
 
     for (const row of rows) {
       if (row.type === DELETED_REDIRECT_DEAL_TYPE) {
-        const target =
-          row.url && row.url.startsWith('/')
-            ? row.url
-            : getCategoryPagePath(row.category);
-        redirects.push({ slug: row.slug, redirectTo: target });
+        deletedEntries.push(parseDeletedDealRow(row));
       } else {
         activeRows.push(row);
       }
     }
 
-    setCloudDeletedRedirects(redirects);
+    setCloudDeletedDeals(deletedEntries);
     dealsCache = activeRows.map(mapDeal);
     return dealsCache;
   })();
@@ -1033,13 +1112,36 @@ export async function upsertDealInCloud(
 export async function deleteDealInCloud(
   dealId: string,
   slug?: string,
-  meta?: { category?: string; brand?: string; title?: string },
-): Promise<{ ok: boolean; redirectTo: string; error?: string }> {
+  meta?: {
+    category?: string;
+    brand?: string;
+    title?: string;
+    record?: AdminDealRecord;
+    wasCustomOrEdited?: boolean;
+  },
+): Promise<{ ok: boolean; redirectTo: string; deletedEntry?: DeletedDealEntry; error?: string }> {
   const cleanSlug = (slug ?? dealId).trim().toLowerCase().replace(/^\/+|\/+$/g, '');
-  const normalizedCategory = meta?.category
-    ? (LEGACY_CATEGORY_MAP[meta.category] ?? meta.category)
-    : 'fashion';
+  const rec = meta?.record;
+  const rawCategory = rec?.category ?? meta?.category ?? 'fashion';
+  const normalizedCategory = (LEGACY_CATEGORY_MAP[rawCategory] ?? rawCategory) as CategoryId;
   const redirectTo = getCategoryPagePath(normalizedCategory);
+  const kind: DealKind = rec?.kind ?? 'online';
+  const fromPath = getDealPathForKind(kind, cleanSlug);
+  const deletedAt = new Date().toISOString();
+
+  const deletedEntry: DeletedDealEntry = {
+    slug: cleanSlug,
+    brand: rec?.brand || meta?.brand || cleanSlug,
+    title: rec?.title || meta?.title || meta?.brand || cleanSlug,
+    category: normalizedCategory,
+    kind,
+    fromPath,
+    redirectTo,
+    logoUrl: rec?.logoUrl,
+    deletedAt,
+    source: 'cloud',
+    snapshot: rec,
+  };
 
   try {
     // 1. Remove any existing row matching this slug/id
@@ -1049,7 +1151,7 @@ export async function deleteDealInCloud(
         .delete()
         .eq('slug', cleanSlug);
       if (delBySlugErr) {
-        return { ok: false, redirectTo, error: delBySlugErr.message };
+        return { ok: false, redirectTo, deletedEntry, error: delBySlugErr.message };
       }
     } else if (dealId) {
       const { error: delByIdErr } = await supabase
@@ -1057,40 +1159,51 @@ export async function deleteDealInCloud(
         .delete()
         .eq('id', dealId);
       if (delByIdErr) {
-        return { ok: false, redirectTo, error: delByIdErr.message };
+        return { ok: false, redirectTo, deletedEntry, error: delByIdErr.message };
       }
     }
 
-    // 2. Persist a deleted-deal 301 redirect tombstone so the Cloudflare Worker
-    //    serves HTTP 301 Moved Permanently -> category page globally across all devices & bots.
+    // 2. Persist a deleted-deal 301 redirect tombstone preserving the full deal snapshot
+    //    so the Cloudflare Worker serves HTTP 301 -> category page AND admins can undo anytime.
     if (cleanSlug) {
+      const metaPayload: DeletedDealMetaPayload = {
+        __swdDeletedMeta: true,
+        originalId: rec?.id || dealId || cleanSlug,
+        originalType: rec?.type ?? 'code',
+        originalUrl: rec?.url ?? fromPath,
+        originalCashbackBonus: rec?.cashbackBonus ?? null,
+        kind,
+        deletedAt,
+        wasCustomOrEdited: Boolean(meta?.wasCustomOrEdited),
+      };
+
       const tombstone: DealRow = {
         id: `redirect-${cleanSlug}`,
         slug: cleanSlug,
-        brand: (meta?.brand || cleanSlug).slice(0, 120),
-        brand_initials: '301',
+        brand: (rec?.brand || meta?.brand || cleanSlug).slice(0, 120),
+        brand_initials: (rec?.brand || meta?.brand || 'SW').slice(0, 2).toUpperCase(),
         brand_bg: 'bg-slate-600',
         brand_text: 'text-white',
-        logo_url: null,
-        cover_url: null,
-        location: null,
-        title: (meta?.title || meta?.brand || cleanSlug).slice(0, 200),
-        subtitle: `301 Redirect to ${redirectTo}`,
-        discount_badge: '301 Redirect',
-        discount_value: 0,
-        cashback_bonus: null,
+        logo_url: rec?.logoUrl ?? null,
+        cover_url: rec?.coverUrl ?? null,
+        location: rec?.location ?? null,
+        title: (rec?.title || meta?.title || meta?.brand || cleanSlug).slice(0, 200),
+        subtitle: rec?.subtitle || `301 Redirect to ${redirectTo}`,
+        discount_badge: rec?.discountBadge || '301 Redirect',
+        discount_value: Number.isFinite(rec?.discountValue) ? Math.round(rec!.discountValue) : 0,
+        cashback_bonus: JSON.stringify(metaPayload),
         category: normalizedCategory,
         type: DELETED_REDIRECT_DEAL_TYPE,
-        code: null,
+        code: rec?.code ?? null,
         url: redirectTo,
-        featured_code: false,
-        featured_local: false,
-        trending: false,
-        verified_count: 0,
-        expires_in_days: 0,
-        requires_verification: false,
-        terms: [],
-        highlights: [],
+        featured_code: Boolean(rec?.featuredCode),
+        featured_local: Boolean(rec?.featuredLocal),
+        trending: Boolean(rec?.trending),
+        verified_count: Number.isFinite(rec?.verifiedCount) ? Math.round(rec!.verifiedCount) : 0,
+        expires_in_days: Number.isFinite(rec?.expiresInDays) ? Math.round(rec!.expiresInDays) : 30,
+        requires_verification: Boolean(rec?.requiresVerification),
+        terms: Array.isArray(rec?.terms) ? rec!.terms : [],
+        highlights: Array.isArray(rec?.highlights) ? rec!.highlights : [],
       };
 
       const { error: insertErr } = await supabase
@@ -1098,17 +1211,18 @@ export async function deleteDealInCloud(
         .upsert(tombstone, { onConflict: 'slug' });
 
       if (insertErr) {
-        return { ok: false, redirectTo, error: insertErr.message };
+        return { ok: false, redirectTo, deletedEntry, error: insertErr.message };
       }
-      registerCloudDeletedRedirect(cleanSlug, redirectTo);
+      registerCloudDeletedDeal(deletedEntry);
     }
 
     dealsCache = null;
-    return { ok: true, redirectTo };
+    return { ok: true, redirectTo, deletedEntry };
   } catch (err) {
     return {
       ok: false,
       redirectTo,
+      deletedEntry,
       error: err instanceof Error ? err.message : 'Unable to delete deal from Supabase Cloud.',
     };
   }
@@ -1116,10 +1230,37 @@ export async function deleteDealInCloud(
 
 export async function restoreDeletedDealInCloud(
   slug: string,
-): Promise<{ ok: boolean; error?: string }> {
+  snapshot?: AdminDealRecord,
+): Promise<{ ok: boolean; restoredSnapshot?: AdminDealRecord; error?: string }> {
   const cleanSlug = slug.trim().toLowerCase().replace(/^\/+|\/+$/g, '');
   if (!cleanSlug) return { ok: false, error: 'Invalid deal slug.' };
   try {
+    // Read existing tombstone first so we can restore custom/edited deals intact
+    let resolvedSnapshot = snapshot;
+    let shouldReinsertActive = Boolean(snapshot);
+    const { data: existingRow } = await supabase
+      .from('deals')
+      .select('*')
+      .eq('slug', cleanSlug)
+      .eq('type', DELETED_REDIRECT_DEAL_TYPE)
+      .maybeSingle();
+
+    if (existingRow) {
+      const parsedEntry = parseDeletedDealRow(existingRow as DealRow);
+      if (!resolvedSnapshot && parsedEntry.snapshot) {
+        resolvedSnapshot = parsedEntry.snapshot;
+      }
+      if ((existingRow as DealRow).cashback_bonus) {
+        try {
+          const meta = JSON.parse((existingRow as DealRow).cashback_bonus!) as Partial<DeletedDealMetaPayload>;
+          shouldReinsertActive = Boolean(meta.wasCustomOrEdited && resolvedSnapshot);
+        } catch {
+          shouldReinsertActive = false;
+        }
+      }
+    }
+
+    // Delete the 301 redirect tombstone so the deal URL stops returning 301 immediately
     const { error } = await supabase
       .from('deals')
       .delete()
@@ -1128,9 +1269,15 @@ export async function restoreDeletedDealInCloud(
     if (error) {
       return { ok: false, error: error.message };
     }
+
+    // Re-insert active row if it was a custom deal or had admin edits in Supabase
+    if (shouldReinsertActive && resolvedSnapshot) {
+      await upsertDealInCloud(adminRecordToDeal(resolvedSnapshot));
+    }
+
     unregisterCloudDeletedRedirect(cleanSlug);
     dealsCache = null;
-    return { ok: true };
+    return { ok: true, restoredSnapshot: shouldReinsertActive ? resolvedSnapshot : undefined };
   } catch (err) {
     return {
       ok: false,
