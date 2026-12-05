@@ -574,50 +574,104 @@ export async function submitLocalListing(input: {
   listingType: 'deals' | 'events' | 'rent';
   title: string;
   brand: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  website?: string;
   category: string;
   location: string;
   details: string;
 }) {
   const id = `user-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-  const { error } = await supabase.from('local_listings').insert({
-    id,
-    listing_type: input.listingType,
-    title: input.title,
-    brand: input.brand,
-    category: input.category,
-    location: input.location,
-    country: 'Australia',
-    badge:
-      input.listingType === 'events'
-        ? 'Student Event'
-        : input.listingType === 'rent'
-          ? 'Student Living'
-          : 'Community Deal',
-    excerpt: input.details,
-    cover_url: '/images/why-wow-deals.jpg',
-    url: '/local-deals/',
-    status: 'pending',
-  });
-  if (error) throw error;
-  listingsCache = null;
+  const sourceRecordId = `local_listing:${id}`;
+  const cleanEmail = input.email.trim().toLowerCase();
+  const cleanPhone = input.phone.trim();
+  const cleanContact = input.contactName.trim();
+  const rawWebsite = (input.website ?? '').trim();
+  const cleanWebsite =
+    rawWebsite && !/^https?:\/\//i.test(rawWebsite) && /^[a-z0-9.-]+\.[a-z]{2,}/i.test(rawWebsite)
+      ? `https://${rawWebsite}`
+      : rawWebsite;
+  const cleanBrand = input.brand.trim() || input.title.trim();
+  const cleanTitle = input.title.trim();
+  const cleanLocation = input.location.trim();
+  const cleanDetails = input.details.trim();
 
+  const coverUrl =
+    input.listingType === 'rent'
+      ? '/images/deals/niche-student-accommodation.jpg'
+      : input.listingType === 'events'
+        ? '/images/deals/niche-live-events.jpg'
+        : '/images/deals/niche-online-retail.jpg';
+
+  // 1. Always capture into Supabase `partner_enquiries` so every submission flows directly into
+  //    the Lead Dashboard (/admin/leads/) across all devices with email, phone, contact & offer details.
+  const leadNotesLines = [
+    `Source: Local Listing`,
+    `ListingRef: ${sourceRecordId}`,
+    `ListingType: ${input.listingType.toUpperCase()}`,
+    cleanContact ? `Contact: ${cleanContact}` : '',
+    cleanPhone ? `Phone: ${cleanPhone}` : '',
+    cleanWebsite ? `Website: ${cleanWebsite}` : '',
+    `Location: ${cleanLocation}`,
+    `ListingTitle: ${cleanTitle}`,
+    cleanDetails,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const { error: enquiryError } = await supabase.from('partner_enquiries').insert({
+    brand_name: cleanBrand,
+    email: cleanEmail,
+    offer_details: leadNotesLines,
+  });
+  if (enquiryError) throw enquiryError;
+
+  // 2. Also submit as a pending local listing for moderation
+  await supabase
+    .from('local_listings')
+    .insert({
+      id,
+      listing_type: input.listingType,
+      title: cleanTitle,
+      brand: cleanBrand,
+      category: input.category,
+      location: cleanLocation,
+      country: 'Australia',
+      phone: cleanPhone || null,
+      badge:
+        input.listingType === 'events'
+          ? 'Student Event'
+          : input.listingType === 'rent'
+            ? 'Student Living'
+            : 'Community Deal',
+      excerpt: cleanDetails,
+      cover_url: coverUrl,
+      url: /^https?:\/\//i.test(cleanWebsite) ? cleanWebsite : '/local-deals/',
+      status: 'pending',
+    })
+    .then(() => {
+      listingsCache = null;
+    }, () => {});
+
+  // 3. Mirror locally using the exact same sourceRecordId so Lead Dashboard deduplicates seamlessly
   const now = new Date().toISOString();
   upsertLocalLead({
     id: createLeadId(),
-    companyName: input.brand || input.title,
-    contactName: '',
-    email: '',
-    phone: '',
-    website: '',
+    companyName: cleanBrand,
+    contactName: cleanContact,
+    email: cleanEmail,
+    phone: cleanPhone,
+    website: cleanWebsite,
     source: 'local_listing',
-    sourceRecordId: `local_listing:${id}`,
+    sourceRecordId,
     stage: 'new',
     value: 0,
     currency: 'AUD',
     lastContactedAt: null,
     nextMeetingAt: null,
     nextMeetingTitle: '',
-    notes: `[${input.listingType.toUpperCase()} — ${input.location}]\n${input.details}`,
+    notes: `[${input.listingType.toUpperCase()} — ${cleanLocation}]\n${cleanTitle}\n\n${cleanDetails}`,
     createdAt: now,
     updatedAt: now,
   });
@@ -1031,25 +1085,49 @@ function mapLeadRow(row: LeadRow): LeadRecord {
   const stage: LeadStage = VALID_LEAD_STAGES.has(row.stage as LeadStage)
     ? (row.stage as LeadStage)
     : 'new';
-  const source: LeadSource = VALID_LEAD_SOURCES.has(row.source as LeadSource)
+  let source: LeadSource = VALID_LEAD_SOURCES.has(row.source as LeadSource)
     ? (row.source as LeadSource)
     : 'manual';
+
+  let contactName = row.contact_name ?? '';
+  let phone = row.phone ?? '';
+  let website = row.website ?? '';
+  let sourceRecordId = row.source_record_id ?? null;
+  let notes = row.notes ?? '';
+
+  // Enrich trigger-synced partner_enquiries rows whose metadata lives in `notes`
+  if (notes) {
+    const parsed = parsePartnerOfferDetails(notes);
+    if (parsed.hasStructuredMeta) {
+      if (!contactName && parsed.contactName) contactName = parsed.contactName;
+      if (!phone && parsed.phone) phone = parsed.phone;
+      if (!website && parsed.website) website = parsed.website;
+      if (source === 'business_enquiry' && parsed.source === 'local_listing') {
+        source = 'local_listing';
+      }
+      if (parsed.listingRef) {
+        sourceRecordId = parsed.listingRef;
+      }
+      notes = parsed.notes;
+    }
+  }
+
   return {
     id: row.id,
     companyName: row.company_name || 'Untitled Lead',
-    contactName: row.contact_name ?? '',
+    contactName,
     email: row.email ?? '',
-    phone: row.phone ?? '',
-    website: row.website ?? '',
+    phone,
+    website,
     source,
-    sourceRecordId: row.source_record_id ?? null,
+    sourceRecordId,
     stage,
     value: typeof row.value === 'number' && Number.isFinite(row.value) ? row.value : 0,
     currency: row.currency || 'AUD',
     lastContactedAt: row.last_contacted_at ?? null,
     nextMeetingAt: row.next_meeting_at ?? null,
     nextMeetingTitle: row.next_meeting_title ?? '',
-    notes: row.notes ?? '',
+    notes,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -1058,22 +1136,71 @@ function mapLeadRow(row: LeadRow): LeadRecord {
 function parsePartnerOfferDetails(raw: string): {
   contactName: string;
   phone: string;
+  website: string;
+  source: LeadSource;
+  listingRef: string | null;
+  hasStructuredMeta: boolean;
   notes: string;
 } {
   const lines = (raw || '').split(/\r?\n/);
   let contactName = '';
   let phone = '';
+  let website = '';
+  let source: LeadSource = 'business_enquiry';
+  let listingRef: string | null = null;
+  let listingType = '';
+  let location = '';
+  let listingTitle = '';
+  let hasStructuredMeta = false;
   const kept: string[] = [];
+
   for (const line of lines) {
-    if (!contactName && /^contact:\s*/i.test(line)) {
+    if (/^source:\s*local\s*listing/i.test(line)) {
+      source = 'local_listing';
+      hasStructuredMeta = true;
+    } else if (!listingRef && /^listingref:\s*/i.test(line)) {
+      listingRef = line.replace(/^listingref:\s*/i, '').trim() || null;
+      hasStructuredMeta = true;
+    } else if (!listingType && /^listingtype:\s*/i.test(line)) {
+      listingType = line.replace(/^listingtype:\s*/i, '').trim();
+      hasStructuredMeta = true;
+    } else if (!location && /^location:\s*/i.test(line)) {
+      location = line.replace(/^location:\s*/i, '').trim();
+      hasStructuredMeta = true;
+    } else if (!listingTitle && /^listingtitle:\s*/i.test(line)) {
+      listingTitle = line.replace(/^listingtitle:\s*/i, '').trim();
+      hasStructuredMeta = true;
+    } else if (!contactName && /^contact:\s*/i.test(line)) {
       contactName = line.replace(/^contact:\s*/i, '').trim();
+      hasStructuredMeta = true;
     } else if (!phone && /^phone:\s*/i.test(line)) {
       phone = line.replace(/^phone:\s*/i, '').trim();
+      hasStructuredMeta = true;
+    } else if (!website && /^website:\s*/i.test(line)) {
+      website = line.replace(/^website:\s*/i, '').trim();
+      hasStructuredMeta = true;
     } else {
       kept.push(line);
     }
   }
-  return { contactName, phone, notes: kept.join('\n').trim() || raw };
+
+  const headerParts = [listingType, location].filter(Boolean).join(' — ');
+  const prefixLines = [
+    headerParts ? `[${headerParts}]` : '',
+    listingTitle ? listingTitle : '',
+  ].filter(Boolean);
+  const body = kept.join('\n').trim();
+  const formattedNotes = [...prefixLines, body].filter(Boolean).join('\n\n') || raw;
+
+  return {
+    contactName,
+    phone,
+    website,
+    source,
+    listingRef,
+    hasStructuredMeta,
+    notes: formattedNotes,
+  };
 }
 
 export async function fetchAllLeads(): Promise<{
@@ -1084,6 +1211,7 @@ export async function fetchAllLeads(): Promise<{
   let cloudReady = true;
   let primaryError: string | undefined;
   const collected: LeadRecord[] = [];
+  const seenIds = new Set<string>();
   const seenSourceKeys = new Set<string>();
 
   try {
@@ -1099,6 +1227,10 @@ export async function fetchAllLeads(): Promise<{
       for (const row of (data ?? []) as LeadRow[]) {
         const mapped = mapLeadRow(row);
         collected.push(mapped);
+        seenIds.add(mapped.id);
+        if (row.source_record_id) {
+          seenSourceKeys.add(row.source_record_id);
+        }
         if (mapped.sourceRecordId) {
           seenSourceKeys.add(mapped.sourceRecordId);
         }
@@ -1125,18 +1257,28 @@ export async function fetchAllLeads(): Promise<{
 
     if (!partnerRes.error && Array.isArray(partnerRes.data)) {
       for (const row of partnerRes.data as PartnerEnquiryRow[]) {
-        const srcKey = `partner_enquiry:${row.id}`;
-        if (seenSourceKeys.has(srcKey)) continue;
-        seenSourceKeys.add(srcKey);
         const parsed = parsePartnerOfferDetails(row.offer_details);
+        const partnerKey = `partner_enquiry:${row.id}`;
+        const leadId = `partner-${row.id}`;
+        const srcKey = parsed.listingRef || partnerKey;
+        if (
+          seenIds.has(leadId) ||
+          seenSourceKeys.has(partnerKey) ||
+          seenSourceKeys.has(srcKey)
+        ) {
+          continue;
+        }
+        seenIds.add(leadId);
+        seenSourceKeys.add(partnerKey);
+        seenSourceKeys.add(srcKey);
         collected.push({
-          id: `partner-${row.id}`,
+          id: leadId,
           companyName: row.brand_name || 'Business Enquiry',
           contactName: parsed.contactName,
           email: row.email || '',
           phone: parsed.phone,
-          website: '',
-          source: 'business_enquiry',
+          website: parsed.website,
+          source: parsed.source,
           sourceRecordId: srcKey,
           stage: 'new',
           value: 0,
@@ -1154,10 +1296,12 @@ export async function fetchAllLeads(): Promise<{
     if (!contactRes.error && Array.isArray(contactRes.data)) {
       for (const row of contactRes.data as ContactMessageRow[]) {
         const srcKey = `contact_message:${row.id}`;
-        if (seenSourceKeys.has(srcKey)) continue;
+        const leadId = `contact-${row.id}`;
+        if (seenIds.has(leadId) || seenSourceKeys.has(srcKey)) continue;
+        seenIds.add(leadId);
         seenSourceKeys.add(srcKey);
         collected.push({
-          id: `contact-${row.id}`,
+          id: leadId,
           companyName: row.subject || 'Contact Form Enquiry',
           contactName: (row.email || '').split('@')[0] || '',
           email: row.email || '',
