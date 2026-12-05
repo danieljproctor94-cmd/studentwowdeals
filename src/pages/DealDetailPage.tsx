@@ -12,10 +12,11 @@ import {
   MapPin,
   Navigation,
   Pencil,
+  QrCode,
   ShieldCheck,
   Sparkles,
-  Store,
   ThumbsUp,
+  X,
   Zap,
 } from 'lucide-react';
 import { CATEGORIES, DEALS } from '../data/deals';
@@ -42,6 +43,7 @@ import { useApp } from '../context/AppContext';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
 import { QuickEditDealDrawer } from '../components/QuickEditDealDrawer';
 import { ShareDealButton } from '../components/ShareDealButton';
+import { WowIdCard } from '../components/WowIdCard';
 import { incrementDealVerified } from '../lib/api';
 import { trackDealEvent } from '../lib/dealAnalytics';
 import { resolveDealCover } from '../lib/media';
@@ -75,7 +77,20 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
   const slug = kind === 'jasper' ? 'jasper-ai' : (paramSlug ?? '').toLowerCase();
 
   const { entries: catalogEntries, deals } = useCatalogDeals();
-  const { isAdmin, userRole, verifiedEmail, isStudentVerified, isDealSaved, toggleSaveDeal, pushToast } = useApp();
+  const {
+    user,
+    isAdmin,
+    userRole,
+    verifiedEmail,
+    studentEmail,
+    isStudentVerified,
+    institutionName,
+    wowId,
+    countryCode,
+    isDealSaved,
+    toggleSaveDeal,
+    pushToast,
+  } = useApp();
 
   const [copied, setCopied] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -83,6 +98,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
   const [extraVotes, setExtraVotes] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [quickEditOpen, setQuickEditOpen] = useState(false);
+  const [wowIdModalOpen, setWowIdModalOpen] = useState(false);
 
   // Look up rich featured deal OR full sitemap catalog entry (with live admin/cloud overrides)
   const resolved = useMemo(() => {
@@ -643,14 +659,42 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                   </div>
                 ) : (
                   <div className="flex shrink-0 flex-col gap-2 sm:items-end">
-                    <Link
-                      to="/student-wow-deals-app"
-                      onClick={() => trackDealEvent(kind, entry.slug, 'click')}
-                      className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#54366D]"
-                    >
-                      <Store className="h-4 w-4" />
-                      Claim In-Store with App
-                    </Link>
+                    {isStudentVerified && wowId ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          trackDealEvent(kind, entry.slug, 'click');
+                          setWowIdModalOpen(true);
+                        }}
+                        className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D] cursor-pointer"
+                      >
+                        <QrCode className="h-4 w-4 text-[#00E5FF]" />
+                        Redeem In-Store with WOW ID
+                      </button>
+                    ) : verifiedEmail ? (
+                      <Link
+                        to="/verify"
+                        onClick={() => trackDealEvent(kind, entry.slug, 'click')}
+                        className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D]"
+                      >
+                        <QrCode className="h-4 w-4 text-[#00E5FF]" />
+                        Verify Student Email for WOW ID
+                      </Link>
+                    ) : (
+                      <Link
+                        to="/join-now"
+                        onClick={() => trackDealEvent(kind, entry.slug, 'click')}
+                        className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D]"
+                      >
+                        <QrCode className="h-4 w-4 text-[#00E5FF]" />
+                        Get Free WOW ID QR Pass
+                      </Link>
+                    )}
+                    <span className="text-[11px] font-medium text-[#3F3F3F] dark:text-slate-400">
+                      {isStudentVerified && wowId
+                        ? `Show your WOW ID (${wowId}) QR code at counter · NFC coming soon`
+                        : 'Verified students get a free WOW ID QR code for in-store redemption'}
+                    </span>
                     <Link
                       to="/local-deals"
                       onClick={() => trackDealEvent(kind, entry.slug, 'click')}
@@ -943,6 +987,63 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
             }
           }}
         />
+      )}
+
+      {/* In-Store WOW ID QR Redemption Modal */}
+      {wowIdModalOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+          onClick={() => setWowIdModalOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-md"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setWowIdModalOpen(false)}
+              aria-label="Close WOW ID pass"
+              className="absolute -right-2 -top-2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-700 shadow-lg hover:bg-slate-100 cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <WowIdCard
+              wowId={wowId}
+              isVerified={isStudentVerified}
+              displayName={(() => {
+                const m = (user?.user_metadata ?? {}) as {
+                  first_name?: string;
+                  last_name?: string;
+                };
+                const full = [m.first_name, m.last_name].filter(Boolean).join(' ').trim();
+                return full || (verifiedEmail ?? '').split('@')[0] || 'Verified Student';
+              })()}
+              institutionName={institutionName}
+              studentEmail={studentEmail ?? verifiedEmail}
+              countryCode={countryCode}
+              userCountry={
+                ((user?.user_metadata ?? {}) as { country?: string }).country?.trim() ||
+                'Australia'
+              }
+              avatarInitials={(() => {
+                const m = (user?.user_metadata ?? {}) as {
+                  first_name?: string;
+                  last_name?: string;
+                };
+                if (m.first_name && m.last_name) {
+                  return `${m.first_name[0]}${m.last_name[0]}`.toUpperCase();
+                }
+                return ((verifiedEmail ?? 'SW').slice(0, 2) || 'SW').toUpperCase();
+              })()}
+              dealContext={{
+                brand: entry.brand,
+                title: entry.title,
+                discountBadge: entry.discountBadge,
+              }}
+              compact
+            />
+          </div>
+        </div>
       )}
     </div>
   );

@@ -464,6 +464,7 @@ export async function upsertUserProfile(profile: {
   email: string;
   studentEmail?: string | null;
   studentVerifiedAt?: string | null;
+  wowId?: string | null;
   country?: string;
   role?: UserRole;
 }) {
@@ -484,16 +485,21 @@ export async function upsertUserProfile(profile: {
   if (profile.studentVerifiedAt !== undefined) {
     payload.student_verified_at = profile.studentVerifiedAt;
   }
+  if (profile.wowId !== undefined) {
+    payload.wow_id = profile.wowId;
+  }
 
   const { error } = await supabase.from('profiles').upsert(payload, { onConflict: 'id' });
   if (
     error &&
-    (error.code === '42703' || /role|student_email|student_verified_at/i.test(error.message ?? ''))
+    (error.code === '42703' ||
+      /role|student_email|student_verified_at|wow_id/i.test(error.message ?? ''))
   ) {
     // Graceful fallback if optional columns haven't been migrated yet
     delete payload.role;
     delete payload.student_email;
     delete payload.student_verified_at;
+    delete payload.wow_id;
     const retry = await supabase.from('profiles').upsert(payload, { onConflict: 'id' });
     if (retry.error) throw retry.error;
     return;
@@ -504,26 +510,51 @@ export async function upsertUserProfile(profile: {
 export async function fetchUserStudentVerification(userId: string): Promise<{
   studentEmail: string | null;
   studentVerifiedAt: string | null;
+  wowId: string | null;
 }> {
   try {
     const { data, error } = await supabase
       .from('profiles')
-      .select('student_email, student_verified_at')
+      .select('student_email, student_verified_at, wow_id')
       .eq('id', userId)
       .maybeSingle();
-    if (error || !data) {
-      return { studentEmail: null, studentVerifiedAt: null };
+    if (error) {
+      if (error.code === '42703' || /wow_id/i.test(error.message ?? '')) {
+        const legacy = await supabase
+          .from('profiles')
+          .select('student_email, student_verified_at')
+          .eq('id', userId)
+          .maybeSingle();
+        if (legacy.error || !legacy.data) {
+          return { studentEmail: null, studentVerifiedAt: null, wowId: null };
+        }
+        const row = legacy.data as {
+          student_email?: string | null;
+          student_verified_at?: string | null;
+        };
+        return {
+          studentEmail: row.student_email ? row.student_email.trim().toLowerCase() : null,
+          studentVerifiedAt: row.student_verified_at ?? null,
+          wowId: null,
+        };
+      }
+      return { studentEmail: null, studentVerifiedAt: null, wowId: null };
+    }
+    if (!data) {
+      return { studentEmail: null, studentVerifiedAt: null, wowId: null };
     }
     const row = data as {
       student_email?: string | null;
       student_verified_at?: string | null;
+      wow_id?: string | null;
     };
     return {
       studentEmail: row.student_email ? row.student_email.trim().toLowerCase() : null,
       studentVerifiedAt: row.student_verified_at ?? null,
+      wowId: row.wow_id ? row.wow_id.trim().toUpperCase() : null,
     };
   } catch {
-    return { studentEmail: null, studentVerifiedAt: null };
+    return { studentEmail: null, studentVerifiedAt: null, wowId: null };
   }
 }
 
@@ -727,6 +758,9 @@ interface ProfileRow {
   first_name: string | null;
   last_name: string | null;
   email: string;
+  student_email?: string | null;
+  student_verified_at?: string | null;
+  wow_id?: string | null;
   country: string | null;
   role?: string | null;
   is_admin?: boolean | null;
@@ -742,21 +776,47 @@ export async function fetchAllUserProfiles(): Promise<{
   try {
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, first_name, last_name, email, country, role, is_admin, created_at, updated_at')
+      .select(
+        'id, first_name, last_name, email, student_email, student_verified_at, wow_id, country, role, is_admin, created_at, updated_at',
+      )
       .order('created_at', { ascending: false });
 
     if (error) {
-      // Graceful fallback if `role` column hasn't been added yet
-      if (error.code === '42703' || /role/i.test(error.message ?? '')) {
+      // Graceful fallback if optional columns haven't been added yet
+      if (
+        error.code === '42703' ||
+        /role|student_email|student_verified_at|wow_id/i.test(error.message ?? '')
+      ) {
         const legacy = await supabase
           .from('profiles')
-          .select('id, first_name, last_name, email, country, is_admin, created_at, updated_at')
+          .select('id, first_name, last_name, email, country, role, is_admin, created_at, updated_at')
           .order('created_at', { ascending: false });
         if (legacy.error) {
-          return { users: [], roleColumnReady: false, error: legacy.error.message };
+          const minimal = await supabase
+            .from('profiles')
+            .select('id, first_name, last_name, email, country, is_admin, created_at, updated_at')
+            .order('created_at', { ascending: false });
+          if (minimal.error) {
+            return { users: [], roleColumnReady: false, error: minimal.error.message };
+          }
+          const mappedMin = ((minimal.data ?? []) as ProfileRow[]).map((r) => {
+            const role = normalizeRole(undefined, r.is_admin);
+            return {
+              id: r.id,
+              firstName: r.first_name ?? '',
+              lastName: r.last_name ?? '',
+              email: r.email,
+              country: r.country ?? 'Australia',
+              role,
+              isAdmin: role === 'admin',
+              createdAt: r.created_at,
+              updatedAt: r.updated_at,
+            };
+          });
+          return { users: mappedMin, roleColumnReady: false };
         }
-        const mapped = ((legacy.data ?? []) as ProfileRow[]).map((r) => {
-          const role = normalizeRole(undefined, r.is_admin);
+        const mappedLegacy = ((legacy.data ?? []) as ProfileRow[]).map((r) => {
+          const role = normalizeRole(r.role, r.is_admin);
           return {
             id: r.id,
             firstName: r.first_name ?? '',
@@ -764,12 +824,12 @@ export async function fetchAllUserProfiles(): Promise<{
             email: r.email,
             country: r.country ?? 'Australia',
             role,
-            isAdmin: role === 'admin',
+            isAdmin: role === 'admin' || Boolean(r.is_admin),
             createdAt: r.created_at,
             updatedAt: r.updated_at,
           };
         });
-        return { users: mapped, roleColumnReady: false };
+        return { users: mappedLegacy, roleColumnReady: true };
       }
       return { users: [], roleColumnReady: false, error: error.message };
     }
@@ -781,6 +841,9 @@ export async function fetchAllUserProfiles(): Promise<{
         firstName: r.first_name ?? '',
         lastName: r.last_name ?? '',
         email: r.email,
+        studentEmail: r.student_email ?? null,
+        studentVerifiedAt: r.student_verified_at ?? null,
+        wowId: r.wow_id ?? null,
         country: r.country ?? 'Australia',
         role,
         isAdmin: role === 'admin' || Boolean(r.is_admin),

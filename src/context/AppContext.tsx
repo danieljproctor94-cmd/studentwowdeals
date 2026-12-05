@@ -27,6 +27,11 @@ import {
   validateEducationEmail,
 } from '../lib/studentEmail';
 import { normalizeCountryCode } from '../lib/geoDeals';
+import { generateWowId } from '../lib/wowId';
+import {
+  fetchPendingEditCount,
+  SWD_BUSINESS_PORTAL_EVENT,
+} from '../lib/businessPortal';
 
 export type StudentVerificationStatus = 'unverified' | 'pending_email' | 'verified';
 
@@ -49,6 +54,9 @@ interface AppContextValue {
   studentVerificationStatus: StudentVerificationStatus;
   isStudentVerified: boolean;
   institutionName: string | null;
+  wowId: string | null;
+  pendingBusinessEditsCount: number;
+  refreshPendingBusinessEdits: () => void;
   signUpWithSupabase: (input: {
     email: string;
     password: string;
@@ -144,7 +152,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [profileVerification, setProfileVerification] = useState<{
     studentEmail: string | null;
     studentVerifiedAt: string | null;
-  }>({ studentEmail: null, studentVerifiedAt: null });
+    wowId: string | null;
+  }>({ studentEmail: null, studentVerifiedAt: null, wowId: null });
+  const [pendingBusinessEditsCount, setPendingBusinessEditsCount] = useState<number>(0);
 
   const [detectedCountryCode, setDetectedCountryCode] = useState<string>(() =>
     normalizeCountryCode(detectFallbackCountryFromBrowser()),
@@ -196,6 +206,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     student_verified?: boolean;
     student_verified_at?: string;
     pending_student_email?: string;
+    wow_id?: string;
   };
 
   // A student email is ONLY considered verified if 2-step email verification actually completed
@@ -250,6 +261,50 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const isStudentVerified = studentVerificationStatus === 'verified';
   const institutionName = getInstitutionFromEmail(studentEmail ?? pendingStudentEmail);
+  const wowId = useMemo(() => {
+    if (!isStudentVerified || !verifiedEmail) return null;
+    const stored = (profileVerification.wowId || userMeta.wow_id || '').trim().toUpperCase();
+    if (stored.startsWith('WOW-')) return stored;
+    return generateWowId(user?.id ?? verifiedEmail);
+  }, [isStudentVerified, verifiedEmail, profileVerification.wowId, userMeta.wow_id, user?.id]);
+
+  // Ensure verified users have their WOW ID persisted to Supabase profiles so businesses can verify scans
+  useEffect(() => {
+    if (!user || !isStudentVerified || !wowId) return;
+    if (profileVerification.wowId === wowId) return;
+    const meta = (user.user_metadata ?? {}) as {
+      first_name?: string;
+      last_name?: string;
+      country?: string;
+    };
+    upsertUserProfile({
+      id: user.id,
+      firstName: meta.first_name ?? '',
+      lastName: meta.last_name ?? '',
+      email: user.email ?? '',
+      studentEmail: studentEmail ?? undefined,
+      wowId,
+      country: meta.country ?? 'Australia',
+    }).catch(() => {});
+  }, [user, isStudentVerified, wowId, profileVerification.wowId, studentEmail]);
+
+  const refreshPendingBusinessEdits = useCallback(() => {
+    if (!isAdmin) {
+      setPendingBusinessEditsCount(0);
+      return;
+    }
+    fetchPendingEditCount()
+      .then((count) => setPendingBusinessEditsCount(count))
+      .catch(() => {});
+  }, [isAdmin]);
+
+  useEffect(() => {
+    refreshPendingBusinessEdits();
+    if (!isAdmin) return;
+    const onUpdate = () => refreshPendingBusinessEdits();
+    window.addEventListener(SWD_BUSINESS_PORTAL_EVENT, onUpdate);
+    return () => window.removeEventListener(SWD_BUSINESS_PORTAL_EVENT, onUpdate);
+  }, [isAdmin, refreshPendingBusinessEdits]);
 
   const setCountryCode = useCallback((code: string) => {
     const normalized = normalizeCountryCode(code);
@@ -364,7 +419,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       } else {
         setUserRole('student');
         setIsAdmin(false);
-        setProfileVerification({ studentEmail: null, studentVerifiedAt: null });
+        setProfileVerification({ studentEmail: null, studentVerifiedAt: null, wowId: null });
       }
     };
 
@@ -548,6 +603,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async (confirmedEduEmail: string) => {
       const normalizedEdu = confirmedEduEmail.trim().toLowerCase();
       const verifiedAt = new Date().toISOString();
+      const assignedWowId = generateWowId(user?.id ?? verifiedEmail ?? normalizedEdu);
 
       if (user) {
         const meta = (user.user_metadata ?? {}) as {
@@ -561,6 +617,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             student_verified: true,
             student_verified_at: verifiedAt,
             pending_student_email: null,
+            wow_id: assignedWowId,
           },
         });
         if (data.user) {
@@ -573,6 +630,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           email: user.email ?? verifiedEmail ?? '',
           studentEmail: normalizedEdu,
           studentVerifiedAt: verifiedAt,
+          wowId: assignedWowId,
           country: meta.country ?? 'Australia',
         }).catch(() => {});
       }
@@ -588,6 +646,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setProfileVerification({
         studentEmail: normalizedEdu,
         studentVerifiedAt: verifiedAt,
+        wowId: assignedWowId,
       });
       setLocalPendingStudentEmail(null);
       try {
@@ -813,7 +872,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setLocalVerifiedEmail(null);
     setLocalPendingStudentEmail(null);
     setLocalConfirmedStudent(null);
-    setProfileVerification({ studentEmail: null, studentVerifiedAt: null });
+    setProfileVerification({ studentEmail: null, studentVerifiedAt: null, wowId: null });
     try {
       localStorage.removeItem('swd-verified-email');
       localStorage.removeItem(PENDING_STUDENT_EMAIL_KEY);
@@ -877,6 +936,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       studentVerificationStatus,
       isStudentVerified,
       institutionName,
+      wowId,
+      pendingBusinessEditsCount,
+      refreshPendingBusinessEdits,
       signUpWithSupabase,
       sendStudentVerificationEmail,
       verifyStudentEmailOtp,
@@ -917,6 +979,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       studentVerificationStatus,
       isStudentVerified,
       institutionName,
+      wowId,
+      pendingBusinessEditsCount,
+      refreshPendingBusinessEdits,
       signUpWithSupabase,
       sendStudentVerificationEmail,
       verifyStudentEmailOtp,

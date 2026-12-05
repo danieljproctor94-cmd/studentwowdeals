@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, GraduationCap, Lock, Mail, Sparkles } from 'lucide-react';
+import { ArrowRight, GraduationCap, Lock, Mail, Sparkles, Store } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export default function LoginPage() {
   const {
+    userRole,
+    isAdmin,
     verifiedEmail,
     isStudentVerified,
     signInWithSupabase,
@@ -73,6 +75,16 @@ export default function LoginPage() {
               <strong className="text-[#741FA2] dark:text-purple-300">{verifiedEmail}</strong>
             </p>
             <div className="mt-6 flex flex-col gap-3">
+              {(userRole === 'business' || isAdmin) && (
+                <Link
+                  to="/business"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-sky-600 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-700"
+                >
+                  <Store className="h-4 w-4" />
+                  Open Business Portal &amp; QR Scanner
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              )}
               <Link
                 to="/student-portal"
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] py-2.5 text-sm font-semibold text-white transition hover:bg-[#54366D]"
@@ -199,6 +211,16 @@ export default function LoginPage() {
                 className="font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
               >
                 Join Now!
+              </Link>
+            </div>
+
+            <div className="mt-5 border-t border-slate-100 pt-4 text-center text-xs text-slate-500 dark:border-purple-900/50 dark:text-slate-400">
+              Partner business managing an in-store deal?{' '}
+              <Link
+                to="/business/login"
+                className="font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
+              >
+                Business Portal Login &rarr;
               </Link>
             </div>
           </>

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
@@ -18,10 +18,12 @@ import {
   Mail,
   MapPin,
   Moon,
+  QrCode,
   Search,
   Settings,
   ShieldCheck,
   Sparkles,
+  Store,
   Sun,
   Tag,
   Unlock,
@@ -35,10 +37,14 @@ import { getDealPath } from '../lib/routes';
 import { resolveSavedDeals } from '../lib/savedDeals';
 import { trackDealEvent } from '../lib/dealAnalytics';
 import { isDealAvailableInCountry } from '../lib/geoDeals';
+import {
+  fetchStudentRedemptions,
+  SWD_BUSINESS_PORTAL_EVENT,
+} from '../lib/businessPortal';
 import { DealCard } from '../components/DealCard';
-import { CountryFlag } from '../components/CountryFlag';
 import { StudentEmailVerificationFlow } from '../components/StudentEmailVerificationFlow';
-import type { Deal } from '../types/deal';
+import { WowIdCard } from '../components/WowIdCard';
+import type { Deal, InstoreRedemption } from '../types/deal';
 
 type PortalTab = 'login-deals' | 'all-codes' | 'saved' | 'student-id';
 
@@ -53,16 +59,6 @@ function readClaimedCodes(): string[] {
   } catch {
     return [];
   }
-}
-
-function buildMemberCode(email: string): string {
-  let hash = 2166136261;
-  for (let i = 0; i < email.length; i += 1) {
-    hash ^= email.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  const num = Math.abs(hash) % 900000 + 100000;
-  return `SWD-${num}`;
 }
 
 interface PortalDealCardProps {
@@ -290,6 +286,7 @@ export default function StudentPortalPage() {
     studentVerificationStatus,
     isStudentVerified,
     institutionName,
+    wowId,
     savedIds,
     clearSavedDeals,
     sendPasswordReset,
@@ -302,13 +299,51 @@ export default function StudentPortalPage() {
   } = useApp();
 
   const { entries: catalogEntries, deals } = useCatalogDeals();
+  const [searchParams] = useSearchParams();
+  const initialTabParam = searchParams.get('tab');
 
-  const [activeTab, setActiveTab] = useState<PortalTab>('login-deals');
+  const [activeTab, setActiveTab] = useState<PortalTab>(() =>
+    initialTabParam === 'wow-id' || initialTabParam === 'student-id'
+      ? 'student-id'
+      : initialTabParam === 'saved'
+        ? 'saved'
+        : initialTabParam === 'all-codes'
+          ? 'all-codes'
+          : 'login-deals',
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [claimedIds, setClaimedIds] = useState<string[]>(() => readClaimedCodes());
   const [editingStudentEmail, setEditingStudentEmail] = useState(false);
+  const [studentRedemptions, setStudentRedemptions] = useState<InstoreRedemption[]>([]);
+
+  useEffect(() => {
+    if (initialTabParam === 'wow-id' || initialTabParam === 'student-id') {
+      setActiveTab('student-id');
+    }
+  }, [initialTabParam]);
+
+  useEffect(() => {
+    if (!isStudentVerified || !wowId) {
+      setStudentRedemptions([]);
+      return;
+    }
+    let active = true;
+    const load = () => {
+      fetchStudentRedemptions(user?.id, wowId)
+        .then((rows) => {
+          if (active) setStudentRedemptions(rows);
+        })
+        .catch(() => {});
+    };
+    load();
+    window.addEventListener(SWD_BUSINESS_PORTAL_EVENT, load);
+    return () => {
+      active = false;
+      window.removeEventListener(SWD_BUSINESS_PORTAL_EVENT, load);
+    };
+  }, [isStudentVerified, user?.id, wowId]);
 
   const meta = (user?.user_metadata ?? {}) as {
     first_name?: string;
@@ -578,8 +613,6 @@ export default function StudentPortalPage() {
   // =========================================================================
   // STATE 3: VERIFIED STUDENT LOGIN PORTAL DASHBOARD
   // =========================================================================
-  const memberPassId = buildMemberCode(studentEmail ?? verifiedEmail);
-
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Top Hero Welcome Banner */}
@@ -630,10 +663,20 @@ export default function StudentPortalPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            {wowId && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('student-id')}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#00E5FF] px-4 py-2.5 text-xs font-extrabold text-[#120B1A] shadow-xs transition hover:bg-white cursor-pointer"
+              >
+                <QrCode className="h-4 w-4" />
+                My WOW ID ({wowId})
+              </button>
+            )}
             {isAdmin && (
               <Link
                 to="/admin"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#00E5FF] px-4 py-2.5 text-xs font-bold text-[#120B1A] shadow-xs transition hover:bg-white"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-white hover:text-[#741FA2]"
               >
                 <LayoutDashboard className="h-4 w-4" />
                 Manage Deals
@@ -724,17 +767,17 @@ export default function StudentPortalPage() {
         <button
           type="button"
           onClick={() => setActiveTab('student-id')}
-          className="swd-card-shadow flex items-center gap-4 rounded-[12px] border border-slate-200/80 bg-white p-5 text-left transition hover:border-[#741FA2]/40 cursor-pointer dark:border-purple-900/50 dark:bg-[#1B1226]"
+          className="swd-card-shadow flex items-center gap-4 rounded-[12px] border border-[#741FA2]/25 bg-white p-5 text-left transition hover:border-[#741FA2] cursor-pointer dark:border-purple-700/60 dark:bg-[#1B1226]"
         >
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-[#23A455] dark:bg-emerald-500/20 dark:text-emerald-300">
-            <ShieldCheck className="h-6 w-6" />
+            <QrCode className="h-6 w-6" />
           </span>
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Student Status
+              In-Store WOW ID
             </p>
-            <p className="mt-0.5 truncate text-base font-extrabold text-[#23A455] dark:text-emerald-300">
-              Verified Active
+            <p className="mt-0.5 truncate font-mono text-base font-extrabold text-[#741FA2] dark:text-[#00E5FF]">
+              {wowId ?? 'Active'}
             </p>
           </div>
         </button>
@@ -765,8 +808,8 @@ export default function StudentPortalPage() {
               },
               {
                 id: 'student-id' as const,
-                label: 'Student Pass & Email',
-                icon: GraduationCap,
+                label: 'WOW ID & QR Pass',
+                icon: QrCode,
               },
             ]
           ).map((tab) => {
@@ -955,158 +998,174 @@ export default function StudentPortalPage() {
         </section>
       )}
 
-      {/* TAB 4: Digital Student Pass & Verified Emails */}
+      {/* TAB 4: WOW ID QR Pass, In-Store Redemptions & Verified Emails */}
       {activeTab === 'student-id' && (
         <section className="mt-6 grid gap-6 lg:grid-cols-12">
-          {/* Digital Student Pass Card */}
+          {/* Interactive Scannable WOW ID QR Card (with NFC Coming Soon) */}
           <div className="lg:col-span-5">
-            <div className="relative overflow-hidden rounded-[18px] bg-gradient-to-br from-[#741FA2] via-[#4F1675] to-[#1D0A2E] p-6 text-white shadow-xl">
-              <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#00E5FF]/25 blur-2xl" />
-              <div className="pointer-events-none absolute -bottom-14 -left-10 h-44 w-44 rounded-full bg-fuchsia-500/25 blur-2xl" />
-
-              <div className="relative z-10">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <GraduationCap className="h-5 w-5 text-[#00E5FF]" />
-                    <span className="text-xs font-extrabold uppercase tracking-widest text-white/90">
-                      Student Wow Deals
-                    </span>
-                  </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-200 ring-1 ring-emerald-300/40">
-                    <CheckCircle2 className="h-3 w-3" />
-                    Verified
-                  </span>
-                </div>
-
-                <div className="mt-7 flex items-center gap-3.5">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/30 bg-white/15 text-lg font-extrabold backdrop-blur-xs">
-                    {avatarInitials}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[11px] uppercase tracking-wider text-white/65">
-                      Student Member
-                    </p>
-                    <p className="truncate text-xl font-extrabold">{displayName}</p>
-                    {institutionName && (
-                      <p className="truncate text-xs font-semibold text-[#00E5FF]">
-                        {institutionName}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mt-6 grid grid-cols-2 gap-3 rounded-xl bg-white/10 p-3.5 text-xs backdrop-blur-xs">
-                  <div className="min-w-0">
-                    <p className="text-[10px] uppercase tracking-wider text-white/60">
-                      Member Pass ID
-                    </p>
-                    <p className="mt-0.5 font-mono font-bold tracking-wider">{memberPassId}</p>
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[10px] uppercase tracking-wider text-white/60">Region</p>
-                    <p className="mt-0.5 inline-flex items-center gap-1.5 font-semibold">
-                      <CountryFlag code={countryCode} className="h-4 w-4" />
-                      <span className="truncate">{userCountry}</span>
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-white/15 pt-3 text-[11px] text-white/75">
-                  <span className="truncate">{studentEmail ?? verifiedEmail}</span>
-                  <span className="shrink-0 font-semibold text-[#00E5FF]">ACTIVE PASS</span>
-                </div>
-              </div>
-            </div>
+            <WowIdCard
+              wowId={wowId}
+              isVerified={isStudentVerified}
+              displayName={displayName}
+              institutionName={institutionName}
+              studentEmail={studentEmail ?? verifiedEmail}
+              countryCode={countryCode}
+              userCountry={userCountry}
+              avatarInitials={avatarInitials}
+            />
           </div>
 
-          {/* Account & Email Verification Details */}
-          <div className="swd-card-shadow rounded-[14px] border border-slate-200/80 bg-white p-6 lg:col-span-7 dark:border-purple-900/50 dark:bg-[#1B1226]">
-            <h2 className="text-lg font-bold text-[#020202] dark:text-white">
-              Account &amp; Verification Details
-            </h2>
-            <p className="mt-1 text-xs text-[#3F3F3F] dark:text-slate-400">
-              Your regular email is used for login, while your verified education email unlocks
-              exclusive student deals.
-            </p>
+          {/* Right Column: Account & Email Verification Details + In-Store Redemptions */}
+          <div className="space-y-6 lg:col-span-7">
+            <div className="swd-card-shadow rounded-[14px] border border-slate-200/80 bg-white p-6 dark:border-purple-900/50 dark:bg-[#1B1226]">
+              <h2 className="text-lg font-bold text-[#020202] dark:text-white">
+                Account &amp; Verification Details
+              </h2>
+              <p className="mt-1 text-xs text-[#3F3F3F] dark:text-slate-400">
+                Your regular email is used for login, while your verified education email unlocks
+                exclusive student deals and activates your in-store WOW ID QR pass.
+              </p>
 
-            <div className="mt-5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-slate-200/80 bg-[#FAFAFA] px-4 py-3 dark:border-purple-900/50 dark:bg-[#120B1A]">
-                <div className="flex items-center gap-3 min-w-0">
-                  <Mail className="h-4 w-4 shrink-0 text-[#741FA2] dark:text-purple-300" />
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Login Email (Regular)
-                    </p>
-                    <p className="truncate text-sm font-semibold text-[#020202] dark:text-white">
-                      {verifiedEmail}
-                    </p>
-                  </div>
-                </div>
-                <span className="rounded-full bg-slate-200/70 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-purple-900/50 dark:text-slate-200">
-                  Primary Login
-                </span>
-              </div>
-
-              <div className="rounded-[10px] border border-emerald-200/90 bg-emerald-50/60 px-4 py-3 dark:border-emerald-900/50 dark:bg-emerald-950/25">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="mt-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-slate-200/80 bg-[#FAFAFA] px-4 py-3 dark:border-purple-900/50 dark:bg-[#120B1A]">
                   <div className="flex items-center gap-3 min-w-0">
-                    <GraduationCap className="h-4 w-4 shrink-0 text-[#23A455] dark:text-emerald-300" />
+                    <Mail className="h-4 w-4 shrink-0 text-[#741FA2] dark:text-purple-300" />
                     <div className="min-w-0">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                        Verified Education Email
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Login Email (Regular)
                       </p>
                       <p className="truncate text-sm font-semibold text-[#020202] dark:text-white">
-                        {studentEmail ?? (isAdmin ? 'Admin access enabled' : 'Not set')}
+                        {verifiedEmail}
                       </p>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setEditingStudentEmail((prev) => !prev)}
-                    className="rounded-full border border-[#741FA2]/30 bg-white px-3 py-1 text-xs font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/8 cursor-pointer dark:bg-[#1B1226] dark:text-purple-200"
-                  >
-                    {editingStudentEmail ? 'Cancel' : 'Change Student Email'}
-                  </button>
+                  <span className="rounded-full bg-slate-200/70 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-purple-900/50 dark:text-slate-200">
+                    Primary Login
+                  </span>
                 </div>
 
-                {editingStudentEmail && (
-                  <div className="mt-4 border-t border-emerald-200/70 pt-4 dark:border-emerald-900/40">
-                    <StudentEmailVerificationFlow
-                      compact
-                      heading="Verify a new official education email via 2-step email confirmation:"
-                      onVerified={() => setEditingStudentEmail(false)}
-                    />
+                <div className="rounded-[10px] border border-emerald-200/90 bg-emerald-50/60 px-4 py-3 dark:border-emerald-900/50 dark:bg-emerald-950/25">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <GraduationCap className="h-4 w-4 shrink-0 text-[#23A455] dark:text-emerald-300" />
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                          Verified Education Email
+                        </p>
+                        <p className="truncate text-sm font-semibold text-[#020202] dark:text-white">
+                          {studentEmail ?? (isAdmin ? 'Admin access enabled' : 'Not set')}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEditingStudentEmail((prev) => !prev)}
+                      className="rounded-full border border-[#741FA2]/30 bg-white px-3 py-1 text-xs font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/8 cursor-pointer dark:bg-[#1B1226] dark:text-purple-200"
+                    >
+                      {editingStudentEmail ? 'Cancel' : 'Change Student Email'}
+                    </button>
                   </div>
+
+                  {editingStudentEmail && (
+                    <div className="mt-4 border-t border-emerald-200/70 pt-4 dark:border-emerald-900/40">
+                      <StudentEmailVerificationFlow
+                        compact
+                        heading="Verify a new official education email via 2-step email confirmation:"
+                        onVerified={() => setEditingStudentEmail(false)}
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Quick Settings Actions */}
+              <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-5 dark:border-purple-900/40">
+                <Link
+                  to="/my-account"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#54366D]"
+                >
+                  <Settings className="h-3.5 w-3.5" />
+                  Edit Profile
+                </Link>
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
+                >
+                  {theme === 'dark' ? (
+                    <Sun className="h-3.5 w-3.5" />
+                  ) : (
+                    <Moon className="h-3.5 w-3.5" />
+                  )}
+                  {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+                </button>
+                {user && (
+                  <button
+                    type="button"
+                    onClick={() => void sendPasswordReset(verifiedEmail)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
+                  >
+                    <KeyRound className="h-3.5 w-3.5" />
+                    Reset Password
+                  </button>
                 )}
               </div>
             </div>
 
-            {/* Quick Settings Actions */}
-            <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-5 dark:border-purple-900/40">
-              <Link
-                to="/my-account"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#54366D]"
-              >
-                <Settings className="h-3.5 w-3.5" />
-                Edit Profile
-              </Link>
-              <button
-                type="button"
-                onClick={toggleTheme}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
-              >
-                {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-                {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
-              </button>
-              {user && (
-                <button
-                  type="button"
-                  onClick={() => void sendPasswordReset(verifiedEmail)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#181818] transition hover:border-[#741FA2] hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
+            {/* In-Store WOW ID Redemption History */}
+            <div className="swd-card-shadow rounded-[14px] border border-slate-200/80 bg-white p-6 dark:border-purple-900/50 dark:bg-[#1B1226]">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="flex items-center gap-2 text-base font-bold text-[#020202] dark:text-white">
+                    <Store className="h-4 w-4 text-[#741FA2] dark:text-purple-300" />
+                    In-Store WOW ID Redemptions ({studentRedemptions.length})
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[#3F3F3F] dark:text-slate-400">
+                    Tracked automatically whenever a partner business scans your WOW ID QR code.
+                  </p>
+                </div>
+                <Link
+                  to="/local-deals"
+                  className="text-xs font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
                 >
-                  <KeyRound className="h-3.5 w-3.5" />
-                  Reset Password
-                </button>
+                  Find Local Deals &rarr;
+                </Link>
+              </div>
+
+              {studentRedemptions.length > 0 ? (
+                <div className="mt-4 divide-y divide-slate-100 dark:divide-purple-900/40">
+                  {studentRedemptions.slice(0, 8).map((r) => (
+                    <div
+                      key={r.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-bold text-[#020202] dark:text-white">{r.dealTitle}</p>
+                        <p className="text-slate-500 dark:text-slate-400">
+                          {r.businessName} &middot;{' '}
+                          {new Date(r.redeemedAt).toLocaleString('en-AU', {
+                            day: 'numeric',
+                            month: 'short',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                        {r.discountBadge}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-[#FAFAFA] p-5 text-center dark:border-purple-900/50 dark:bg-[#120B1A]">
+                  <p className="text-xs font-semibold text-[#181818] dark:text-slate-200">
+                    No in-store scans yet
+                  </p>
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    Visit any participating local partner and show your WOW ID QR code at checkout.
+                  </p>
+                </div>
               )}
             </div>
           </div>

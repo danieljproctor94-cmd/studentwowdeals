@@ -112,11 +112,77 @@ export interface UserProfileRecord {
   email: string;
   studentEmail?: string | null;
   studentVerifiedAt?: string | null;
+  wowId?: string | null;
   country: string;
   role: UserRole;
   isAdmin: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface BusinessDealAssignment {
+  id: string;
+  businessUserId: string;
+  businessEmail?: string;
+  businessName?: string;
+  dealSlug: string;
+  dealKind: string;
+  dealBrand: string;
+  dealTitle: string;
+  createdAt: string;
+}
+
+export type DealEditRequestStatus = 'pending' | 'approved' | 'rejected';
+
+export interface ProposedDealChanges {
+  brand?: string;
+  title?: string;
+  subtitle?: string;
+  discountBadge?: string;
+  location?: string;
+  category?: CategoryId;
+  terms?: string[];
+  highlights?: string[];
+  url?: string;
+  coverUrl?: string;
+  expiresInDays?: number;
+}
+
+export interface BusinessDealEditRequest {
+  id: string;
+  businessUserId: string;
+  businessEmail: string;
+  businessName: string;
+  dealSlug: string;
+  dealKind: string;
+  requestType: 'edit' | 'new_deal';
+  currentSnapshot: ProposedDealChanges;
+  proposedChanges: ProposedDealChanges;
+  changeSummary: string;
+  status: DealEditRequestStatus;
+  adminNote?: string | null;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type RedemptionMethod = 'qr' | 'manual' | 'nfc';
+
+export interface InstoreRedemption {
+  id: string;
+  wowId: string;
+  studentUserId?: string | null;
+  studentName: string;
+  studentInstitution?: string | null;
+  businessUserId: string;
+  businessName: string;
+  dealSlug: string;
+  dealTitle: string;
+  discountBadge: string;
+  method: RedemptionMethod;
+  notes?: string | null;
+  redeemedAt: string;
 }
 
 export type LeadStage =

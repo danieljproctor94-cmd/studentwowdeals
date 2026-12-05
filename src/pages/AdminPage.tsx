@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   BarChart3,
+  BellRing,
   Bookmark,
   Check,
   CheckCircle2,
@@ -29,6 +30,7 @@ import {
   Search,
   Shield,
   Sparkles,
+  Store,
   Tag,
   Trash2,
   TrendingUp,
@@ -74,6 +76,7 @@ import { resolveDealCover } from '../lib/media';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
 import { CountryFlag } from '../components/CountryFlag';
 import { ThemedSelect } from '../components/ThemedSelect';
+import { AdminPendingEditsModal } from '../components/AdminPendingEditsModal';
 import type { CategoryId, DealType } from '../types/deal';
 
 interface AdminPageProps {
@@ -773,8 +776,10 @@ function AdminDealsDashboard({
   pushToast: (toast: { title: string; description?: string; variant?: 'success' | 'info' | 'warning' }) => void;
 }) {
   const { deals: liveDeals } = useDeals();
+  const { pendingBusinessEditsCount } = useApp();
 
   const [isCloudAdmin, setIsCloudAdmin] = useState<boolean | null>(null);
+  const [showPendingEditsModal, setShowPendingEditsModal] = useState(false);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all');
@@ -1246,6 +1251,30 @@ function AdminDealsDashboard({
               <Plus className="h-4 w-4" />
               New Deal
             </button>
+            <button
+              type="button"
+              onClick={() => setShowPendingEditsModal(true)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2.5 text-xs font-bold transition cursor-pointer ${
+                pendingBusinessEditsCount > 0
+                  ? 'bg-amber-400 text-amber-950 shadow-sm hover:bg-amber-300'
+                  : 'border border-[#741FA2]/25 bg-[#741FA2]/8 text-[#741FA2] hover:bg-[#741FA2] hover:text-white dark:border-purple-500/30 dark:bg-purple-500/15 dark:text-purple-200'
+              }`}
+            >
+              <BellRing className={`h-3.5 w-3.5 ${pendingBusinessEditsCount > 0 ? 'animate-bounce' : ''}`} />
+              Business Edits
+              {pendingBusinessEditsCount > 0 && (
+                <span className="rounded-full bg-amber-950 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                  {pendingBusinessEditsCount}
+                </span>
+              )}
+            </button>
+            <Link
+              to="/business"
+              className="inline-flex items-center gap-1.5 rounded-full border border-sky-300/70 bg-sky-50 px-3.5 py-2.5 text-xs font-semibold text-sky-800 transition hover:bg-sky-600 hover:text-white dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-300"
+            >
+              <Store className="h-3.5 w-3.5" />
+              Business Portal
+            </Link>
             <Link
               to="/admin/leads"
               className="inline-flex items-center gap-1.5 rounded-full border border-[#741FA2]/25 bg-[#741FA2]/8 px-3.5 py-2.5 text-xs font-semibold text-[#741FA2] transition hover:bg-[#741FA2] hover:text-white dark:border-purple-500/30 dark:bg-purple-500/15 dark:text-purple-200"
@@ -1273,6 +1302,35 @@ function AdminDealsDashboard({
       </div>
 
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+        {/* Pending Business Deal Edit Alert Banner */}
+        {pendingBusinessEditsCount > 0 && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3.5 shadow-2xs dark:border-amber-700/70 dark:bg-amber-950/40">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-400 text-amber-950">
+                <BellRing className="h-4.5 w-4.5" />
+              </span>
+              <div>
+                <p className="text-sm font-extrabold text-amber-950 dark:text-amber-100">
+                  {pendingBusinessEditsCount} Pending Business Deal{' '}
+                  {pendingBusinessEditsCount === 1 ? 'Edit Request' : 'Edit Requests'} Waiting for
+                  Approval
+                </p>
+                <p className="text-xs text-amber-800 dark:text-amber-200/85">
+                  A partner business has submitted deal updates that require your review before
+                  going live.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowPendingEditsModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#54366D] cursor-pointer"
+            >
+              Review &amp; Approve Now
+            </button>
+          </div>
+        )}
+
         {/* Compact KPI Summary */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-purple-900/50 dark:bg-[#1B1226]">
@@ -2416,6 +2474,14 @@ function AdminDealsDashboard({
           </div>
         </div>
       )}
+      <AdminPendingEditsModal
+        open={showPendingEditsModal}
+        onClose={() => setShowPendingEditsModal(false)}
+        existingDealsBySlug={
+          new Map(allRows.map((row) => [row.record.slug.toLowerCase(), row.record]))
+        }
+        onDealPublished={() => setRevision((prev) => prev + 1)}
+      />
     </div>
   );
 }

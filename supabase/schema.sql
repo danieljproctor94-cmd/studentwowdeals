@@ -496,3 +496,259 @@ end;
 $$;
 
 grant execute on function public.track_deal_event(text, text, text, text) to anon, authenticated;
+
+-- 13. Student WOW ID, Business Deal Assignments, Pending Edit Requests & In-Store QR Redemptions
+alter table public.profiles
+  add column if not exists wow_id text;
+
+create unique index if not exists idx_profiles_wow_id
+  on public.profiles(wow_id)
+  where wow_id is not null;
+
+create or replace function public.is_business_or_admin_user()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and (is_admin = true or role in ('admin', 'business'))
+  );
+$$;
+
+-- Maps partner business accounts to the in-store deals they manage
+create table if not exists public.business_deal_assignments (
+  id uuid primary key default gen_random_uuid(),
+  business_user_id uuid not null references auth.users(id) on delete cascade,
+  business_email text,
+  business_name text,
+  deal_slug text not null,
+  deal_kind text not null default 'local',
+  deal_brand text not null,
+  deal_title text not null,
+  assigned_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  unique (business_user_id, deal_slug)
+);
+
+create index if not exists idx_bda_business_user on public.business_deal_assignments(business_user_id);
+create index if not exists idx_bda_deal_slug on public.business_deal_assignments(deal_slug);
+
+alter table public.business_deal_assignments enable row level security;
+
+drop policy if exists "Admins manage business deal assignments" on public.business_deal_assignments;
+create policy "Admins manage business deal assignments" on public.business_deal_assignments
+  for all using (public.is_admin_user()) with check (public.is_admin_user());
+
+drop policy if exists "Businesses read own deal assignments" on public.business_deal_assignments;
+create policy "Businesses read own deal assignments" on public.business_deal_assignments
+  for select using (auth.uid() = business_user_id);
+
+-- Allow businesses to view deal_analytics for their assigned deals
+drop policy if exists "Businesses read assigned deal analytics" on public.deal_analytics;
+create policy "Businesses read assigned deal analytics" on public.deal_analytics
+  for select using (
+    exists (
+      select 1 from public.business_deal_assignments bda
+      where bda.business_user_id = auth.uid()
+        and lower(bda.deal_slug) = lower(public.deal_analytics.deal_slug)
+    )
+  );
+
+-- Pending business deal edit requests (alerts Admin for review before going live)
+create table if not exists public.business_deal_edit_requests (
+  id uuid primary key default gen_random_uuid(),
+  business_user_id uuid not null references auth.users(id) on delete cascade,
+  business_email text not null,
+  business_name text not null,
+  deal_slug text not null,
+  deal_kind text not null default 'local',
+  request_type text not null default 'edit' check (request_type in ('edit', 'new_deal')),
+  current_snapshot jsonb not null default '{}'::jsonb,
+  proposed_changes jsonb not null default '{}'::jsonb,
+  change_summary text not null default '',
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  admin_note text,
+  reviewed_by uuid references auth.users(id) on delete set null,
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_bder_status on public.business_deal_edit_requests(status);
+create index if not exists idx_bder_business_user on public.business_deal_edit_requests(business_user_id);
+
+alter table public.business_deal_edit_requests enable row level security;
+
+drop policy if exists "Admins manage all edit requests" on public.business_deal_edit_requests;
+create policy "Admins manage all edit requests" on public.business_deal_edit_requests
+  for all using (public.is_admin_user()) with check (public.is_admin_user());
+
+drop policy if exists "Businesses read own edit requests" on public.business_deal_edit_requests;
+create policy "Businesses read own edit requests" on public.business_deal_edit_requests
+  for select using (auth.uid() = business_user_id);
+
+drop policy if exists "Businesses submit edit requests" on public.business_deal_edit_requests;
+create policy "Businesses submit edit requests" on public.business_deal_edit_requests
+  for insert with check (auth.uid() = business_user_id and status = 'pending');
+
+-- In-store WOW ID QR redemptions log
+create table if not exists public.instore_redemptions (
+  id uuid primary key default gen_random_uuid(),
+  wow_id text not null,
+  student_user_id uuid references auth.users(id) on delete set null,
+  student_name text not null,
+  student_institution text,
+  business_user_id uuid not null references auth.users(id) on delete cascade,
+  business_name text not null,
+  deal_slug text not null,
+  deal_title text not null,
+  discount_badge text not null default 'Student Deal',
+  method text not null default 'qr' check (method in ('qr', 'manual', 'nfc')),
+  notes text,
+  redeemed_at timestamptz not null default now()
+);
+
+create index if not exists idx_redemptions_business on public.instore_redemptions(business_user_id, redeemed_at desc);
+create index if not exists idx_redemptions_deal_slug on public.instore_redemptions(deal_slug, redeemed_at desc);
+create index if not exists idx_redemptions_student on public.instore_redemptions(student_user_id, redeemed_at desc);
+create index if not exists idx_redemptions_wow_id on public.instore_redemptions(wow_id);
+
+alter table public.instore_redemptions enable row level security;
+
+drop policy if exists "Admins read all redemptions" on public.instore_redemptions;
+create policy "Admins read all redemptions" on public.instore_redemptions
+  for select using (public.is_admin_user());
+
+drop policy if exists "Businesses read own redemptions" on public.instore_redemptions;
+create policy "Businesses read own redemptions" on public.instore_redemptions
+  for select using (auth.uid() = business_user_id);
+
+drop policy if exists "Businesses insert own redemptions" on public.instore_redemptions;
+create policy "Businesses insert own redemptions" on public.instore_redemptions
+  for insert with check (auth.uid() = business_user_id and public.is_business_or_admin_user());
+
+drop policy if exists "Students read own redemptions" on public.instore_redemptions;
+create policy "Students read own redemptions" on public.instore_redemptions
+  for select using (auth.uid() = student_user_id);
+
+-- Secure RPC: business scans a student's WOW ID QR code to verify status & record redemption
+create or replace function public.redeem_instore_deal_by_wow_id(
+  target_wow_id text,
+  target_deal_slug text,
+  target_deal_title text,
+  target_discount_badge text,
+  target_business_name text,
+  target_method text default 'qr',
+  target_notes text default null,
+  fallback_student_name text default null,
+  fallback_institution text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  caller_id uuid := auth.uid();
+  clean_wow_id text := upper(trim(coalesce(target_wow_id, '')));
+  clean_method text := case when target_method in ('qr', 'manual', 'nfc') then target_method else 'qr' end;
+  student_rec record;
+  resolved_name text;
+  resolved_inst text;
+  inserted_id uuid;
+  inserted_at timestamptz;
+begin
+  if caller_id is null or not public.is_business_or_admin_user() then
+    return jsonb_build_object('ok', false, 'error', 'Only authorised business or admin accounts can scan and redeem WOW IDs.');
+  end if;
+
+  if clean_wow_id = '' then
+    return jsonb_build_object('ok', false, 'error', 'Invalid or empty WOW ID.');
+  end if;
+
+  select
+    p.id,
+    p.first_name,
+    p.last_name,
+    p.student_email,
+    p.student_verified_at,
+    p.role,
+    p.is_admin
+  into student_rec
+  from public.profiles p
+  where upper(p.wow_id) = clean_wow_id
+  limit 1;
+
+  if student_rec.id is not null then
+    if student_rec.student_verified_at is null and student_rec.role <> 'admin' and coalesce(student_rec.is_admin, false) = false then
+      return jsonb_build_object('ok', false, 'error', 'This student account is not yet verified. Ask the student to complete 2-step education email verification first.');
+    end if;
+
+    resolved_name := trim(coalesce(student_rec.first_name, '') || ' ' || coalesce(student_rec.last_name, ''));
+    if resolved_name = '' then
+      resolved_name := coalesce(nullif(trim(fallback_student_name), ''), 'Verified Student');
+    end if;
+    resolved_inst := coalesce(
+      nullif(trim(fallback_institution), ''),
+      nullif(split_part(coalesce(student_rec.student_email, ''), '@', 2), ''),
+      'Verified Student'
+    );
+  else
+    -- If student has a valid signed SWD1 QR payload before cloud profile sync, allow fallback only when QR name was provided
+    if nullif(trim(fallback_student_name), '') is null then
+      return jsonb_build_object('ok', false, 'error', 'No verified student found for WOW ID ' || clean_wow_id || '.');
+    end if;
+    resolved_name := trim(fallback_student_name);
+    resolved_inst := coalesce(nullif(trim(fallback_institution), ''), 'Verified Student');
+  end if;
+
+  insert into public.instore_redemptions (
+    wow_id,
+    student_user_id,
+    student_name,
+    student_institution,
+    business_user_id,
+    business_name,
+    deal_slug,
+    deal_title,
+    discount_badge,
+    method,
+    notes
+  )
+  values (
+    clean_wow_id,
+    student_rec.id,
+    resolved_name,
+    resolved_inst,
+    caller_id,
+    coalesce(nullif(trim(target_business_name), ''), 'Partner Business'),
+    lower(trim(target_deal_slug)),
+    coalesce(nullif(trim(target_deal_title), ''), target_deal_slug),
+    coalesce(nullif(trim(target_discount_badge), ''), 'Student Deal'),
+    clean_method,
+    nullif(trim(coalesce(target_notes, '')), '')
+  )
+  returning id, redeemed_at into inserted_id, inserted_at;
+
+  -- Increment verified_count on deals table if matching slug exists
+  update public.deals
+  set verified_count = verified_count + 1
+  where lower(slug) = lower(trim(target_deal_slug));
+
+  return jsonb_build_object(
+    'ok', true,
+    'id', inserted_id,
+    'wowId', clean_wow_id,
+    'studentUserId', student_rec.id,
+    'studentName', resolved_name,
+    'studentInstitution', resolved_inst,
+    'redeemedAt', inserted_at,
+    'cloudVerified', (student_rec.id is not null)
+  );
+end;
+$$;
+
+grant execute on function public.redeem_instore_deal_by_wow_id(text, text, text, text, text, text, text, text, text) to authenticated;

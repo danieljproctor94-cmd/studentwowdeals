@@ -37,6 +37,7 @@ const VerifyStudentEmailCallbackPage = lazy(
   () => import('./pages/VerifyStudentEmailCallbackPage'),
 );
 const StudentPortalPage = lazy(() => import('./pages/StudentPortalPage'));
+const BusinessPortalPage = lazy(() => import('./pages/BusinessPortalPage'));
 const SavedPage = lazy(() => import('./pages/SavedPage'));
 const LegalPage = lazy(() => import('./pages/LegalPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
@@ -187,6 +188,10 @@ export default function App() {
                 <Route path="/student-portal" element={<StudentPortalPage />} />
                 <Route path="/portal" element={<StudentPortalPage />} />
                 <Route path="/dashboard" element={<StudentPortalPage />} />
+                <Route path="/wow-id" element={<Navigate to="/student-portal?tab=wow-id" replace />} />
+                <Route path="/business" element={<BusinessPortalPage mode="dashboard" />} />
+                <Route path="/business-portal" element={<BusinessPortalPage mode="dashboard" />} />
+                <Route path="/business/login" element={<BusinessPortalPage mode="login" />} />
                 <Route path="/admin/login" element={<AdminPage mode="login" />} />
                 <Route path="/admin/leads" element={<LeadsDashboardPage />} />
                 <Route path="/admin/users" element={<AdminUsersPage />} />

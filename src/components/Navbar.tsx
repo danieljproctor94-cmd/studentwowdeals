@@ -18,9 +18,11 @@ import {
   Navigation,
   Plane,
   PlusCircle,
+  QrCode,
   Settings,
   Shield,
   Shirt,
+  Store,
   Ticket,
   User,
   Users,
@@ -63,6 +65,7 @@ const MORE_MENU = [
   { label: 'How it works', to: '/how-it-works' },
   { label: 'About Us', to: '/about-us' },
   { label: 'Advertise', to: '/advertise' },
+  { label: 'Business Partner Login', to: '/business/login' },
   { label: 'Add a local deal', to: '/add-listing' },
   { label: 'Download the App', to: '/student-wow-deals-app' },
   { label: 'Contact Us', to: '/contact' },
@@ -148,6 +151,8 @@ export function Navbar() {
     userRole,
     isAdmin,
     isStudentVerified,
+    wowId,
+    pendingBusinessEditsCount,
     savedIds,
     verifiedEmail,
     clearVerification,
@@ -175,7 +180,8 @@ export function Navbar() {
     location.pathname === '/join-now' ||
     location.pathname === '/verify' ||
     location.pathname === '/verify-student-email' ||
-    location.pathname.startsWith('/admin');
+    location.pathname.startsWith('/admin') ||
+    location.pathname.startsWith('/business');
 
   const metaFirst = (user?.user_metadata as { first_name?: string } | undefined)?.first_name?.trim();
   const metaLast = (user?.user_metadata as { last_name?: string } | undefined)?.last_name?.trim();
@@ -465,6 +471,14 @@ export function Navbar() {
                     />
                   </span>
                   <span className="max-w-[96px] truncate">{shortLabel}</span>
+                  {isAdmin && pendingBusinessEditsCount > 0 && (
+                    <span
+                      title={`${pendingBusinessEditsCount} pending business deal edit request(s)`}
+                      className="inline-flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-extrabold text-amber-950"
+                    >
+                      {pendingBusinessEditsCount}
+                    </span>
+                  )}
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform duration-200 ${
                       accountMenuOpen ? 'rotate-180' : ''
@@ -521,6 +535,38 @@ export function Navbar() {
                         </div>
                       </Link>
 
+                      {isStudentVerified && wowId && (
+                        <Link
+                          to="/student-portal?tab=wow-id"
+                          role="menuitem"
+                          onClick={() => setAccountMenuOpen(false)}
+                          className="mb-1 flex items-center justify-between gap-2 rounded-[9px] bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300"
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <QrCode className="h-4 w-4 shrink-0 text-[#23A455]" />
+                            <span>My WOW ID QR Pass</span>
+                          </span>
+                          <span className="font-mono text-[10px]">{wowId}</span>
+                        </Link>
+                      )}
+
+                      {(userRole === 'business' || isAdmin) && (
+                        <Link
+                          to="/business"
+                          role="menuitem"
+                          onClick={() => setAccountMenuOpen(false)}
+                          className="mb-1 flex items-center gap-2.5 rounded-[9px] bg-sky-50 px-3 py-2.5 text-sm font-semibold text-sky-800 transition hover:bg-sky-100 dark:bg-sky-950/40 dark:text-sky-200 dark:hover:bg-sky-950/70"
+                        >
+                          <Store className="h-4 w-4 shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <span className="block leading-tight">Business Portal</span>
+                            <span className="block text-[11px] font-medium text-sky-700/80 dark:text-sky-300/80">
+                              Scan WOW ID QR &amp; deal stats
+                            </span>
+                          </div>
+                        </Link>
+                      )}
+
                       {isAdmin && (
                         <>
                           <Link
@@ -531,7 +577,14 @@ export function Navbar() {
                           >
                             <LayoutDashboard className="h-4 w-4 shrink-0" />
                             <div className="min-w-0 flex-1">
-                              <span className="block leading-tight">Edit Deals</span>
+                              <span className="flex items-center justify-between gap-2 leading-tight">
+                                <span>Edit Deals</span>
+                                {pendingBusinessEditsCount > 0 && (
+                                  <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">
+                                    {pendingBusinessEditsCount} pending
+                                  </span>
+                                )}
+                              </span>
                               <span className="block text-[11px] font-medium text-[#741FA2]/75 dark:text-purple-300/80">
                                 Admin dashboard
                               </span>
@@ -702,16 +755,50 @@ export function Navbar() {
                         </div>
                       </Link>
 
+                      {isStudentVerified && wowId && (
+                        <Link
+                          to="/student-portal?tab=wow-id"
+                          role="menuitem"
+                          onClick={() => setMobileAccountOpen(false)}
+                          className="mb-1 flex items-center justify-between gap-2 rounded-[9px] bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <QrCode className="h-4 w-4 shrink-0 text-[#23A455]" />
+                            <span>My WOW ID QR</span>
+                          </span>
+                          <span className="font-mono text-[10px]">{wowId}</span>
+                        </Link>
+                      )}
+
+                      {(userRole === 'business' || isAdmin) && (
+                        <Link
+                          to="/business"
+                          role="menuitem"
+                          onClick={() => setMobileAccountOpen(false)}
+                          className="mb-1 flex items-center gap-2.5 rounded-[9px] bg-sky-50 px-3 py-2 text-sm font-semibold text-sky-800 dark:bg-sky-950/40 dark:text-sky-200"
+                        >
+                          <Store className="h-4 w-4 shrink-0" />
+                          <span>Business Portal</span>
+                        </Link>
+                      )}
+
                       {isAdmin && (
                         <>
                           <Link
                             to="/admin"
                             role="menuitem"
                             onClick={() => setMobileAccountOpen(false)}
-                            className="flex items-center gap-2.5 rounded-[9px] bg-[#741FA2]/8 px-3 py-2 text-sm font-semibold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200"
+                            className="flex items-center justify-between gap-2 rounded-[9px] bg-[#741FA2]/8 px-3 py-2 text-sm font-semibold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200"
                           >
-                            <LayoutDashboard className="h-4 w-4 shrink-0" />
-                            <span>Edit Deals</span>
+                            <span className="inline-flex items-center gap-2.5">
+                              <LayoutDashboard className="h-4 w-4 shrink-0" />
+                              <span>Edit Deals</span>
+                            </span>
+                            {pendingBusinessEditsCount > 0 && (
+                              <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">
+                                {pendingBusinessEditsCount}
+                              </span>
+                            )}
                           </Link>
                           <Link
                             to="/admin/leads"

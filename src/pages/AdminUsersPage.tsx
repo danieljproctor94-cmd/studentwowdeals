@@ -12,20 +12,30 @@ import {
   Kanban,
   LayoutDashboard,
   Lock,
+  Plus,
+  QrCode,
   RefreshCw,
   Search,
   Shield,
+  Store,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useCatalogDeals } from '../hooks/useCloudData';
 import {
   fetchAllUserProfiles,
   fetchIsCurrentUserAdmin,
   updateUserRoleInCloud,
 } from '../lib/api';
+import {
+  assignDealToBusiness,
+  fetchBusinessAssignments,
+  removeBusinessDealAssignment,
+} from '../lib/businessPortal';
 import { ThemedSelect } from '../components/ThemedSelect';
-import type { UserProfileRecord, UserRole } from '../types/deal';
+import type { BusinessDealAssignment, UserProfileRecord, UserRole } from '../types/deal';
 
 function buildUsersRoleSqlSnippet(email: string): string {
   const safeEmail = (email || 'info@danielproctor.com').replace(/'/g, "''");
@@ -174,6 +184,11 @@ export default function AdminUsersPage() {
   const [updatingRoleId, setUpdatingRoleId] = useState<string | null>(null);
   const [showSqlModal, setShowSqlModal] = useState(false);
   const [copiedSql, setCopiedSql] = useState(false);
+  const [assignments, setAssignments] = useState<BusinessDealAssignment[]>([]);
+  const [assigningUser, setAssigningUser] = useState<UserProfileRecord | null>(null);
+  const [dealSearch, setDealSearch] = useState('');
+  const [assignBusySlug, setAssignBusySlug] = useState<string | null>(null);
+  const { entries: catalogEntries, deals: catalogDeals } = useCatalogDeals();
 
   const deferredUserSearch = useDeferredValue(userSearch.trim().toLowerCase());
 
@@ -201,10 +216,76 @@ export default function AdminUsersPage() {
     };
   }, [user?.id]);
 
+  const loadAssignments = useCallback(async () => {
+    const res = await fetchBusinessAssignments();
+    setAssignments(res.assignments);
+  }, []);
+
   useEffect(() => {
     if (!isAdmin && !cloudAdminVerified) return;
     void loadUsers();
-  }, [isAdmin, cloudAdminVerified, loadUsers]);
+    void loadAssignments();
+  }, [isAdmin, cloudAdminVerified, loadUsers, loadAssignments]);
+
+  const assignableDeals = useMemo(() => {
+    const map = new Map<string, { slug: string; brand: string; title: string; kind: string }>();
+    for (const d of catalogDeals) {
+      map.set(d.slug.toLowerCase(), {
+        slug: d.slug,
+        brand: d.brand,
+        title: d.title,
+        kind: d.type === 'local' ? 'local' : 'online',
+      });
+    }
+    for (const e of catalogEntries) {
+      const k = e.slug.toLowerCase();
+      if (!map.has(k)) {
+        map.set(k, { slug: e.slug, brand: e.brand, title: e.title, kind: e.kind });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => {
+      if (a.kind !== b.kind) return a.kind === 'local' ? -1 : 1;
+      return a.brand.localeCompare(b.brand);
+    });
+  }, [catalogDeals, catalogEntries]);
+
+  const handleAssignDeal = async (
+    targetUser: UserProfileRecord,
+    deal: { slug: string; brand: string; title: string; kind: string },
+  ) => {
+    setAssignBusySlug(deal.slug);
+    const displayName =
+      [targetUser.firstName, targetUser.lastName].filter(Boolean).join(' ').trim() ||
+      targetUser.email;
+    await assignDealToBusiness({
+      businessUserId: targetUser.id,
+      businessEmail: targetUser.email,
+      businessName: displayName,
+      dealSlug: deal.slug,
+      dealKind: deal.kind,
+      dealBrand: deal.brand,
+      dealTitle: deal.title,
+      assignedBy: user?.id ?? null,
+    });
+    await loadAssignments();
+    setAssignBusySlug(null);
+    pushToast({
+      title: `Linked ${deal.brand} to ${displayName}`,
+      description: 'They can now scan student WOW IDs & request edits for this deal.',
+      variant: 'success',
+    });
+  };
+
+  const handleUnassignDeal = async (targetUser: UserProfileRecord, dealSlug: string) => {
+    setAssignBusySlug(dealSlug);
+    await removeBusinessDealAssignment(targetUser.id, dealSlug);
+    await loadAssignments();
+    setAssignBusySlug(null);
+    pushToast({
+      title: 'Removed deal assignment',
+      variant: 'info',
+    });
+  };
 
   const userStats = useMemo(() => {
     let admin = 0;
@@ -226,6 +307,7 @@ export default function AdminUsersPage() {
       return (
         fullName.includes(deferredUserSearch) ||
         u.email.toLowerCase().includes(deferredUserSearch) ||
+        (u.wowId?.toLowerCase().includes(deferredUserSearch) ?? false) ||
         u.country.toLowerCase().includes(deferredUserSearch) ||
         u.role.toLowerCase().includes(deferredUserSearch)
       );
@@ -581,6 +663,12 @@ export default function AdminUsersPage() {
                               <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                                 {u.email}
                               </p>
+                              {u.wowId && (
+                                <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-[#741FA2]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#741FA2] dark:bg-purple-500/20 dark:text-[#00E5FF]">
+                                  <QrCode className="h-2.5 w-2.5" />
+                                  {u.wowId}
+                                </span>
+                              )}
                             </div>
                           </div>
                         </td>
@@ -613,8 +701,23 @@ export default function AdminUsersPage() {
                         </td>
 
                         <td className="whitespace-nowrap px-4 py-3 text-right">
-                          <div className="inline-block w-40">
-                            <ThemedSelect
+                          <div className="inline-flex items-center justify-end gap-2">
+                            {(u.role === 'business' || u.role === 'admin') && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAssigningUser(u);
+                                  setDealSearch('');
+                                }}
+                                className="inline-flex h-9 items-center gap-1 rounded-[9px] border border-sky-300 bg-sky-50 px-2.5 text-xs font-bold text-sky-800 transition hover:bg-sky-600 hover:text-white cursor-pointer dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-300"
+                              >
+                                <Store className="h-3.5 w-3.5" />
+                                Deals (
+                                {assignments.filter((a) => a.businessUserId === u.id).length})
+                              </button>
+                            )}
+                            <div className="inline-block w-36">
+                              <ThemedSelect
                               ariaLabel={`Role for ${u.email}`}
                               value={u.role}
                               onChange={(val) =>
@@ -644,6 +747,7 @@ export default function AdminUsersPage() {
                                 },
                               ]}
                             />
+                            </div>
                           </div>
                         </td>
                       </tr>
@@ -713,6 +817,153 @@ export default function AdminUsersPage() {
               rows={15}
               className="mt-3 w-full rounded-[10px] border border-slate-200 bg-slate-950 p-4 font-mono text-xs leading-relaxed text-emerald-300 focus:outline-none dark:border-purple-900/60"
             />
+          </div>
+        </div>
+      )}
+      {/* Assign Business Deals Modal */}
+      {assigningUser && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+          onClick={() => setAssigningUser(null)}
+        >
+          <div
+            className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-[16px] bg-white shadow-2xl dark:border dark:border-purple-900/60 dark:bg-[#1B1226]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-4 dark:border-purple-900/40">
+              <div>
+                <h3 className="flex items-center gap-2 text-lg font-bold text-[#020202] dark:text-white">
+                  <Store className="h-5 w-5 text-[#741FA2]" />
+                  Assign In-Store Deals to {assigningUser.email}
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  Linked deals appear in this business&apos;s portal for QR redemption scanning,
+                  stats tracking, and edit requests.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAssigningUser(null)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500 cursor-pointer dark:bg-purple-950/60"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-5">
+              {/* Currently Assigned */}
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Currently Linked Deals (
+                  {assignments.filter((a) => a.businessUserId === assigningUser.id).length})
+                </p>
+                {assignments.filter((a) => a.businessUserId === assigningUser.id).length === 0 ? (
+                  <p className="mt-2 rounded-lg border border-dashed border-slate-200 p-3 text-xs text-slate-500 dark:border-purple-900/50">
+                    No deals linked yet. Search below to assign an in-store deal.
+                  </p>
+                ) : (
+                  <div className="mt-2 space-y-2">
+                    {assignments
+                      .filter((a) => a.businessUserId === assigningUser.id)
+                      .map((a) => (
+                        <div
+                          key={a.dealSlug}
+                          className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/50 px-3.5 py-2.5 text-xs dark:border-emerald-900/50 dark:bg-emerald-950/25"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-bold text-[#020202] dark:text-white">
+                              {a.dealBrand}
+                            </p>
+                            <p className="truncate text-slate-500 dark:text-slate-400">
+                              {a.dealTitle}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={assignBusySlug === a.dealSlug}
+                            onClick={() => void handleUnassignDeal(assigningUser, a.dealSlug)}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-600 hover:text-white cursor-pointer dark:border-rose-900 dark:bg-[#1B1226]"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Search & Assign */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Add Deal to Business Account
+                </label>
+                <div className="relative mt-1.5">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={dealSearch}
+                    onChange={(e) => setDealSearch(e.target.value)}
+                    placeholder="Search local in-store deals by brand or title..."
+                    className="h-10 w-full rounded-[9px] border border-slate-200 bg-[#FAFAFA] pl-9 pr-3.5 text-xs text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
+                  />
+                </div>
+                <div className="mt-2.5 max-h-60 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200/80 dark:divide-purple-900/40 dark:border-purple-900/50">
+                  {assignableDeals
+                    .filter((d) => {
+                      const q = dealSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        d.brand.toLowerCase().includes(q) ||
+                        d.title.toLowerCase().includes(q) ||
+                        d.slug.toLowerCase().includes(q)
+                      );
+                    })
+                    .slice(0, 40)
+                    .map((d) => {
+                      const alreadyLinked = assignments.some(
+                        (a) =>
+                          a.businessUserId === assigningUser.id &&
+                          a.dealSlug.toLowerCase() === d.slug.toLowerCase(),
+                      );
+                      return (
+                        <div
+                          key={d.slug}
+                          className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="truncate font-bold text-[#020202] dark:text-white">
+                                {d.brand}
+                              </span>
+                              <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-slate-500 dark:bg-purple-950 dark:text-slate-300">
+                                {d.kind}
+                              </span>
+                            </div>
+                            <p className="truncate text-slate-500 dark:text-slate-400">{d.title}</p>
+                          </div>
+                          {alreadyLinked ? (
+                            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-emerald-600">
+                              <Check className="h-3.5 w-3.5" />
+                              Linked
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={assignBusySlug === d.slug}
+                              onClick={() => void handleAssignDeal(assigningUser, d)}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#741FA2] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#54366D] cursor-pointer"
+                            >
+                              <Plus className="h-3 w-3" />
+                              Link
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}
