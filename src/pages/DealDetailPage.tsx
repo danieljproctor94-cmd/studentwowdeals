@@ -1040,10 +1040,6 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                       ))}
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                    <Clock className="h-3 w-3" />
-                    Reviewed by admin before publishing
-                  </span>
                 </div>
                 <div className="grid gap-2.5 sm:grid-cols-2">
                   <input
