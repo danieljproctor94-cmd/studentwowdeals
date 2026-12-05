@@ -73,64 +73,56 @@ const CATEGORY_VOICES: Record<string, VoiceEntry[]> = {
       rating: 5,
       body: (b, badge) =>
         hasSpecificBadge(badge)
-          ? `Got ${badge} on a couple of hoodies and tees from ${b} for the new semester. Code worked straight away at checkout.`
-          : `Ordered a few basics from ${b} before semester started. Super easy to use and saved me a decent bit.`,
+          ? `Got ${badge} on my ${b} order, worked straight away.`
+          : `Worked on my ${b} order, saved a decent bit.`,
     },
     {
       rating: 5,
-      body: (b) =>
-        `Grabbed a jacket from ${b} without paying full price. Took like 30 seconds to verify my student account and it went right through.`,
+      body: (b) => `Grabbed a jacket from ${b} for way less than retail.`,
     },
     {
       rating: 4,
       body: (b, badge) =>
         hasSpecificBadge(badge)
-          ? `Worked on full priced stuff at ${b} (${badge}). Didn't work on clearance items which makes sense, still saved heaps.`
-          : `Worked fine on full priced items at ${b}. Definitely check here before paying full price.`,
+          ? `Worked on full priced stuff at ${b} (${badge}), not clearance.`
+          : `Worked on full priced items at ${b}, def worth checking first.`,
     },
     {
       rating: 5,
-      body: (b) =>
-        `Bought new sneakers and socks from ${b} for uni and the code worked first try. So good.`,
+      body: (b) => `Code worked first try on new sneakers from ${b}.`,
     },
     {
       rating: 4,
-      body: (b) =>
-        `Saved a nice amount on my ${b} order. Way better than paying normal retail when you're on a student budget.`,
+      body: (b) => `Nice little saving on ${b} when you're on a student budget.`,
     },
     {
       rating: 5,
-      body: (b) =>
-        `Me and my housemates split an order from ${b} to get free shipping too and the student discount worked on everything in the cart.`,
+      body: (b) => `Split a ${b} order with my housemates and it worked on everything.`,
     },
   ],
   groceries: [
     {
       rating: 5,
-      body: (b) =>
-        `Such a lifesaver for our weekly sharehouse shop from ${b}. Makes the Sunday grocery run way cheaper.`,
+      body: (b) => `Lifesaver for our weekly sharehouse shop at ${b}.`,
     },
     {
       rating: 5,
       body: (b, badge) =>
         hasSpecificBadge(badge)
-          ? `Used ${badge} on our online food shop from ${b}. Delivery turned up on time and every dollar saved counts right now.`
-          : `Did our weekly shop online at ${b} through here and the discount came off straight away.`,
+          ? `Used ${badge} on our ${b} delivery, every dollar helps.`
+          : `Did our weekly shop at ${b} and saved straight away.`,
     },
     {
       rating: 4,
-      body: (b) =>
-        `Really handy during exam week when I don't have time to walk to the shops and just order ${b} online instead.`,
+      body: (b) => `So handy during exam week when I get ${b} delivered.`,
     },
     {
       rating: 5,
-      body: (b) =>
-        `Used the ${b} student deal for meal prep and snacks for the week. Took two seconds to use.`,
+      body: (b) => `Used this for my weekly meal prep shop from ${b}, super easy.`,
     },
     {
       rating: 4,
-      body: (b) =>
-        `Good deal for uni students ordering groceries from ${b}. Just make sure you hit the minimum spend before checking out.`,
+      body: (b) => `Good deal on ${b}, just check the minimum spend first.`,
     },
   ],
   'food-drink': [
@@ -138,28 +130,24 @@ const CATEGORY_VOICES: Record<string, VoiceEntry[]> = {
       rating: 5,
       body: (b, badge) =>
         hasSpecificBadge(badge)
-          ? `Grabbed dinner from ${b} after a late lecture and got ${badge}. Way cheaper than I expected.`
-          : `Used the ${b} student deal for lunch between classes. Quick, easy, and actually saved money.`,
+          ? `Grabbed ${b} after a late lecture, ${badge} came right off.`
+          : `Used this at ${b} between classes, cheap and easy.`,
     },
     {
       rating: 5,
-      body: (b) =>
-        `Ordered ${b} with my mates while pulling an all nighter for an assignment and the discount went through no problem.`,
+      body: (b) => `Ordered ${b} with mates during an all nighter, worked fine.`,
     },
     {
       rating: 4,
-      body: (b) =>
-        `Nice cheap feed when you can't be bothered cooking. The ${b} offer worked just like it said.`,
+      body: (b) => `Cheap ${b} feed when I can't be bothered cooking.`,
     },
     {
       rating: 5,
-      body: (b) =>
-        `Honestly my go-to after uni. Saving a bit on ${b} every week really adds up over the semester.`,
+      body: (b) => `My go-to after uni, saving on ${b} really adds up.`,
     },
     {
       rating: 4,
-      body: (b) =>
-        `Worked first try at ${b} checkout. Glad I checked here first instead of googling random codes that never work.`,
+      body: (b) => `Worked first try at ${b} checkout.`,
     },
   ],
   entertainment: [
@@ -167,28 +155,24 @@ const CATEGORY_VOICES: Record<string, VoiceEntry[]> = {
       rating: 5,
       body: (b, badge) =>
         hasSpecificBadge(badge)
-          ? `Signed up to ${b} with ${badge} right before semester started. Saved way more than paying for the normal plan.`
-          : `Got the ${b} student deal sorted in a couple of minutes. Really good perk if you're at uni.`,
+          ? `Got ${badge} on ${b} before semester started, way cheaper.`
+          : `Sorted my ${b} student discount in two mins, so good.`,
     },
     {
       rating: 5,
-      body: (b) =>
-        `Used this ${b} discount for uni and it went through straight away with my student email.`,
+      body: (b) => `Verified with my uni email and got the ${b} discount straight away.`,
     },
     {
       rating: 4,
-      body: (b) =>
-        `Link actually works for ${b}. Took a minute to confirm my uni email and then the cheaper price popped right up.`,
+      body: (b) => `Link works for ${b}, just had to confirm my student email.`,
     },
     {
       rating: 5,
-      body: (b) =>
-        `So glad I checked here before buying straight from ${b}. Would have completely missed the student discount otherwise.`,
+      body: (b) => `Glad I checked here before paying full price at ${b}.`,
     },
     {
       rating: 4,
-      body: (b) =>
-        `Legit ${b} student deal. Everything worked the way it said on the page.`,
+      body: (b) => `Legit ${b} student deal, worked fine for me.`,
     },
   ],
   'health-fitness': [
@@ -196,28 +180,24 @@ const CATEGORY_VOICES: Record<string, VoiceEntry[]> = {
       rating: 5,
       body: (b, badge) =>
         hasSpecificBadge(badge)
-          ? `Restocked my stuff at ${b} and got ${badge}. Way easier on the bank account between casual shifts.`
-          : `Used the ${b} student deal this week and it worked right at checkout.`,
+          ? `Restocked at ${b} and got ${badge} off, so good.`
+          : `Used the ${b} student deal this week, worked at checkout.`,
     },
     {
       rating: 5,
-      body: (b) =>
-        `Super easy way to save on essentials from ${b}. Code was active and worked straight away.`,
+      body: (b) => `Code was active and worked straight away on ${b}.`,
     },
     {
       rating: 4,
-      body: (b) =>
-        `Worked on my ${b} order without any issues. Always nice saving a bit when you're trying to stay fit on a student budget.`,
+      body: (b) => `Nice saving on my ${b} order, no issues at all.`,
     },
     {
       rating: 5,
-      body: (b) =>
-        `Got my usual order from ${b} for way less than normal. Definitely bookmarking this for next time.`,
+      body: (b) => `Got my usual ${b} order for way less, bookmarking this.`,
     },
     {
       rating: 4,
-      body: (b) =>
-        `Worked first go on ${b}, didn't have to test five expired codes first.`,
+      body: (b) => `Worked first go on ${b}.`,
     },
   ],
   'student-travel': [
@@ -225,28 +205,24 @@ const CATEGORY_VOICES: Record<string, VoiceEntry[]> = {
       rating: 5,
       body: (b, badge) =>
         hasSpecificBadge(badge)
-          ? `Booked my mid-semester break through ${b} with ${badge}. Left me extra money for food on the trip.`
-          : `Used the ${b} student deal to book my trip home for the break. Super easy and saved a good amount.`,
+          ? `Booked my break through ${b} with ${badge}, saved heaps.`
+          : `Used ${b} to book my trip home, super easy.`,
     },
     {
       rating: 5,
-      body: (b) =>
-        `Saved on my booking with ${b} using my student account. Confirmation email came through straight away.`,
+      body: (b) => `Saved on my ${b} booking with my student account.`,
     },
     {
       rating: 4,
-      body: (b) =>
-        `Decent student rate through ${b}. Worth checking a couple of different dates to get the cheapest option.`,
+      body: (b) => `Decent student rate on ${b}, worth checking a few dates.`,
     },
     {
       rating: 5,
-      body: (b) =>
-        `Helped keep our uni road trip cheap. The ${b} deal came off right at checkout.`,
+      body: (b) => `Kept our uni road trip cheap, ${b} discount came right off.`,
     },
     {
       rating: 4,
-      body: (b) =>
-        `Easy booking with ${b} and no weird hidden catches when verifying student status.`,
+      body: (b) => `Easy booking with ${b} and no catches.`,
     },
   ],
   local: [
@@ -254,28 +230,24 @@ const CATEGORY_VOICES: Record<string, VoiceEntry[]> = {
       rating: 5,
       body: (b, badge, loc) =>
         hasSpecificBadge(badge)
-          ? `Showed my student WOW ID at ${b}${loc ? ` in ${loc}` : ''} and they took ${badge} off right at the counter.`
-          : `Showed my student pass at ${b}${loc ? ` (${loc})` : ''}. Super friendly staff and zero hassle.`,
+          ? `Showed my WOW ID at ${b}${loc ? ` in ${loc}` : ''} and got ${badge} straight away.`
+          : `Showed my student pass at ${b}${loc ? ` (${loc})` : ''}, super easy.`,
     },
     {
       rating: 5,
-      body: (b) =>
-        `Dropped into ${b} after class with a mate and they scanned my student deal straight away. Definitely going back.`,
+      body: (b) => `Popped into ${b} after class and they scanned it straight away.`,
     },
     {
       rating: 4,
-      body: (b) =>
-        `Good local spot for students. Just remember to mention the Student Wow Deals offer at ${b} before you tap your card.`,
+      body: (b) => `Good spot near campus, just mention the deal at ${b} before paying.`,
     },
     {
       rating: 5,
-      body: (b) =>
-        `Love that ${b} does this for students. Staff already knew about the deal as soon as I showed my phone.`,
+      body: (b) => `Staff at ${b} knew the deal straight away when I showed my phone.`,
     },
     {
       rating: 4,
-      body: (b) =>
-        `Worth popping into ${b} if you're near campus. Easy way to save a few bucks in person.`,
+      body: (b) => `Easy way to save a few bucks at ${b} if you're nearby.`,
     },
   ],
 };
@@ -294,8 +266,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'University of Queensland',
         rating: 5,
         datePublished: '2026-11-24',
-        reviewBody:
-          'Used the Woolworths student offer on our sharehouse online shop and saved straight away. Stacked with Everyday Rewards specials it actually made a big difference to our weekly food bill.',
+        reviewBody: 'Used this on our sharehouse Woolies shop and saved straight away.',
         verifiedStudent: true,
       },
       {
@@ -303,8 +274,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'Monash University',
         rating: 5,
         datePublished: '2026-11-11',
-        reviewBody:
-          'So good during exam block when I get Woolworths delivered instead of walking to the shops. Easy link and the promos actually worked.',
+        reviewBody: 'So good during exam week when I get groceries delivered.',
         verifiedStudent: true,
       },
       {
@@ -312,8 +282,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'RMIT University',
         rating: 4,
         datePublished: '2026-10-27',
-        reviewBody:
-          'Handy way to check current Woolworths online student deals before booking my weekly delivery slot.',
+        reviewBody: 'Always check here before booking my weekly Woolies delivery.',
         verifiedStudent: true,
       },
     ],
@@ -327,8 +296,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'University of Melbourne',
         rating: 5,
         datePublished: '2026-11-21',
-        reviewBody:
-          'Saved on my Coles Online weekly shop without wasting time on dodgy coupon sites. Delivery rocked up on time for Sunday meal prep.',
+        reviewBody: 'Saved on my Coles Online shop, code actually worked.',
         verifiedStudent: true,
       },
       {
@@ -336,8 +304,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'UniSC Sunshine Coast',
         rating: 5,
         datePublished: '2026-11-05',
-        reviewBody:
-          'Me and my flatmates split a big pantry order from Coles and the discount knocked a decent bit off the total.',
+        reviewBody: 'Split a big Coles order with my flatmates and knocked a decent bit off.',
         verifiedStudent: true,
       },
       {
@@ -345,8 +312,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'Griffith University',
         rating: 4,
         datePublished: '2026-10-19',
-        reviewBody:
-          'Works great for online Coles orders, just make sure you check the minimum spend first.',
+        reviewBody: 'Works great for Coles Online, just watch the minimum spend.',
         verifiedStudent: true,
       },
     ],
@@ -360,8 +326,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'QUT Brisbane',
         rating: 5,
         datePublished: '2026-11-26',
-        reviewBody:
-          'Flashed my WOW ID at Grill’d after a three hour studio class and got the student deal straight away. Easily the best burger deal near campus.',
+        reviewBody: 'Flashed my WOW ID after class and got it straight away. Best burger deal.',
         verifiedStudent: true,
       },
       {
@@ -369,8 +334,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'UNSW Sydney',
         rating: 5,
         datePublished: '2026-11-08',
-        reviewBody:
-          'Staff knew the Student Wow Deals offer straight away. Always a good excuse to grab burgers and zucchini chips with mates.',
+        reviewBody: 'Staff knew the deal right away, love grabbing Grill’d with mates.',
         verifiedStudent: true,
       },
       {
@@ -378,8 +342,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'Deakin University',
         rating: 4,
         datePublished: '2026-10-22',
-        reviewBody:
-          'Super easy to use in store at Grill’d. Just mention your student pass before you pay at the register.',
+        reviewBody: 'Super easy in store, just mention it before you pay.',
         verifiedStudent: true,
       },
     ],
@@ -393,8 +356,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'UniSC Sunshine Coast',
         rating: 5,
         datePublished: '2026-11-19',
-        reviewBody:
-          'Used the student concession deal for a day trip to Australia Zoo with mates visiting from interstate. Saved heaps on tickets.',
+        reviewBody: 'Used this for a day trip to Australia Zoo with mates, saved heaps on tickets.',
         verifiedStudent: true,
       },
       {
@@ -402,8 +364,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'ANU Canberra',
         rating: 5,
         datePublished: '2026-10-30',
-        reviewBody:
-          'Booked ahead during our Queensland uni break and the student rate went through with no drama at the gate.',
+        reviewBody: 'Booked ahead for uni break and had zero drama at the gate.',
         verifiedStudent: true,
       },
     ],
@@ -417,8 +378,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'University of Sydney',
         rating: 5,
         datePublished: '2026-11-23',
-        reviewBody:
-          'Used the ASOS student code on a graduation outfit and new sneakers. Worked straight away on all the full priced stuff.',
+        reviewBody: 'Used my ASOS code on sneakers and a grad outfit, worked straight away.',
         verifiedStudent: true,
       },
       {
@@ -426,8 +386,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'University of Manchester',
         rating: 5,
         datePublished: '2026-11-09',
-        reviewBody:
-          'Verified my uni email once and got my ASOS student code in seconds. So much better than paying full price.',
+        reviewBody: 'Verified my uni email once and got the code in seconds.',
         verifiedStudent: true,
       },
     ],
@@ -441,8 +400,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'UWA Perth',
         rating: 5,
         datePublished: '2026-11-20',
-        reviewBody:
-          'Lifesaver for getting home safe after late library sessions and weekend shifts without blowing all my money.',
+        reviewBody: 'Lifesaver getting home after late library sessions and weekend shifts.',
         verifiedStudent: true,
       },
       {
@@ -450,8 +408,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'UTS Sydney',
         rating: 4,
         datePublished: '2026-11-02',
-        reviewBody:
-          'Added the Uber student offer straight to my account. Came in clutch for airport trips at the end of semester.',
+        reviewBody: 'Came in clutch for airport trips at the end of semester.',
         verifiedStudent: true,
       },
     ],
@@ -465,8 +422,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'University of Adelaide',
         rating: 5,
         datePublished: '2026-11-17',
-        reviewBody:
-          'Picked up desk organisers, chargers, and dorm storage from Temu for way cheaper than normal using the student deal.',
+        reviewBody: 'Got desk stuff and chargers for my room way cheaper with this.',
         verifiedStudent: true,
       },
       {
@@ -474,8 +430,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'Macquarie University',
         rating: 4,
         datePublished: '2026-10-29',
-        reviewBody:
-          'Discount came off at checkout on my first student order. Delivery took just over a week to get to Sydney.',
+        reviewBody: 'Discount worked at checkout, delivery took about a week to Sydney.',
         verifiedStudent: true,
       },
     ],
@@ -489,8 +444,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'University of Copenhagen',
         rating: 5,
         datePublished: '2026-11-15',
-        reviewBody:
-          'Code worked on my first Wolt dinner order during finals week and the food turned up hot in 25 mins.',
+        reviewBody: 'Worked on my first Wolt order during finals week, arrived hot in 25 mins.',
         verifiedStudent: true,
       },
       {
@@ -498,8 +452,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'University of Edinburgh',
         rating: 5,
         datePublished: '2026-10-28',
-        reviewBody:
-          'Such a good student delivery deal while doing exchange in Europe. Easy to claim and saved on both food and delivery.',
+        reviewBody: 'So good while on exchange in Europe, saved on food and delivery.',
         verifiedStudent: true,
       },
     ],
@@ -513,8 +466,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'UniSC Sunshine Coast',
         rating: 5,
         datePublished: '2026-11-14',
-        reviewBody:
-          'No joining fee plus a cheaper student rate at Anytime Fitness Maroochydore saved me heaps upfront. Super friendly staff too.',
+        reviewBody: 'No joining fee plus cheaper student rate saved me heaps upfront.',
         verifiedStudent: true,
       },
       {
@@ -522,8 +474,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'QUT Brisbane',
         rating: 4,
         datePublished: '2026-10-21',
-        reviewBody:
-          'Showed my student verification when signing up and got the student rate straight away. 24/7 access makes it easy to fit around uni classes.',
+        reviewBody: 'Showed my student ID at sign up and got the rate straight away.',
         verifiedStudent: true,
       },
     ],
@@ -537,8 +488,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'Curtin University',
         rating: 5,
         datePublished: '2026-11-18',
-        reviewBody:
-          'My usual lunch spot between lectures. Using the Subway student deal keeps weekday lunches cheap and actually filling.',
+        reviewBody: 'My go-to lunch between lectures, keeps it cheap.',
         verifiedStudent: true,
       },
       {
@@ -546,8 +496,7 @@ const HISTORICAL_DEAL_REVIEWS: Record<
         institution: 'Griffith University',
         rating: 4,
         datePublished: '2026-10-25',
-        reviewBody:
-          'Easy student deal to use in store, especially when you just want a quick Footlong before a tute.',
+        reviewBody: 'Easy in store deal for a quick Footlong before a tute.',
         verifiedStudent: true,
       },
     ],
