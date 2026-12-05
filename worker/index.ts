@@ -30,12 +30,12 @@ const STATIC_FILE_RE =
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob:",
-  "connect-src 'self' https://eycenwdgvmwcmfwrwcmp.supabase.co wss://eycenwdgvmwcmfwrwcmp.supabase.co",
+  "connect-src 'self' https://eycenwdgvmwcmfwrwcmp.supabase.co wss://eycenwdgvmwcmfwrwcmp.supabase.co https://cloudflareinsights.com",
   'frame-src https://maps.google.com https://www.google.com',
   "object-src 'none'",
   "base-uri 'self'",
@@ -128,9 +128,27 @@ export default {
     // 1. Fast-path static files (JS, CSS, images, XML sitemaps, robots.txt, manifest)
     if (isStaticAsset) {
       const assetRes = await env.ASSETS.fetch(request);
+      const contentType = assetRes.headers.get('content-type') ?? '';
+      // Never serve SPA index.html as a fake JS/CSS/image file when an old hashed chunk no longer exists
+      if (
+        (safePathname.startsWith('/assets/') || safePathname.startsWith('/images/')) &&
+        contentType.includes('text/html')
+      ) {
+        return new Response('Not Found', {
+          status: 404,
+          headers: {
+            'content-type': 'text/plain; charset=utf-8',
+            'cache-control': 'no-store',
+            'x-content-type-options': 'nosniff',
+          },
+        });
+      }
       const assetHeaders = new Headers(assetRes.headers);
       assetHeaders.set('x-content-type-options', 'nosniff');
       assetHeaders.set('referrer-policy', 'strict-origin-when-cross-origin');
+      if (safePathname.startsWith('/assets/') && assetRes.status === 200) {
+        assetHeaders.set('cache-control', 'public, max-age=31536000, immutable');
+      }
       return new Response(assetRes.body, {
         status: assetRes.status,
         statusText: assetRes.statusText,
@@ -224,12 +242,12 @@ export default {
     applyHtmlSecurityHeaders(headers);
     const lowerPath = safePathname.toLowerCase();
     const isPrivateRoute = PRIVATE_NO_STORE_PREFIXES.some((prefix) => lowerPath.startsWith(prefix));
+    // Never cache SPA HTML across deployments — hashed JS/CSS bundle names change every deploy
     headers.set(
       'cache-control',
-      isPrivateRoute
-        ? 'private, no-store'
-        : 'public, max-age=0, s-maxage=300, stale-while-revalidate=600',
+      isPrivateRoute ? 'private, no-store' : 'no-cache, no-store, must-revalidate',
     );
+    headers.set('cdn-cache-control', 'no-store');
 
     return new Response(transformed.body, {
       status: seo.statusCode,
