@@ -87,3 +87,27 @@ export const LEGACY_CATEGORY_REDIRECTS: Record<string, string> = {
   software: '/discounts/entertainment/?tag=Software+%26+Study',
   study: '/discounts/entertainment/?tag=Software+%26+Study',
 };
+
+const CATEGORY_PAGE_MAP: Record<string, { path: string; label: string }> = {
+  fashion: { path: '/discounts/fashion/', label: 'Fashion' },
+  'food-drink': { path: '/discounts/food-drink/', label: 'Food & Drink' },
+  food: { path: '/discounts/food-drink/', label: 'Food & Drink' },
+  entertainment: { path: '/discounts/entertainment/', label: 'Entertainment' },
+  tech: { path: '/discounts/entertainment/', label: 'Entertainment' },
+  software: { path: '/discounts/entertainment/', label: 'Entertainment' },
+  study: { path: '/discounts/entertainment/', label: 'Entertainment' },
+  'health-fitness': { path: '/discounts/health-fitness/', label: 'Health & Fitness' },
+  health: { path: '/discounts/health-fitness/', label: 'Health & Fitness' },
+  'student-travel': { path: '/discounts/student-travel/', label: 'Student Travel' },
+  travel: { path: '/discounts/student-travel/', label: 'Student Travel' },
+};
+
+export function getCategoryPagePath(category?: string | null): string {
+  const key = (category ?? '').trim().toLowerCase();
+  return CATEGORY_PAGE_MAP[key]?.path ?? '/discounts/';
+}
+
+export function getCategoryDisplayName(category?: string | null): string {
+  const key = (category ?? '').trim().toLowerCase();
+  return CATEGORY_PAGE_MAP[key]?.label ?? 'All Discounts';
+}

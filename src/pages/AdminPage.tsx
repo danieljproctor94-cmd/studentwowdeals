@@ -48,6 +48,7 @@ import {
   deleteDealInCloud,
   fetchIsCurrentUserAdmin,
   invalidateDealsCache,
+  restoreDeletedDealInCloud,
   upsertDealInCloud,
 } from '../lib/api';
 import {
@@ -57,6 +58,7 @@ import {
   DEAL_URL_SECTIONS,
   dealToAdminRecord,
   deleteLocalDealOverride,
+  getCloudDeletedRedirects,
   getDealPathForKind,
   getDealSectionMeta,
   getLocalOverrideCounts,
@@ -67,6 +69,7 @@ import {
   type AdminDealRecord,
   type DealKind,
 } from '../lib/dealOverrides';
+import { getCategoryDisplayName, getCategoryPagePath } from '../lib/routes';
 import {
   computeCtr,
   fetchAllDealAnalytics,
@@ -823,6 +826,15 @@ function AdminDealsDashboard({
   const [saving, setSaving] = useState(false);
 
   const [confirmDelete, setConfirmDelete] = useState<UnifiedDealRow | null>(null);
+  const [deletingDeal, setDeletingDeal] = useState(false);
+  const [lastDeletedRedirect, setLastDeletedRedirect] = useState<{
+    brand: string;
+    slug: string;
+    fromPath: string;
+    redirectTo: string;
+    categoryLabel: string;
+    cloudSynced: boolean;
+  } | null>(null);
   const [togglingVerifySlug, setTogglingVerifySlug] = useState<string | null>(null);
   const [showSqlModal, setShowSqlModal] = useState(false);
   const [copiedSql, setCopiedSql] = useState(false);
@@ -920,7 +932,10 @@ function AdminDealsDashboard({
   const allRows = useMemo<UnifiedDealRow[]>(() => {
     void revision; // depend on local override changes
     const store = readDealOverrideStore();
-    const deletedSet = new Set(store.deletedSlugs.map((s) => s.toLowerCase()));
+    const deletedSet = new Set([
+      ...store.deletedSlugs.map((s) => s.toLowerCase()),
+      ...Object.keys(getCloudDeletedRedirects()).map((s) => s.toLowerCase()),
+    ]);
     const staticCatalog = getAllCatalogDeals();
     const catalogBySlug = new Map<string, SitemapDealEntry>();
     for (const entry of staticCatalog) {
@@ -1203,20 +1218,57 @@ function AdminDealsDashboard({
   };
 
   const handleDeleteRow = async (row: UnifiedDealRow) => {
-    const { id, slug, brand } = row.record;
-    const cloudRes = await deleteDealInCloud(id, slug);
-    deleteLocalDealOverride(slug);
+    const { id, slug, brand, title, category, kind } = row.record;
+    const fromPath = getDealPathForKind(kind, slug);
+    const redirectTo = getCategoryPagePath(category);
+    const categoryLabel = getCategoryDisplayName(category);
+
+    setDeletingDeal(true);
+    try {
+      const cloudRes = await deleteDealInCloud(id, slug, { category, brand, title });
+      deleteLocalDealOverride(slug, cloudRes.redirectTo || redirectTo);
+      invalidateDealsCache();
+      notifyDealsUpdated();
+      setRevision((r) => r + 1);
+      setConfirmDelete(null);
+
+      const finalTarget = cloudRes.redirectTo || redirectTo;
+      setLastDeletedRedirect({
+        brand,
+        slug,
+        fromPath,
+        redirectTo: finalTarget,
+        categoryLabel,
+        cloudSynced: cloudRes.ok,
+      });
+
+      pushToast({
+        title: cloudRes.ok
+          ? `Deleted "${brand}" — 301 Redirect Active`
+          : `Deleted "${brand}" locally — Redirect Active`,
+        description: cloudRes.ok
+          ? `Confirmed: ${fromPath} now permanently 301 redirects to ${finalTarget} (${categoryLabel}).`
+          : `${fromPath} redirects to ${finalTarget} in this browser. Enable Cloud Sync for global 301 redirects.`,
+        variant: cloudRes.ok ? 'success' : 'info',
+      });
+    } finally {
+      setDeletingDeal(false);
+    }
+  };
+
+  const handleUndoDeletedRedirect = async () => {
+    if (!lastDeletedRedirect) return;
+    const { slug, brand } = lastDeletedRedirect;
+    await restoreDeletedDealInCloud(slug);
+    revertLocalDealOverride(slug);
     invalidateDealsCache();
     notifyDealsUpdated();
     setRevision((r) => r + 1);
-    setConfirmDelete(null);
-
+    setLastDeletedRedirect(null);
     pushToast({
-      title: cloudRes.ok ? `Deleted "${brand}" from Cloud` : `Hidden "${brand}" locally`,
-      description: cloudRes.ok
-        ? 'Removed from Supabase and hidden from the catalog.'
-        : 'Hidden in this browser. Enable Cloud Sync SQL to delete from Supabase.',
-      variant: cloudRes.ok ? 'success' : 'info',
+      title: `Restored "${brand}"`,
+      description: 'Deal is live again and its 301 redirect has been removed.',
+      variant: 'success',
     });
   };
 
@@ -1421,6 +1473,60 @@ function AdminDealsDashboard({
       </div>
 
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+        {/* Deleted Deal + 301 Redirect Confirmation Banner */}
+        {lastDeletedRedirect && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3.5 shadow-2xs dark:border-emerald-700/70 dark:bg-emerald-950/40">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+                <CheckCircle2 className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-extrabold text-emerald-950 dark:text-emerald-100">
+                  &ldquo;{lastDeletedRedirect.brand}&rdquo; deleted &amp; 301 redirect confirmed
+                </p>
+                <p className="mt-0.5 text-xs text-emerald-800 dark:text-emerald-200/90">
+                  <code className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-950 dark:bg-emerald-900/60 dark:text-emerald-100">
+                    {lastDeletedRedirect.fromPath}
+                  </code>{' '}
+                  now automatically returns an{' '}
+                  <strong>HTTP 301 permanent redirect</strong> to{' '}
+                  <code className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-950 dark:bg-emerald-900/60 dark:text-emerald-100">
+                    {lastDeletedRedirect.redirectTo}
+                  </code>{' '}
+                  ({lastDeletedRedirect.categoryLabel}).
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={`${lastDeletedRedirect.fromPath}?verify_redirect=1`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                Test 301 Redirect
+              </a>
+              <button
+                type="button"
+                onClick={() => void handleUndoDeletedRedirect()}
+                className="inline-flex items-center gap-1 rounded-full border border-emerald-400/70 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100 cursor-pointer dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-200"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Undo
+              </button>
+              <button
+                type="button"
+                onClick={() => setLastDeletedRedirect(null)}
+                aria-label="Dismiss confirmation"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-emerald-700 transition hover:bg-emerald-200/70 cursor-pointer dark:text-emerald-300"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Pending Business Deal Edit Alert Banner */}
         {pendingBusinessEditsCount > 0 && (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3.5 shadow-2xs dark:border-amber-700/70 dark:bg-amber-950/40">
@@ -2631,39 +2737,54 @@ function AdminDealsDashboard({
       )}
 
       {/* Delete Confirmation Modal */}
-      {confirmDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            onClick={() => setConfirmDelete(null)}
-            className="absolute inset-0 bg-slate-950/45 backdrop-blur-xs"
-          />
-          <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
-            <h3 className="text-lg font-bold text-[#020202] dark:text-white">
-              Delete {confirmDelete.record.brand}?
-            </h3>
-            <p className="mt-2 text-sm text-[#3F3F3F] dark:text-slate-300">
-              This will remove <strong>{confirmDelete.record.title}</strong> from the storefront
-              listings and Supabase Cloud (if Cloud Sync is enabled).
-            </p>
-            <div className="mt-6 flex justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(null)}
-                className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-[#181818] cursor-pointer dark:border-purple-900/60 dark:text-slate-200"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleDeleteRow(confirmDelete)}
-                className="rounded-full bg-rose-600 px-5 py-2 text-sm font-semibold text-white hover:bg-rose-700 cursor-pointer"
-              >
-                Delete Deal
-              </button>
+      {confirmDelete && (() => {
+        const fromPath = getDealPathForKind(confirmDelete.record.kind, confirmDelete.record.slug);
+        const targetPath = getCategoryPagePath(confirmDelete.record.category);
+        const categoryLabel = getCategoryDisplayName(confirmDelete.record.category);
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div
+              onClick={() => !deletingDeal && setConfirmDelete(null)}
+              className="absolute inset-0 bg-slate-950/45 backdrop-blur-xs"
+            />
+            <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
+              <h3 className="text-lg font-bold text-[#020202] dark:text-white">
+                Delete {confirmDelete.record.brand}?
+              </h3>
+              <p className="mt-2 text-sm text-[#3F3F3F] dark:text-slate-300">
+                This will remove <strong>{confirmDelete.record.title}</strong> from the storefront
+                listings and Supabase Cloud.
+              </p>
+              <div className="mt-3 rounded-xl border border-[#741FA2]/20 bg-[#741FA2]/6 px-3.5 py-2.5 text-xs text-[#2E1047] dark:border-purple-700/50 dark:bg-purple-950/40 dark:text-purple-200">
+                <p className="font-bold">Automatic 301 Redirect</p>
+                <p className="mt-1 leading-relaxed">
+                  <code className="font-mono font-semibold">{fromPath}</code> will automatically{' '}
+                  <strong>301 redirect</strong> to{' '}
+                  <code className="font-mono font-semibold">{targetPath}</code> ({categoryLabel}).
+                </p>
+              </div>
+              <div className="mt-6 flex justify-end gap-2.5">
+                <button
+                  type="button"
+                  disabled={deletingDeal}
+                  onClick={() => setConfirmDelete(null)}
+                  className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-[#181818] cursor-pointer disabled:opacity-60 dark:border-purple-900/60 dark:text-slate-200"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={deletingDeal}
+                  onClick={() => void handleDeleteRow(confirmDelete)}
+                  className="rounded-full bg-rose-600 px-5 py-2 text-sm font-semibold text-white hover:bg-rose-700 cursor-pointer disabled:opacity-60"
+                >
+                  {deletingDeal ? 'Deleting & Setting 301...' : 'Delete & 301 Redirect'}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Supabase Cloud Admin SQL Helper Modal */}
       {showSqlModal && (

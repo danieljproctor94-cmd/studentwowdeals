@@ -1,7 +1,15 @@
 import { supabase } from './supabase';
 import { resolveDealCover } from './media';
 import { createLeadId, upsertLocalLead } from './leadsStorage';
+import { getCategoryPagePath } from './routes';
+import {
+  registerCloudDeletedRedirect,
+  setCloudDeletedRedirects,
+  unregisterCloudDeletedRedirect,
+} from './dealOverrides';
 import { getAffiliateCoupon } from '../data/affiliateCoupons';
+
+export const DELETED_REDIRECT_DEAL_TYPE = 'deleted_redirect';
 import type {
   BlogArticle,
   CategoryId,
@@ -298,7 +306,24 @@ export async function fetchDeals(force = false): Promise<Deal[]> {
       .select('*')
       .order('verified_count', { ascending: false });
     if (error) throw error;
-    dealsCache = (data as DealRow[]).map(mapDeal);
+    const rows = (data as DealRow[]) ?? [];
+    const redirects: Array<{ slug: string; redirectTo: string }> = [];
+    const activeRows: DealRow[] = [];
+
+    for (const row of rows) {
+      if (row.type === DELETED_REDIRECT_DEAL_TYPE) {
+        const target =
+          row.url && row.url.startsWith('/')
+            ? row.url
+            : getCategoryPagePath(row.category);
+        redirects.push({ slug: row.slug, redirectTo: target });
+      } else {
+        activeRows.push(row);
+      }
+    }
+
+    setCloudDeletedRedirects(redirects);
+    dealsCache = activeRows.map(mapDeal);
     return dealsCache;
   })();
 
@@ -994,6 +1019,7 @@ export async function upsertDealInCloud(
       return { ok: false, error: error.message };
     }
 
+    unregisterCloudDeletedRedirect(deal.slug);
     dealsCache = null;
     return { ok: true };
   } catch (err) {
@@ -1007,23 +1033,108 @@ export async function upsertDealInCloud(
 export async function deleteDealInCloud(
   dealId: string,
   slug?: string,
-): Promise<{ ok: boolean; error?: string }> {
-  try {
-    const query = slug
-      ? supabase.from('deals').delete().eq('slug', slug.toLowerCase())
-      : supabase.from('deals').delete().eq('id', dealId);
+  meta?: { category?: string; brand?: string; title?: string },
+): Promise<{ ok: boolean; redirectTo: string; error?: string }> {
+  const cleanSlug = (slug ?? dealId).trim().toLowerCase().replace(/^\/+|\/+$/g, '');
+  const normalizedCategory = meta?.category
+    ? (LEGACY_CATEGORY_MAP[meta.category] ?? meta.category)
+    : 'fashion';
+  const redirectTo = getCategoryPagePath(normalizedCategory);
 
-    const { error } = await query;
+  try {
+    // 1. Remove any existing row matching this slug/id
+    if (cleanSlug) {
+      const { error: delBySlugErr } = await supabase
+        .from('deals')
+        .delete()
+        .eq('slug', cleanSlug);
+      if (delBySlugErr) {
+        return { ok: false, redirectTo, error: delBySlugErr.message };
+      }
+    } else if (dealId) {
+      const { error: delByIdErr } = await supabase
+        .from('deals')
+        .delete()
+        .eq('id', dealId);
+      if (delByIdErr) {
+        return { ok: false, redirectTo, error: delByIdErr.message };
+      }
+    }
+
+    // 2. Persist a deleted-deal 301 redirect tombstone so the Cloudflare Worker
+    //    serves HTTP 301 Moved Permanently -> category page globally across all devices & bots.
+    if (cleanSlug) {
+      const tombstone: DealRow = {
+        id: `redirect-${cleanSlug}`,
+        slug: cleanSlug,
+        brand: (meta?.brand || cleanSlug).slice(0, 120),
+        brand_initials: '301',
+        brand_bg: 'bg-slate-600',
+        brand_text: 'text-white',
+        logo_url: null,
+        cover_url: null,
+        location: null,
+        title: (meta?.title || meta?.brand || cleanSlug).slice(0, 200),
+        subtitle: `301 Redirect to ${redirectTo}`,
+        discount_badge: '301 Redirect',
+        discount_value: 0,
+        cashback_bonus: null,
+        category: normalizedCategory,
+        type: DELETED_REDIRECT_DEAL_TYPE,
+        code: null,
+        url: redirectTo,
+        featured_code: false,
+        featured_local: false,
+        trending: false,
+        verified_count: 0,
+        expires_in_days: 0,
+        requires_verification: false,
+        terms: [],
+        highlights: [],
+      };
+
+      const { error: insertErr } = await supabase
+        .from('deals')
+        .upsert(tombstone, { onConflict: 'slug' });
+
+      if (insertErr) {
+        return { ok: false, redirectTo, error: insertErr.message };
+      }
+      registerCloudDeletedRedirect(cleanSlug, redirectTo);
+    }
+
+    dealsCache = null;
+    return { ok: true, redirectTo };
+  } catch (err) {
+    return {
+      ok: false,
+      redirectTo,
+      error: err instanceof Error ? err.message : 'Unable to delete deal from Supabase Cloud.',
+    };
+  }
+}
+
+export async function restoreDeletedDealInCloud(
+  slug: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const cleanSlug = slug.trim().toLowerCase().replace(/^\/+|\/+$/g, '');
+  if (!cleanSlug) return { ok: false, error: 'Invalid deal slug.' };
+  try {
+    const { error } = await supabase
+      .from('deals')
+      .delete()
+      .eq('slug', cleanSlug)
+      .eq('type', DELETED_REDIRECT_DEAL_TYPE);
     if (error) {
       return { ok: false, error: error.message };
     }
-
+    unregisterCloudDeletedRedirect(cleanSlug);
     dealsCache = null;
     return { ok: true };
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : 'Unable to delete deal from Supabase Cloud.',
+      error: err instanceof Error ? err.message : 'Unable to restore deleted deal in Supabase Cloud.',
     };
   }
 }

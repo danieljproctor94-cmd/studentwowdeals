@@ -49,7 +49,9 @@ export function useDeals() {
     let active = true;
     fetchDeals()
       .then((rows) => {
-        if (active && rows.length > 0) setRawDeals(mergeCloudWithFallbackDeals(rows));
+        if (!active) return;
+        if (rows.length > 0) setRawDeals(mergeCloudWithFallbackDeals(rows));
+        setRevision((r) => r + 1);
       })
       .catch(() => {
         // Keep fallback data if network is temporarily unreachable
@@ -68,6 +70,7 @@ export function useDeals() {
       fetchDeals(true)
         .then((rows) => {
           if (rows.length > 0) setRawDeals(mergeCloudWithFallbackDeals(rows));
+          setRevision((r) => r + 1);
         })
         .catch(() => {});
     };

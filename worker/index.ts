@@ -1,7 +1,9 @@
 import { PRODUCTION_ORIGIN, resolveSeoForPath } from '../src/lib/seo';
 import {
   CANONICAL_COUNTRY_PATHS,
+  CATEGORY_ROUTE_SLUGS,
   ensureTrailingSlash,
+  getCategoryPagePath,
   LEGACY_CATEGORY_REDIRECTS,
 } from '../src/lib/routes';
 import {
@@ -9,6 +11,104 @@ import {
   lookupCatalogAffiliateUrl,
   verifySupabaseAdminJwt,
 } from './linkChecker';
+
+const SUPABASE_URL = 'https://eycenwdgvmwcmfwrwcmp.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_DuyndFaHqauOMRrYxnWalQ_C3hH41H0';
+const DELETED_REDIRECT_CACHE_TTL_MS = 10_000;
+
+let deletedRedirectCache: { expiresAt: number; map: Map<string, string> } | null = null;
+
+const DEAL_ROUTE_PREFIXES = [
+  '/discounts/',
+  '/discount/',
+  '/uk/',
+  '/au/',
+  '/nz/',
+  '/us/',
+  '/ca/',
+  '/fr/',
+  '/descuento-estudiantes/',
+  '/studierabatter/',
+];
+
+function extractDealSlugFromPath(pathname: string): string | null {
+  const clean = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
+  const lower = clean.toLowerCase();
+
+  for (const prefix of DEAL_ROUTE_PREFIXES) {
+    if (!lower.startsWith(prefix)) continue;
+    const rest = lower.slice(prefix.length);
+    if (!rest || rest.includes('/')) return null;
+    if (
+      prefix === '/discounts/' &&
+      (CATEGORY_ROUTE_SLUGS.has(rest) || Boolean(LEGACY_CATEGORY_REDIRECTS[rest]))
+    ) {
+      return null;
+    }
+    return rest;
+  }
+  return null;
+}
+
+async function lookupDeletedDealRedirect(
+  slug: string,
+  bypassCache = false,
+): Promise<string | null> {
+  const cleanSlug = slug.trim().toLowerCase();
+  if (!cleanSlug) return null;
+
+  const now = Date.now();
+  if (!bypassCache && deletedRedirectCache && deletedRedirectCache.expiresAt > now) {
+    return deletedRedirectCache.map.get(cleanSlug) ?? null;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1500);
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/deals?select=slug,category,url&type=eq.deleted_redirect`,
+      {
+        method: 'GET',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          accept: 'application/json',
+        },
+        signal: controller.signal,
+      },
+    );
+    if (!res.ok) {
+      return deletedRedirectCache?.map.get(cleanSlug) ?? null;
+    }
+    const rows = (await res.json()) as Array<{
+      slug?: string;
+      category?: string;
+      url?: string;
+    }>;
+    const nextMap = new Map<string, string>();
+    if (Array.isArray(rows)) {
+      for (const row of rows) {
+        const key = (row.slug ?? '').trim().toLowerCase();
+        if (!key) continue;
+        const rawUrl = (row.url ?? '').trim();
+        const safeTarget =
+          rawUrl.startsWith('/') && !rawUrl.startsWith('//')
+            ? ensureTrailingSlash(rawUrl)
+            : getCategoryPagePath(row.category);
+        nextMap.set(key, safeTarget);
+      }
+    }
+    deletedRedirectCache = {
+      expiresAt: Date.now() + DELETED_REDIRECT_CACHE_TTL_MS,
+      map: nextMap,
+    };
+    return nextMap.get(cleanSlug) ?? null;
+  } catch {
+    return deletedRedirectCache?.map.get(cleanSlug) ?? null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 interface AssetsFetcher {
   fetch(request: Request | string): Promise<Response>;
@@ -257,6 +357,23 @@ export default {
         new URL(normalizeSafePath(redirectTarget), redirectOrigin).toString(),
         301,
       );
+    }
+
+    // 2a. Permanent 301 redirect for admin-deleted deals -> corresponding category page (single-hop)
+    const dealSlug = extractDealSlugFromPath(safePathname);
+    if (dealSlug) {
+      const bypassCache = url.searchParams.get('verify_redirect') === '1';
+      const deletedCategoryTarget = await lookupDeletedDealRedirect(dealSlug, bypassCache);
+      if (deletedCategoryTarget) {
+        return new Response(null, {
+          status: 301,
+          headers: {
+            location: new URL(normalizeSafePath(deletedCategoryTarget), redirectOrigin).toString(),
+            'cache-control': 'no-cache, max-age=0',
+            'x-swd-redirect-reason': 'deleted-deal-category-301',
+          },
+        });
+      }
     }
 
     // 2b. Permanent 301 redirect enforcing trailing slash & collapsed slashes on all non-root page URLs

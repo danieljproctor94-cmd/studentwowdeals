@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   Bookmark,
@@ -39,6 +39,7 @@ import {
   dealToAdminRecord,
   getDealPathForKind,
   getDealSectionMeta,
+  getDeletedDealRedirect,
   getLocalOverrideBySlug,
   isSlugDeletedLocally,
   type AdminDealRecord,
@@ -294,6 +295,10 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
   }, [resolved, kind]);
 
   if (!resolved) {
+    const deletedRedirect = getDeletedDealRedirect(slug);
+    if (deletedRedirect) {
+      return <Navigate to={deletedRedirect} replace />;
+    }
     return <NotFoundPage />;
   }
 
