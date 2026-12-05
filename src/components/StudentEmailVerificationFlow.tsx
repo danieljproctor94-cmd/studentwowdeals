@@ -78,10 +78,14 @@ export function StudentEmailVerificationFlow({
     const res = await sendStudentVerificationEmail(check.normalized);
     setSending(false);
     if (res.error) {
-      setError(res.error);
+      setError(
+        /rate limit/i.test(res.error)
+          ? 'Email limit reached right now — please wait a minute and check your inbox (and spam folder) for the confirmation email already sent.'
+          : res.error,
+      );
       return;
     }
-    setResendCooldown(30);
+    setResendCooldown(60);
   };
 
   const handleVerifyOtp = async (e: React.FormEvent) => {

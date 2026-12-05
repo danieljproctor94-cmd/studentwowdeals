@@ -612,11 +612,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       country: string;
     }) => {
       const normalized = input.email.trim().toLowerCase();
+      const signupIsEdu = isEducationEmail(normalized);
+      const signupRedirect = signupIsEdu
+        ? `${getAuthRedirectOrigin()}/verify-student-email/?edu=${encodeURIComponent(normalized)}`
+        : `${getAuthRedirectOrigin()}/verify/`;
       const { data, error } = await supabase.auth.signUp({
         email: normalized,
         password: input.password,
         options: {
-          emailRedirectTo: `${getAuthRedirectOrigin()}/verify/`,
+          emailRedirectTo: signupRedirect,
           data: {
             first_name: input.firstName.trim(),
             last_name: input.lastName.trim(),
@@ -624,7 +628,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             role: 'student',
             student_verified: false,
             student_email: null,
-            pending_student_email: null,
+            pending_student_email: signupIsEdu ? normalized : null,
           },
         },
       });
@@ -637,22 +641,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
           firstName: input.firstName.trim(),
           lastName: input.lastName.trim(),
           email: normalized,
-          studentEmail: null,
+          studentEmail: signupIsEdu ? normalized : null,
           studentVerifiedAt: null,
           country: input.country,
           role: 'student',
         }).catch(() => {});
       }
       setLocalVerifiedEmail(normalized);
-      setLocalPendingStudentEmail(null);
+      setLocalPendingStudentEmail(signupIsEdu ? normalized : null);
       try {
         localStorage.setItem('swd-verified-email', normalized);
-        localStorage.removeItem(PENDING_STUDENT_EMAIL_KEY);
+        if (signupIsEdu) {
+          localStorage.setItem(PENDING_STUDENT_EMAIL_KEY, normalized);
+        } else {
+          localStorage.removeItem(PENDING_STUDENT_EMAIL_KEY);
+        }
       } catch {}
       pushToast({
-        title: 'Step 1 complete — account created',
-        description: 'Now verify your official student education email in Step 2 to unlock login deals.',
-        variant: 'info',
+        title: signupIsEdu
+          ? 'Confirmation email sent to your student inbox!'
+          : 'Step 1 complete — account created',
+        description: signupIsEdu
+          ? `Click the confirmation link we just emailed to ${normalized} to verify your student status and unlock all deals.`
+          : 'Now verify your official student education email in Step 2 to unlock login deals.',
+        variant: signupIsEdu ? 'success' : 'info',
       });
       return {};
     },
