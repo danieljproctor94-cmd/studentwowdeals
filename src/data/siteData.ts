@@ -75,11 +75,11 @@ export const COUNTRIES: CountryItem[] = [
   },
   {
     code: 'pl',
-    name: 'Poland',
-    dealsCount: '+95 Deals',
+    name: 'Polska',
+    dealsCount: '+95 Ofert',
     flag: '🇵🇱',
     image: '/images/country-pl.jpg',
-    description: 'Zniżki studenckie across Warsaw, Kraków, Wrocław, Gdańsk, and Poznań plus verified online codes on Wolt, Zalando, tech, and travel.',
+    description: 'Zniżki studenckie i kody rabatowe w Warszawie, Krakowie, Wrocławiu, Gdańsku i Poznaniu na Wolt, Zalando, modę, technologię oraz podróże.',
   },
 ];
 

@@ -326,35 +326,44 @@ export const COUNTRY_DETAILS: Record<string, CountryDetailContent> = {
   },
   pl: {
     code: 'pl',
-    aboutBadge: 'About Poland Student Deals',
-    aboutTitle: 'Poland Student Discounts & Zniżki Studenckie',
+    aboutBadge: 'O zniżkach studenckich w Polsce',
+    aboutTitle: 'Zniżki Studenckie w Polsce i Kody Rabatowe',
     aboutParagraphs: [
-      'Studying in Warsaw, Kraków, Wrocław, Gdańsk, Poznań, or Łódź? Student Wow Deals Poland brings together verified online student promo codes and campus savings for Polish university students and international Erasmus learners.',
-      'Save every week on Wolt food delivery, Zalando fashion, laptops, creative software, flights, and everyday student essentials across University of Warsaw, Jagiellonian University, AGH, Wrocław Tech, and campuses nationwide, 100% free forever.',
+      'Studiujesz w Warszawie, Krakowie, Wrocławiu, Gdańsku, Poznaniu lub Łodzi? Student Wow Deals Polska zbiera w jednym miejscu sprawdzone kody rabatowe i zniżki studenckie dla studentów polskich uczelni oraz uczestników programu Erasmus.',
+      'Oszczędzaj każdego tygodnia na dostawach jedzenia w Wolt, modzie na Zalando i ASOS, laptopach, aplikacjach do nauki, lotach i codziennych zakupach na Uniwersytecie Warszawskim, Uniwersytecie Jagiellońskim, AGH, Politechnice Wrocławskiej i uczelniach w całej Polsce, w 100% za darmo.',
     ],
-    studentCities: ['Warsaw', 'Kraków', 'Wrocław', 'Gdańsk', 'Poznań', 'Łódź'],
+    studentCities: ['Warszawa', 'Kraków', 'Wrocław', 'Gdańsk', 'Poznań', 'Łódź'],
     highlights: [
-      { label: '100% Free Access', detail: 'Open to Polish university, polytechnic, high school & Erasmus students.' },
-      { label: 'Top European Brands', detail: 'Verified student codes on Wolt, Zalando, ASOS, Canva, tech & travel.' },
-      { label: '95+ Poland Offers', detail: 'Updated student discounts to stretch your monthly budget further.' },
+      {
+        label: '100% Za Darmo',
+        detail: 'Dostępne dla studentów uczelni wyższych, politechnik, uczniów szkół średnich i studentów Erasmusa.',
+      },
+      {
+        label: 'Topowe Marki Online',
+        detail: 'Sprawdzone kody studenckie na Wolt, Zalando, ASOS, Canva, technologię i podróże.',
+      },
+      {
+        label: '95+ Ofert w Polsce',
+        detail: 'Regularnie aktualizowane rabaty, które pomagają oszczędzać w studenckim budżecie.',
+      },
     ],
-    faqTitle: "Poland Student Discount FAQ's",
+    faqTitle: 'Najczęstsze pytania o zniżki studenckie w Polsce',
     faqs: [
       {
-        q: 'How do I claim a student discount in Poland?',
-        a: 'Choose any deal on Student Wow Deals Poland, copy the verified promo code or open the student offer link, and apply it at checkout. Some partners ask you to confirm your student email or Legitymacja Studencka.',
+        q: 'Jak skorzystać ze zniżki studenckiej w Polsce?',
+        a: 'Wybierz interesującą Cię ofertę na Student Wow Deals Polska, skopiuj zweryfikowany kod rabatowy lub przejdź przez link z promocją i użyj go w koszyku. Część marek wymaga potwierdzenia adresu e-mail z uczelni lub ważnej legitymacji studenckiej.',
       },
       {
-        q: 'Who is eligible for student discounts in Poland?',
-        a: 'University students, polytechnic students, college and high school learners, plus international and Erasmus exchange students studying in Poland can use all offers for free.',
+        q: 'Kto może korzystać ze zniżek studenckich w Polsce?',
+        a: 'Z naszych ofert mogą korzystać całkowicie za darmo studenci uczelni wyższych i politechnik, uczniowie szkół średnich oraz studenci zagraniczni i uczestnicy programu Erasmus w Polsce.',
       },
       {
-        q: 'Do Wolt and Zalando student codes work in Poland?',
-        a: 'Yes! Wolt, Zalando, ASOS, and many other major European and global brands listed on Student Wow Deals Poland offer active student savings.',
+        q: 'Czy kody studenckie na Wolt i Zalando działają w Polsce?',
+        a: 'Tak! Wolt, Zalando, ASOS oraz wiele innych popularnych marek europejskich i globalnych na Student Wow Deals Polska oferuje aktywne zniżki i kody powitalne dla studentów.',
       },
       {
-        q: 'Can Polish businesses list a local student deal?',
-        a: 'Yes, local cafes, gyms, venues, and student event organisers across Poland can submit student offers via our Add Listing page.',
+        q: 'Czy lokalne firmy w Polsce mogą dodać swoją ofertę studencką?',
+        a: 'Tak, kawiarnie, restauracje, siłownie, kluby i organizatorzy wydarzeń studenckich w Polsce mogą zgłosić swoją zniżkę przez stronę Dodaj ofertę (/add-listing/).',
       },
     ],
   },

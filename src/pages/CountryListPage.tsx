@@ -77,6 +77,7 @@ export default function CountryListPage({ forcedCode }: CountryListPageProps = {
   }, [activeCountry, catalogEntries]);
 
   const auLocalHighlights = activeCountry?.code === 'au' ? getAllLocalDeals().slice(0, 12) : [];
+  const isPolish = activeCountry?.code.toLowerCase() === 'pl';
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -107,13 +108,15 @@ export default function CountryListPage({ forcedCode }: CountryListPageProps = {
                 to="/country-list"
                 className="text-xs font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
               >
-                &larr; All Countries
+                &larr; {isPolish ? 'Wszystkie kraje' : 'All Countries'}
               </Link>
               <h1 className="mt-2 flex items-center gap-3 text-3xl font-bold text-[#020202] sm:text-4xl dark:text-white">
                 {!activeCountry.image && (
                   <CountryFlag code={activeCountry.code} className="h-8 w-8" />
                 )}
-                {activeCountry.name} Student Discounts
+                {isPolish
+                  ? 'Zniżki Studenckie w Polsce'
+                  : `${activeCountry.name} Student Discounts`}
               </h1>
               <p className="mt-2 max-w-2xl text-[15px] text-[#3F3F3F] dark:text-slate-300">
                 {activeCountry.description}
@@ -144,7 +147,9 @@ export default function CountryListPage({ forcedCode }: CountryListPageProps = {
           {countrySpecificDeals.length > 0 && (
             <section className="mt-10">
               <h2 className="text-xl font-bold text-[#020202] dark:text-white">
-                Featured {activeCountry.name} Student Discounts ({countrySpecificDeals.length})
+                {isPolish
+                  ? `Polecane zniżki studenckie w Polsce (${countrySpecificDeals.length})`
+                  : `Featured ${activeCountry.name} Student Discounts (${countrySpecificDeals.length})`}
               </h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {countrySpecificDeals.map((deal) => (
@@ -176,7 +181,9 @@ export default function CountryListPage({ forcedCode }: CountryListPageProps = {
 
           {/* Featured Deals in This Country + Global Online Deals */}
           <h2 className="mt-10 text-xl font-bold text-[#020202] dark:text-white">
-            Top Student Deals in {activeCountry.name} &amp; Global Online
+            {isPolish
+              ? 'Najlepsze zniżki studenckie w Polsce i online'
+              : `Top Student Deals in ${activeCountry.name} & Global Online`}
           </h2>
           <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {scopedTopDeals.slice(0, 9).map((deal) => (
@@ -188,14 +195,16 @@ export default function CountryListPage({ forcedCode }: CountryListPageProps = {
             <section className="mt-12">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-xl font-bold text-[#020202] dark:text-white">
-                  Popular Global Online Brands Available in {activeCountry.name}
+                  {isPolish
+                    ? 'Popularne marki online dostępne w Polsce'
+                    : `Popular Global Online Brands Available in ${activeCountry.name}`}
                 </h2>
                 <Link
                   to="/discounts"
                   onClick={() => setCountryCode(activeCountry.code)}
                   className="inline-flex items-center gap-0.5 text-sm font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
                 >
-                  Browse All
+                  {isPolish ? 'Zobacz wszystkie' : 'Browse All'}
                   <ChevronRight className="h-4 w-4" />
                 </Link>
               </div>
@@ -291,7 +300,9 @@ export default function CountryListPage({ forcedCode }: CountryListPageProps = {
               {/* Popular Student Cities */}
               <div className="mt-6">
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Popular Student Cities in {activeCountry.name}
+                  {isPolish
+                    ? 'Popularne miasta studenckie w Polsce'
+                    : `Popular Student Cities in ${activeCountry.name}`}
                 </p>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   {countryDetail.studentCities.map((city) => (
@@ -333,7 +344,7 @@ export default function CountryListPage({ forcedCode }: CountryListPageProps = {
                 <div>
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#741FA2] dark:text-purple-300">
                     <HelpCircle className="h-3.5 w-3.5" />
-                    Frequently Asked Questions
+                    {isPolish ? 'Najczęściej zadawane pytania' : 'Frequently Asked Questions'}
                   </span>
                   <h2 className="mt-1 text-2xl font-bold text-[#020202] dark:text-white">
                     {countryDetail.faqTitle}
@@ -344,7 +355,7 @@ export default function CountryListPage({ forcedCode }: CountryListPageProps = {
                   className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-[#741FA2]/30 bg-[#741FA2]/5 px-4 py-2 text-xs font-semibold text-[#741FA2] transition hover:bg-[#741FA2] hover:text-white sm:self-auto dark:text-purple-200"
                 >
                   <PlusCircle className="h-3.5 w-3.5" />
-                  Submit a {activeCountry.name} Deal
+                  {isPolish ? 'Dodaj zniżkę w Polsce' : `Submit a ${activeCountry.name} Deal`}
                 </Link>
               </div>
 
@@ -436,7 +447,9 @@ export default function CountryListPage({ forcedCode }: CountryListPageProps = {
                     {country.description}
                   </p>
                   <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#741FA2] dark:text-purple-300">
-                    Explore {country.name}
+                    {country.code.toLowerCase() === 'pl'
+                      ? 'Sprawdź oferty w Polsce'
+                      : `Explore ${country.name}`}
                     <ChevronRight className="h-4 w-4" />
                   </span>
                 </div>

@@ -126,11 +126,11 @@ const COUNTRY_SEO: Record<
     countryName: 'Thailand',
   },
   pl: {
-    title: `Student Discounts in Poland ${CURRENT_YEAR} | Zniżki Studenckie | Student Wow Deals`,
+    title: `Zniżki Studenckie Polska ${CURRENT_YEAR} | Kody Rabatowe | Student Wow Deals`,
     description:
-      'Find verified Poland student discounts and promo codes across Warsaw, Kraków, Wrocław, Gdańsk, and Poznań on Wolt, Zalando, tech, fashion, and travel.',
+      'Odkryj sprawdzone zniżki studenckie i kody rabatowe w Warszawie, Krakowie, Wrocławiu, Gdańsku i Poznaniu na Wolt, Zalando, modę, technologię i podróże.',
     lang: 'pl-PL',
-    countryName: 'Poland',
+    countryName: 'Polska',
   },
 };
 
