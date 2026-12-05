@@ -12,6 +12,7 @@ import {
   PRIVACY_POLICY_LAST_UPDATED,
   TERMS_AND_CONDITIONS_HTML,
 } from '../data/legalContent';
+import { sanitizeHtmlContent } from '../lib/security';
 
 interface LegalPageProps {
   mode: 'terms' | 'privacy' | 'sitemap';
@@ -86,7 +87,7 @@ export default function LegalPage({ mode }: LegalPageProps) {
             </div>
             <div
               className="swd-legal-prose mt-6"
-              dangerouslySetInnerHTML={{ __html: TERMS_AND_CONDITIONS_HTML }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtmlContent(TERMS_AND_CONDITIONS_HTML) }}
             />
           </>
         )}
@@ -103,7 +104,7 @@ export default function LegalPage({ mode }: LegalPageProps) {
             </div>
             <div
               className="swd-legal-prose mt-6"
-              dangerouslySetInnerHTML={{ __html: PRIVACY_POLICY_HTML }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtmlContent(PRIVACY_POLICY_HTML) }}
             />
           </>
         )}

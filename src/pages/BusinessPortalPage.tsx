@@ -108,7 +108,7 @@ export default function BusinessPortalPage({ mode = 'dashboard' }: BusinessPorta
   } = useApp();
   const { deals, entries: catalogEntries } = useCatalogDeals();
 
-  const isAuthorisedBusiness = Boolean(verifiedEmail && (userRole === 'business' || isAdmin));
+  const isAuthorisedBusiness = Boolean(user && (userRole === 'business' || isAdmin));
 
   // Login gate state
   const [loginEmail, setLoginEmail] = useState('');

@@ -14,6 +14,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { getDealPath } from '../lib/routes';
 import { trackDealEvent } from '../lib/dealAnalytics';
+import { sanitizeSafeUrl } from '../lib/security';
 import { PartnerLogo } from './PartnerLogo';
 
 export function DealModal() {
@@ -74,8 +75,9 @@ export function DealModal() {
       } catch {
         // Ignore cross-window restrictions
       }
-      if (activeDeal.url && /^https?:\/\//i.test(activeDeal.url)) {
-        window.location.assign(activeDeal.url);
+      const safeTarget = sanitizeSafeUrl(activeDeal.url);
+      if (safeTarget) {
+        window.location.assign(safeTarget);
         return;
       }
     }
@@ -272,7 +274,7 @@ export function DealModal() {
 
           {canRevealCode ? (
             <a
-              href={activeDeal.url}
+              href={sanitizeSafeUrl(activeDeal.url) ?? dealPath}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => trackDealEvent(activeDealKind, activeDeal.slug, 'click')}

@@ -28,6 +28,37 @@ const PRIVATE_NO_STORE_PREFIXES = [
 const STATIC_FILE_RE =
   /\.(?:js|mjs|css|map|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|eot|xml|txt|json|webmanifest|pdf|kml)$/i;
 
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob:",
+  "connect-src 'self' https://eycenwdgvmwcmfwrwcmp.supabase.co wss://eycenwdgvmwcmfwrwcmp.supabase.co",
+  'frame-src https://maps.google.com https://www.google.com',
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  'upgrade-insecure-requests',
+].join('; ');
+
+function applyHtmlSecurityHeaders(headers: Headers): void {
+  headers.set('strict-transport-security', 'max-age=31536000; includeSubDomains; preload');
+  headers.set('content-security-policy', CONTENT_SECURITY_POLICY);
+  headers.set('x-content-type-options', 'nosniff');
+  headers.set('x-frame-options', 'DENY');
+  headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+  headers.set('permissions-policy', 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()');
+  headers.set('cross-origin-opener-policy', 'same-origin-allow-popups');
+}
+
+function normalizeSafePath(pathname: string): string {
+  const collapsed = pathname.replace(/\/{2,}/g, '/');
+  return collapsed.startsWith('/') ? collapsed : `/${collapsed}`;
+}
+
 function escapeAttr(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -67,40 +98,66 @@ function resolveLegacyRedirect(pathname: string): string | null {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return new Response('Method Not Allowed', {
+        status: 405,
+        headers: {
+          allow: 'GET, HEAD',
+          'x-content-type-options': 'nosniff',
+        },
+      });
+    }
+
     const url = new URL(request.url);
     const hostname = url.hostname.toLowerCase();
+    const safePathname = normalizeSafePath(url.pathname);
     const isStaticAsset =
-      url.pathname.startsWith('/assets/') ||
-      url.pathname.startsWith('/images/') ||
-      url.pathname.startsWith('/cdn-cgi/') ||
-      STATIC_FILE_RE.test(url.pathname);
+      safePathname.startsWith('/assets/') ||
+      safePathname.startsWith('/images/') ||
+      safePathname.startsWith('/cdn-cgi/') ||
+      STATIC_FILE_RE.test(safePathname);
 
     // 0. Canonical apex redirect: www.studentwowdeals.com -> https://studentwowdeals.com
     if (hostname === 'www.studentwowdeals.com') {
       const targetPath = isStaticAsset
-        ? `${url.pathname}${url.search}`
-        : `${ensureTrailingSlash(resolveLegacyRedirect(url.pathname) ?? url.pathname)}${url.search}`;
+        ? `${safePathname}${url.search}`
+        : `${ensureTrailingSlash(resolveLegacyRedirect(safePathname) ?? safePathname)}${url.search}`;
       return Response.redirect(`${PRODUCTION_ORIGIN}${targetPath}`, 301);
     }
 
     // 1. Fast-path static files (JS, CSS, images, XML sitemaps, robots.txt, manifest)
     if (isStaticAsset) {
-      return env.ASSETS.fetch(request);
+      const assetRes = await env.ASSETS.fetch(request);
+      const assetHeaders = new Headers(assetRes.headers);
+      assetHeaders.set('x-content-type-options', 'nosniff');
+      assetHeaders.set('referrer-policy', 'strict-origin-when-cross-origin');
+      return new Response(assetRes.body, {
+        status: assetRes.status,
+        statusText: assetRes.statusText,
+        headers: assetHeaders,
+      });
     }
 
     const isStagingHost = hostname.endsWith('.workers.dev');
     const redirectOrigin = isStagingHost ? url.origin : PRODUCTION_ORIGIN;
 
     // 2. Permanent 301 redirects for legacy/mismatched slugs (straight to trailing-slash URL)
-    const redirectTarget = resolveLegacyRedirect(url.pathname);
+    const redirectTarget = resolveLegacyRedirect(safePathname);
     if (redirectTarget) {
-      return Response.redirect(new URL(redirectTarget, redirectOrigin).toString(), 301);
+      return Response.redirect(
+        new URL(normalizeSafePath(redirectTarget), redirectOrigin).toString(),
+        301,
+      );
     }
 
-    // 2b. Permanent 301 redirect enforcing trailing slash on all non-root page URLs
-    if (url.pathname !== '/' && !url.pathname.endsWith('/')) {
+    // 2b. Permanent 301 redirect enforcing trailing slash & collapsed slashes on all non-root page URLs
+    if (
+      url.pathname !== safePathname ||
+      (safePathname !== '/' && !safePathname.endsWith('/'))
+    ) {
+      const trailingPath = safePathname === '/' ? '/' : ensureTrailingSlash(safePathname);
       return Response.redirect(
-        `${redirectOrigin}${url.pathname}/${url.search}`,
+        `${redirectOrigin}${trailingPath}${url.search}`,
         301,
       );
     }
@@ -111,7 +168,7 @@ export default {
       headers: request.headers,
     });
     const assetResponse = await env.ASSETS.fetch(htmlRequest);
-    const seo = resolveSeoForPath(url.pathname, PRODUCTION_ORIGIN);
+    const seo = resolveSeoForPath(safePathname, PRODUCTION_ORIGIN);
     const effectiveRobots = isStagingHost ? 'noindex, nofollow' : seo.robots;
     const safeJsonLd = JSON.stringify(seo.jsonLd).replace(/<\/script/gi, '<\\/script');
 
@@ -164,7 +221,8 @@ export default {
     const headers = new Headers(transformed.headers);
     headers.set('content-type', 'text/html; charset=utf-8');
     headers.set('x-robots-tag', effectiveRobots);
-    const lowerPath = url.pathname.toLowerCase();
+    applyHtmlSecurityHeaders(headers);
+    const lowerPath = safePathname.toLowerCase();
     const isPrivateRoute = PRIVATE_NO_STORE_PREFIXES.some((prefix) => lowerPath.startsWith(prefix));
     headers.set(
       'cache-control',

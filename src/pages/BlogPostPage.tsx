@@ -23,6 +23,7 @@ import {
 import { useDeals } from '../hooks/useCloudData';
 import { getDealPath } from '../lib/routes';
 import { PartnerLogo } from '../components/PartnerLogo';
+import { sanitizeHtmlContent } from '../lib/security';
 import { ShareDealButton } from '../components/ShareDealButton';
 import NotFoundPage from './NotFoundPage';
 
@@ -330,7 +331,7 @@ export default function BlogPostPage() {
                 <div
                   onClick={handleArticleClick}
                   className="swd-blog-prose"
-                  dangerouslySetInnerHTML={{ __html: payload.html }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtmlContent(payload.html) }}
                 />
               ) : (
                 <div className="swd-blog-prose">

@@ -42,6 +42,7 @@ import {
 } from '../lib/dealOverrides';
 import { useApp } from '../context/AppContext';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
+import { sanitizeSafeUrl } from '../lib/security';
 import { QuickEditDealDrawer } from '../components/QuickEditDealDrawer';
 import { ShareDealButton } from '../components/ShareDealButton';
 import { WowIdCard } from '../components/WowIdCard';
@@ -275,14 +276,14 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     tags: entry.tags,
   });
   const rawOutbound = featured?.url?.trim();
+  const safeFeaturedUrl = sanitizeSafeUrl(rawOutbound);
+  const safeAffiliateUrl = sanitizeSafeUrl(affiliateCoupon?.url);
   const outboundUrl =
-    rawOutbound && /^https?:\/\//i.test(rawOutbound)
-      ? rawOutbound
-      : affiliateCoupon?.url
-        ? affiliateCoupon.url
-        : kind === 'jasper'
-          ? 'https://www.jasper.ai/'
-          : `https://www.google.com/search?q=${encodeURIComponent(`${entry.brand} official student discount`)}`;
+    safeFeaturedUrl ??
+    safeAffiliateUrl ??
+    (kind === 'jasper'
+      ? 'https://www.jasper.ai/'
+      : `https://www.google.com/search?q=${encodeURIComponent(`${entry.brand} official student discount`)}`);
 
   const saveableDeal: Deal = featured ?? {
     id: `${kind}-${entry.slug}`,
