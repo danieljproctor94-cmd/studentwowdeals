@@ -16,6 +16,7 @@ import {
 } from '../data/sitemapCatalog';
 import { resolveDealCover } from './media';
 import { CANONICAL_COUNTRY_PATHS, CATEGORY_ROUTE_SLUGS, ensureTrailingSlash } from './routes';
+import { getDealReviewSummary } from './dealReviews';
 
 export interface HreflangAlternate {
   hreflang: string;
@@ -671,12 +672,59 @@ function buildDealSeo(
           { name: entry.brand, path: entry.path },
         ];
 
+  const reviewSummary = getDealReviewSummary({
+    slug: entry.slug,
+    brand: effectiveBrand,
+    discountBadge: effectiveBadge,
+    isLocal,
+    location: entry.location,
+  });
+
+  const aggregateRatingNode = {
+    '@type': 'AggregateRating',
+    ratingValue: reviewSummary.ratingValue,
+    reviewCount: String(reviewSummary.reviewCount),
+    bestRating: String(reviewSummary.bestRating),
+    worstRating: String(reviewSummary.worstRating),
+  };
+
+  const reviewNodes = reviewSummary.reviews.map((rev) => ({
+    '@type': 'Review',
+    author: {
+      '@type': 'Person',
+      name: rev.author,
+    },
+    datePublished: rev.datePublished,
+    reviewBody: rev.reviewBody,
+    reviewRating: {
+      '@type': 'Rating',
+      ratingValue: String(rev.rating),
+      bestRating: '5',
+      worstRating: '1',
+    },
+  }));
+
+  const priceCurrency =
+    kind === 'uk' || /united kingdom|\buk\b/i.test(entry.location ?? '')
+      ? 'GBP'
+      : /united states|\bus\b/i.test(entry.location ?? '')
+        ? 'USD'
+        : /canada/i.test(entry.location ?? '')
+          ? 'CAD'
+          : /new zealand/i.test(entry.location ?? '')
+            ? 'NZD'
+            : /spain|france|germany|italy|europe/i.test(entry.location ?? '')
+              ? 'EUR'
+              : 'AUD';
+
   const offerNode = {
     '@type': 'Offer',
     '@id': `${canonical}#offer`,
     name: entry.title,
     description,
     url: canonical,
+    price: '0',
+    priceCurrency,
     category: categoryInfo.name,
     availability: 'https://schema.org/InStock',
     eligibleCustomerType: 'https://schema.org/Student',
@@ -748,10 +796,27 @@ function buildDealSeo(
               ? 'DE'
               : 'AU',
       },
+      aggregateRating: aggregateRatingNode,
+      review: reviewNodes,
       makesOffer: offerNode,
     });
   } else {
-    graph.push(offerNode);
+    graph.push({
+      '@type': 'Product',
+      '@id': `${canonical}#product`,
+      name: entry.title,
+      description,
+      url: canonical,
+      image: ogImage,
+      brand: {
+        '@type': 'Brand',
+        name: effectiveBrand,
+      },
+      category: categoryInfo.name,
+      offers: offerNode,
+      aggregateRating: aggregateRatingNode,
+      review: reviewNodes,
+    });
   }
 
   return {

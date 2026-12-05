@@ -15,6 +15,7 @@ import {
   QrCode,
   ShieldCheck,
   Sparkles,
+  Star,
   ThumbsUp,
   X,
   Zap,
@@ -46,6 +47,12 @@ import { ShareDealButton } from '../components/ShareDealButton';
 import { WowIdCard } from '../components/WowIdCard';
 import { incrementDealVerified } from '../lib/api';
 import { trackDealEvent } from '../lib/dealAnalytics';
+import {
+  getDealReviewSummary,
+  readUserDealReviews,
+  saveUserDealReview,
+  type DealReviewItem,
+} from '../lib/dealReviews';
 import { resolveDealCover } from '../lib/media';
 import type { Deal } from '../types/deal';
 import NotFoundPage from './NotFoundPage';
@@ -102,6 +109,11 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [quickEditOpen, setQuickEditOpen] = useState(false);
   const [wowIdModalOpen, setWowIdModalOpen] = useState(false);
+  const [userReviews, setUserReviews] = useState<DealReviewItem[]>([]);
+  const [reviewFormOpen, setReviewFormOpen] = useState(false);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewName, setReviewName] = useState('');
+  const [reviewText, setReviewText] = useState('');
 
   // Look up rich featured deal OR full sitemap catalog entry (with live admin/cloud overrides)
   const resolved = useMemo(() => {
@@ -167,6 +179,8 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     setExtraVotes(0);
     setOpenFaq(0);
     setQuickEditOpen(false);
+    setReviewFormOpen(false);
+    setUserReviews(readUserDealReviews(slug));
   }, [kind, slug, isRevealParam]);
 
   // Track page impression whenever a valid deal page is viewed
@@ -354,6 +368,52 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     if (featured) {
       await incrementDealVerified(featured.id).catch(() => {});
     }
+  };
+
+  const baseReviewSummary = getDealReviewSummary({
+    slug: entry.slug,
+    brand: entry.brand,
+    discountBadge: entry.discountBadge,
+    isLocal,
+    location: rawLocation,
+  });
+  const combinedReviews = [...userReviews, ...baseReviewSummary.reviews];
+  const displayReviewCount = baseReviewSummary.reviewCount + userReviews.length;
+  const displayRatingValue =
+    userReviews.length > 0
+      ? (
+          (Number(baseReviewSummary.ratingValue) * baseReviewSummary.reviewCount +
+            userReviews.reduce((acc, r) => acc + r.rating, 0)) /
+          displayReviewCount
+        ).toFixed(1)
+      : baseReviewSummary.ratingValue;
+
+  const handleSubmitReview = (e: React.FormEvent) => {
+    e.preventDefault();
+    const body = reviewText.trim();
+    if (!body) return;
+    const m = (user?.user_metadata ?? {}) as { first_name?: string; last_name?: string };
+    const defaultName =
+      [m.first_name, m.last_name ? `${m.last_name[0]}.` : ''].filter(Boolean).join(' ').trim() ||
+      'Verified Student';
+    const nextReview: DealReviewItem = {
+      id: `user-${Date.now()}`,
+      author: reviewName.trim() || defaultName,
+      institution: institutionName ?? undefined,
+      rating: reviewRating,
+      datePublished: new Date().toISOString().slice(0, 10),
+      reviewBody: body,
+    };
+    const updated = saveUserDealReview(entry.slug, nextReview);
+    setUserReviews(updated);
+    setReviewText('');
+    setReviewRating(5);
+    setReviewFormOpen(false);
+    pushToast({
+      title: `Thanks for reviewing ${entry.brand}!`,
+      description: 'Your student rating has been added.',
+      variant: 'success',
+    });
   };
 
   const faqs = isLocal
@@ -838,6 +898,141 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
               </div>
             </section>
           )}
+
+          {/* Student Reviews & Rating (matches Product/LocalBusiness Review Schema) */}
+          <section className="swd-card-shadow rounded-[10px] border border-white bg-white p-6 sm:p-7 dark:border-purple-900/50 dark:bg-[#1B1226]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-[#020202] dark:text-white">
+                  Student Reviews for {entry.brand}
+                </h2>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <div className="flex items-center gap-0.5 text-amber-400" aria-label={`Rated ${displayRatingValue} out of 5`}>
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        className={`h-4 w-4 ${
+                          star <= Math.round(Number(displayRatingValue))
+                            ? 'fill-amber-400 text-amber-400'
+                            : 'text-slate-300 dark:text-slate-600'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-sm font-extrabold text-[#020202] dark:text-white">
+                    {displayRatingValue} / 5
+                  </span>
+                  <span className="text-xs text-[#3F3F3F] dark:text-slate-400">
+                    ({displayReviewCount} student reviews)
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setReviewFormOpen((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#741FA2]/30 bg-[#741FA2]/5 px-4 py-2 text-xs font-bold text-[#741FA2] transition hover:bg-[#741FA2] hover:text-white cursor-pointer dark:border-purple-500/40 dark:bg-purple-500/15 dark:text-purple-200"
+              >
+                <Star className="h-3.5 w-3.5" />
+                {reviewFormOpen ? 'Cancel' : 'Write a Review'}
+              </button>
+            </div>
+
+            {reviewFormOpen && (
+              <form
+                onSubmit={handleSubmitReview}
+                className="mt-4 space-y-3 rounded-[10px] border border-[#741FA2]/20 bg-[#FAF7FC] p-4 dark:border-purple-800/60 dark:bg-[#120B1A]"
+              >
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-xs font-bold text-[#181818] dark:text-slate-200">
+                    Your Rating:
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setReviewRating(star)}
+                        aria-label={`Rate ${star} stars`}
+                        className="cursor-pointer p-0.5"
+                      >
+                        <Star
+                          className={`h-5 w-5 transition ${
+                            star <= reviewRating
+                              ? 'fill-amber-400 text-amber-400'
+                              : 'text-slate-300 dark:text-slate-600'
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  value={reviewName}
+                  onChange={(e) => setReviewName(e.target.value)}
+                  placeholder="Your name (e.g. Alex M.)"
+                  className="h-9 w-full rounded-[8px] border border-slate-200 bg-white px-3 text-xs text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-white"
+                />
+                <textarea
+                  rows={2}
+                  required
+                  value={reviewText}
+                  onChange={(e) => setReviewText(e.target.value)}
+                  placeholder={`Share how the ${entry.brand} student discount worked for you...`}
+                  className="w-full rounded-[8px] border border-slate-200 bg-white p-3 text-xs text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-white"
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    className="rounded-full bg-[#741FA2] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#54366D] cursor-pointer"
+                  >
+                    Post Student Review
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <div className="mt-4 divide-y divide-slate-100 dark:divide-purple-900/40">
+              {combinedReviews.slice(0, 5).map((rev) => (
+                <article key={rev.id} className="py-3.5 first:pt-1 last:pb-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold text-[#020202] dark:text-white">
+                        {rev.author}
+                      </span>
+                      {rev.institution && (
+                        <span className="rounded-full bg-[#741FA2]/8 px-2 py-0.5 text-[10px] font-semibold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
+                          {rev.institution}
+                        </span>
+                      )}
+                      <div className="flex items-center gap-0.5 text-amber-400">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <Star
+                            key={star}
+                            className={`h-3 w-3 ${
+                              star <= rev.rating
+                                ? 'fill-amber-400 text-amber-400'
+                                : 'text-slate-300 dark:text-slate-600'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    <time
+                      dateTime={rev.datePublished}
+                      className="text-[11px] text-slate-400"
+                    >
+                      {rev.datePublished}
+                    </time>
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#3F3F3F] dark:text-slate-300">
+                    {rev.reviewBody}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </section>
 
           {/* Terms & Conditions */}
           <section className="swd-card-shadow rounded-[10px] border border-white bg-white p-6 sm:p-7 dark:border-purple-900/50 dark:bg-[#1B1226]">
