@@ -14,6 +14,7 @@ export const BRAND_FEATURE_COVERS: Record<string, string> = {
   'temu-student-discount-code': '/images/feat-temu-shopping.jpg',
   uber: '/images/feat-uber-rides.jpg',
   'wolt-student-discount': '/images/feat-wolt-delivery.jpg',
+  'coles-student-discount-code': '/images/feat-coles-groceries.jpg',
   'grilld-student-discount': '/images/hero-grilld.jpg',
   'anytime-fitness-maroochydore': '/images/blog-gym.avif',
   'subway-australia': '/images/feat-food-cafe.jpg',
