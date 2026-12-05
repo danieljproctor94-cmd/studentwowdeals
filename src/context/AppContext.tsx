@@ -97,6 +97,16 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 const PENDING_STUDENT_EMAIL_KEY = 'swd-pending-student-email';
 const VERIFIED_STUDENT_MAP_KEY = 'swd-verified-student-map-v2';
+const PRODUCTION_SITE_ORIGIN = 'https://studentwowdeals.com';
+
+function getAuthRedirectOrigin(): string {
+  if (typeof window === 'undefined') return PRODUCTION_SITE_ORIGIN;
+  const host = window.location.hostname.toLowerCase();
+  if (host === 'localhost' || host === '127.0.0.1') {
+    return window.location.origin;
+  }
+  return PRODUCTION_SITE_ORIGIN;
+}
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -670,7 +680,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { error: eduCheck.error ?? 'Please enter a valid education email address.' };
       }
 
-      const redirectUrl = `${window.location.origin}/verify-student-email?edu=${encodeURIComponent(eduCheck.normalized)}`;
+      const redirectUrl = `${getAuthRedirectOrigin()}/verify-student-email?edu=${encodeURIComponent(eduCheck.normalized)}`;
       const { error } = await studentVerifySupabase.auth.signInWithOtp({
         email: eduCheck.normalized,
         options: {
@@ -836,7 +846,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const normalized = email.trim().toLowerCase();
       const { error } = await supabase.auth.signInWithOtp({
         email: normalized,
-        options: { emailRedirectTo: window.location.origin },
+        options: { emailRedirectTo: `${getAuthRedirectOrigin()}/student-portal` },
       });
       if (error) return { error: error.message };
       pushToast({
@@ -853,7 +863,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async (email: string) => {
       const normalized = email.trim().toLowerCase();
       const { error } = await supabase.auth.resetPasswordForEmail(normalized, {
-        redirectTo: `${window.location.origin}/login`,
+        redirectTo: `${getAuthRedirectOrigin()}/login`,
       });
       if (error) return { error: error.message };
       pushToast({

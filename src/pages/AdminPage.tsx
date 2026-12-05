@@ -80,6 +80,7 @@ import { ThemedSelect } from '../components/ThemedSelect';
 import { AdminPendingEditsModal } from '../components/AdminPendingEditsModal';
 import { DealBusinessAssigner } from '../components/DealBusinessAssigner';
 import {
+  buildWowIdAndBusinessSqlSnippet,
   fetchBusinessAssignments,
   SWD_BUSINESS_PORTAL_EVENT,
 } from '../lib/businessPortal';
@@ -405,7 +406,9 @@ begin
 end;
 $$;
 
-grant execute on function public.track_deal_event(text, text, text, text) to anon, authenticated;`;
+grant execute on function public.track_deal_event(text, text, text, text) to anon, authenticated;
+
+${buildWowIdAndBusinessSqlSnippet()}`;
 }
 
 function createEmptyDealRecord(): AdminDealRecord {

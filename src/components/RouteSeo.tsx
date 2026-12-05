@@ -27,9 +27,9 @@ export function RouteSeo() {
   useEffect(() => {
     let cancelled = false;
     import('../lib/seo')
-      .then(({ resolveSeoForPath }) => {
+      .then(({ PRODUCTION_ORIGIN, resolveSeoForPath }) => {
         if (cancelled) return;
-        const seo = resolveSeoForPath(pathname, window.location.origin);
+        const seo = resolveSeoForPath(pathname, PRODUCTION_ORIGIN);
 
         document.title = seo.title;
         upsertMeta('name', 'description', seo.description);

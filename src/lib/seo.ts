@@ -35,7 +35,8 @@ export interface PageSeoMetadata {
   jsonLd: Record<string, unknown>;
 }
 
-const DEFAULT_ORIGIN = 'https://studentwowdeals.spring-tree-2988.workers.dev';
+export const PRODUCTION_ORIGIN = 'https://studentwowdeals.com';
+const DEFAULT_ORIGIN = PRODUCTION_ORIGIN;
 const SITE_NAME = 'Student Wow Deals';
 const ORG_DESCRIPTION =
   'Founded by Daniel Proctor in 2014 at the University of the Sunshine Coast, Student Wow Deals has grown to become one of Australia’s leading student discount platforms. With over 400,000 members, our mission is to help students live more and spend less by providing exclusive discounts and deals.';
@@ -418,6 +419,30 @@ const STATIC_PAGE_SEO: Record<
     description: 'Access your verified Student Wow Deals dashboard, exclusive login-only promo codes, and digital student pass.',
     robots: 'noindex, follow',
     breadcrumbLabel: 'Student Portal',
+  },
+  '/wow-id': {
+    title: 'Student WOW ID QR Pass | Student Wow Deals',
+    description: 'Access your verified Student WOW ID QR code for instant in-store student discount redemptions.',
+    robots: 'noindex, follow',
+    breadcrumbLabel: 'WOW ID',
+  },
+  '/business': {
+    title: 'Business Partner Portal & WOW ID Scanner | Student Wow Deals',
+    description: 'Manage your in-store student deals, track stats, submit edit requests, and scan student WOW ID QR codes.',
+    robots: 'noindex, nofollow',
+    breadcrumbLabel: 'Business Portal',
+  },
+  '/business-portal': {
+    title: 'Business Partner Portal & WOW ID Scanner | Student Wow Deals',
+    description: 'Manage your in-store student deals, track stats, submit edit requests, and scan student WOW ID QR codes.',
+    robots: 'noindex, nofollow',
+    breadcrumbLabel: 'Business Portal',
+  },
+  '/business/login': {
+    title: 'Business Partner Login | Student Wow Deals',
+    description: 'Log in to the Student Wow Deals Business Partner Portal.',
+    robots: 'noindex, nofollow',
+    breadcrumbLabel: 'Business Login',
   },
   '/verify': {
     title: 'Verify Student Status | Student Wow Deals',

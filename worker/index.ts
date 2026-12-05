@@ -1,4 +1,4 @@
-import { resolveSeoForPath } from '../src/lib/seo';
+import { PRODUCTION_ORIGIN, resolveSeoForPath } from '../src/lib/seo';
 import { CANONICAL_COUNTRY_PATHS, LEGACY_CATEGORY_REDIRECTS } from '../src/lib/routes';
 
 interface AssetsFetcher {
@@ -8,6 +8,18 @@ interface AssetsFetcher {
 interface Env {
   ASSETS: AssetsFetcher;
 }
+
+const PRIVATE_NO_STORE_PREFIXES = [
+  '/admin',
+  '/business',
+  '/student-portal',
+  '/portal',
+  '/dashboard',
+  '/verify',
+  '/login',
+  '/my-account',
+  '/saved',
+];
 
 const STATIC_FILE_RE =
   /\.(?:js|mjs|css|map|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|eot|xml|txt|json|webmanifest|pdf|kml)$/i;
@@ -52,6 +64,13 @@ function resolveLegacyRedirect(pathname: string): string | null {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    const hostname = url.hostname.toLowerCase();
+
+    // 0. Canonical apex redirect: www.studentwowdeals.com -> https://studentwowdeals.com
+    if (hostname === 'www.studentwowdeals.com') {
+      const target = `${PRODUCTION_ORIGIN}${url.pathname}${url.search}`;
+      return Response.redirect(target, 301);
+    }
 
     // 1. Fast-path static files (JS, CSS, images, XML sitemaps, robots.txt, manifest)
     if (
@@ -65,7 +84,7 @@ export default {
     // 2. Permanent 301 redirects for legacy/mismatched slugs
     const redirectTarget = resolveLegacyRedirect(url.pathname);
     if (redirectTarget) {
-      return Response.redirect(new URL(redirectTarget, url.origin).toString(), 301);
+      return Response.redirect(new URL(redirectTarget, PRODUCTION_ORIGIN).toString(), 301);
     }
 
     // 3. Fetch SPA HTML shell and inject exact per-route SEO meta + Schema.org JSON-LD @graph
@@ -74,7 +93,9 @@ export default {
       headers: request.headers,
     });
     const assetResponse = await env.ASSETS.fetch(htmlRequest);
-    const seo = resolveSeoForPath(url.pathname, url.origin);
+    const isStagingHost = hostname.endsWith('.workers.dev');
+    const seo = resolveSeoForPath(url.pathname, PRODUCTION_ORIGIN);
+    const effectiveRobots = isStagingHost ? 'noindex, nofollow' : seo.robots;
     const safeJsonLd = JSON.stringify(seo.jsonLd).replace(/<\/script/gi, '<\\/script');
 
     const hreflangTags = (seo.hreflangs ?? [])
@@ -86,7 +107,7 @@ export default {
 
     const injectedHead = `
     <meta name="description" content="${escapeAttr(seo.description)}" />
-    <meta name="robots" content="${escapeAttr(seo.robots)}" />
+    <meta name="robots" content="${escapeAttr(effectiveRobots)}" />
     <link rel="canonical" href="${escapeAttr(seo.canonical)}" />
     ${hreflangTags}
     <meta property="og:locale" content="en_US" />
@@ -125,10 +146,12 @@ export default {
     const transformed = rewriter.transform(assetResponse);
     const headers = new Headers(transformed.headers);
     headers.set('content-type', 'text/html; charset=utf-8');
-    headers.set('x-robots-tag', seo.robots);
+    headers.set('x-robots-tag', effectiveRobots);
+    const lowerPath = url.pathname.toLowerCase();
+    const isPrivateRoute = PRIVATE_NO_STORE_PREFIXES.some((prefix) => lowerPath.startsWith(prefix));
     headers.set(
       'cache-control',
-      url.pathname.toLowerCase().startsWith('/admin')
+      isPrivateRoute
         ? 'private, no-store'
         : 'public, max-age=0, s-maxage=300, stale-while-revalidate=600',
     );
