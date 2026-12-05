@@ -73,7 +73,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-03-06T08:30:31",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://cdnimg.co/b73b90cf-ef68-4098-bc32-e88604d2cecf/screenshots/b558c4ce-e658-4ef1-be37-6c48a0af4287/surveys-for-free-food-survey-code.jpg",
+    "image": "/images/blog/surveys-for-free-food.jpg",
     "imageAlt": "Top 12 Legitimate Surveys for Free Food in 2026: A Student’s Guide",
     "featured": false
   },
@@ -92,7 +92,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-03-05T07:58:07",
     "readTime": "24 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/03/new-student-checklist-college-dorm.avif",
+    "image": "/images/blog/new-student-checklist.jpg",
     "imageAlt": "The Ultimate 2026 New Student Checklist: 10 Steps to Start Saving",
     "featured": false
   },
@@ -111,7 +111,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-03-04T10:11:48",
     "readTime": "21 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/03/student-accommodation-in-london-uk-property-search.avif",
+    "image": "/images/blog/student-accommodation-in-london-uk.jpg",
     "imageAlt": "Your Ultimate Guide to Student Accommodation in London UK",
     "featured": false
   },
@@ -130,7 +130,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-03-03T09:39:45",
     "readTime": "21 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/03/budget-travel-tips-travel-planning.avif",
+    "image": "/images/blog/budget-travel-tips.jpg",
     "imageAlt": "10 Student Budget Travel Tips That Actually Work in 2026",
     "featured": false
   },
@@ -149,7 +149,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-03-02T08:54:54",
     "readTime": "21 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/03/easy-majors-that-pay-well-financial-education.avif",
+    "image": "/images/blog/easy-majors-that-pay-well.jpg",
     "imageAlt": "Top 10 Easy Majors That Pay Well in 2026",
     "featured": false
   },
@@ -168,7 +168,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-03-01T08:30:05",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/03/grocery-stores-deliver-online-shopping.avif",
+    "image": "/images/blog/grocery-stores-deliver.jpg",
     "imageAlt": "Top 7: grocery stores deliver options in 2026",
     "featured": false
   },
@@ -187,7 +187,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-28T08:30:56",
     "readTime": "21 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/online-survey-for-teenagers-teen-survey.avif",
+    "image": "/images/blog/online-survey-for-teenagers.jpg",
     "imageAlt": "A Guide to Creating an Online Survey for Teenagers",
     "featured": false
   },
@@ -206,7 +206,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-27T07:56:55",
     "readTime": "16 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/cheap-tickets-to-cancun-mexico-travel-planning.avif",
+    "image": "/images/blog/cheap-tickets-to-cancun-mexico.jpg",
     "imageAlt": "Cheap Tickets to Cancun Mexico Your Guide to an Affordable Getaway",
     "featured": false
   },
@@ -225,7 +225,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-26T09:35:43",
     "readTime": "17 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/how-to-treat-homesickness-dorm-room.avif",
+    "image": "/images/blog/how-to-treat-homesickness.jpg",
     "imageAlt": "How to Treat Homesickness A Practical Guide for Students",
     "featured": false
   },
@@ -244,7 +244,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-25T09:25:04",
     "readTime": "16 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/airlines-student-discount-student-travel.avif",
+    "image": "/images/blog/airlines-student-discount.jpg",
     "imageAlt": "Your Guide to Finding an Airlines Student Discount",
     "featured": false
   },
@@ -263,7 +263,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-24T09:39:26",
     "readTime": "15 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/student-cinema-discount-movie-discount.avif",
+    "image": "/images/blog/student-cinema-discount.jpg",
     "imageAlt": "Your Guide to Scoring a Student Cinema Discount",
     "featured": false
   },
@@ -282,7 +282,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-23T08:35:14",
     "readTime": "17 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/who-delivers-groceries-near-me-grocery-delivery.avif",
+    "image": "/images/blog/who-delivers-groceries-near-me.jpg",
     "imageAlt": "Who Delivers Groceries Near Me: Top 7 Services in 2026 with Fees",
     "featured": false
   },
@@ -301,7 +301,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-22T09:44:34",
     "readTime": "16 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/cheap-trips-to-new-york-brooklyn-bridge.avif",
+    "image": "/images/blog/cheap-trips-to-new-york.jpg",
     "imageAlt": "Travel Smart: cheap trips to new york for students",
     "featured": false
   },
@@ -320,7 +320,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-21T09:12:05",
     "readTime": "19 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/surveys-that-pay-for-teens-online-survey.avif",
+    "image": "/images/blog/surveys-that-pay-for-teens.jpg",
     "imageAlt": "Top 12 Surveys That Pay for Teens in 2026: Your Ultimate Guide",
     "featured": false
   },
@@ -339,7 +339,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-20T09:12:51",
     "readTime": "16 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/how-to-find-part-time-work-campus-study.avif",
+    "image": "/images/blog/how-to-find-part-time-work.jpg",
     "imageAlt": "How to Find Part Time Work: Quick Guide for Students",
     "featured": false
   },
@@ -358,7 +358,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-19T08:57:53",
     "readTime": "18 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/how-can-i-save-money-on-food-meal-planning.avif",
+    "image": "/images/blog/how-can-i-save-money-on-food.jpg",
     "imageAlt": "How Can I Save Money On Food A Student’s Practical Guide",
     "featured": false
   },
@@ -377,7 +377,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-18T10:04:40",
     "readTime": "17 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/free-food-deals-near-me-food-deals.avif",
+    "image": "/images/blog/free-food-deals-near-me.jpg",
     "imageAlt": "7 Best Apps to Find Free Food Deals Near Me in 2026",
     "featured": false
   },
@@ -396,7 +396,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-17T09:49:10",
     "readTime": "24 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/surveys-that-pay-teens-teen-surveys.avif",
+    "image": "/images/blog/surveys-that-pay-teens.jpg",
     "imageAlt": "Top 12 Legitimate Surveys That Pay Teens in 2026",
     "featured": false
   },
@@ -415,7 +415,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-16T09:23:08",
     "readTime": "18 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/things-to-sell-to-make-money-online-shop.avif",
+    "image": "/images/blog/things-to-sell-to-make-money.jpg",
     "imageAlt": "7 Things to Sell to Make Money: A Student’s Guide for 2026",
     "featured": false
   },
@@ -434,7 +434,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-15T10:27:22",
     "readTime": "21 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/best-note-taking-app-for-students-digital-workspace.avif",
+    "image": "/images/blog/best-note-taking-app-for-students-2.jpg",
     "imageAlt": "The 12 Best Note Taking App for Students in 2026",
     "featured": false
   },
@@ -453,7 +453,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-14T10:37:42",
     "readTime": "17 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/best-lenovo-laptop-for-students-study-tech.avif",
+    "image": "/images/blog/best-lenovo-laptop-for-students-2.jpg",
     "imageAlt": "Best lenovo laptop for students: Top Picks for Any Major",
     "featured": false
   },
@@ -472,7 +472,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-13T10:32:33",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/best-macbook-for-students-workspace.avif",
+    "image": "/images/blog/best-macbook-for-students-2.jpg",
     "imageAlt": "The Best MacBook for Students A Complete Comparison Guide",
     "featured": false
   },
@@ -491,7 +491,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-12T10:32:26",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/best-notebooks-for-students-workspace.avif",
+    "image": "/images/blog/best-notebooks-for-students-2.jpg",
     "imageAlt": "The Best Notebooks for Students A Comprehensive Comparison",
     "featured": false
   },
@@ -510,7 +510,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-11T10:43:44",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/best-ipad-for-students-ipad-workspace.avif",
+    "image": "/images/blog/best-ipad-for-students-2.jpg",
     "imageAlt": "The Best iPad for Students A Complete Comparison Guide",
     "featured": false
   },
@@ -529,7 +529,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-10T10:16:17",
     "readTime": "19 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/best-chromebook-for-students-workspace.avif",
+    "image": "/images/blog/best-chromebook-for-students-2.jpg",
     "imageAlt": "Best Chromebook for Students: best chromebook for students guide",
     "featured": false
   },
@@ -548,7 +548,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-09T10:03:55",
     "readTime": "18 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/best-laptops-for-nursing-students-nursing-study.avif",
+    "image": "/images/blog/best-laptops-for-nursing-students-2.jpg",
     "imageAlt": "Best laptops for nursing students: Essential picks for study and clinicals",
     "featured": false
   },
@@ -567,7 +567,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-08T09:44:03",
     "readTime": "17 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/best-hp-laptop-for-students-student-workspace.avif",
+    "image": "/images/blog/best-hp-laptop-for-students-2.jpg",
     "imageAlt": "Finding the Best HP Laptop for Students",
     "featured": false
   },
@@ -586,7 +586,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-07T09:58:41",
     "readTime": "17 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/best-foods-to-eat-before-a-test-study-snacks.avif",
+    "image": "/images/blog/best-foods-to-eat-before-a-test.jpg",
     "imageAlt": "The 8 Best Foods to Eat Before a Test for Peak Performance in 2026",
     "featured": false
   },
@@ -605,7 +605,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-06T09:24:44",
     "readTime": "21 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/get-paid-to-review-product-review.avif",
+    "image": "/images/blog/get-paid-to-review.jpg",
     "imageAlt": "Get Paid To Review Your Guide To Earning As A Student",
     "featured": false
   },
@@ -624,7 +624,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-05T09:06:37",
     "readTime": "22 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/surveys-for-teenagers-that-pay-online-survey.avif",
+    "image": "/images/blog/surveys-for-teenagers-that-pay.jpg",
     "imageAlt": "Top 12 Surveys for Teenagers That Pay: Your 2026 Guide to Earning Cash",
     "featured": false
   },
@@ -643,7 +643,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-04T08:29:14",
     "readTime": "19 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/how-to-make-a-quick-100-money-management.avif",
+    "image": "/images/blog/how-to-make-a-quick-100.jpg",
     "imageAlt": "Need Money Now? 7 Proven Ways for How to Make a Quick 100 in 2026",
     "featured": false
   },
@@ -662,7 +662,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-03T08:01:18",
     "readTime": "15 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/cheapest-energy-supplier-energy-saving.avif",
+    "image": "/images/blog/cheapest-energy-supplier.jpg",
     "imageAlt": "Discover the cheapest energy supplier: Compare Tariffs and Save Today",
     "featured": false
   },
@@ -681,7 +681,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-02T07:58:28",
     "readTime": "16 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/how-to-save-money-on-meals-budget-meals.avif",
+    "image": "/images/blog/how-to-save-money-on-meals.jpg",
     "imageAlt": "How to Save Money on Meals: Practical Budget Tips",
     "featured": false
   },
@@ -700,7 +700,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-02-01T09:57:02",
     "readTime": "16 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/02/how-to-avoid-burnout-at-university-student-workspace.avif",
+    "image": "/images/blog/how-to-avoid-burnout-at-university.jpg",
     "imageAlt": "How to Avoid Burnout at University and Thrive",
     "featured": false
   },
@@ -719,7 +719,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-31T07:09:14",
     "readTime": "16 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/how-to-split-rent-with-roommates-rent-planning.avif",
+    "image": "/images/blog/how-to-split-rent-with-roommates.jpg",
     "imageAlt": "How to Split Rent with Roommates: Fair, Simple Ways to Share Costs",
     "featured": false
   },
@@ -738,7 +738,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-30T07:40:05",
     "readTime": "19 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/best-laptops-for-nursing-students-medical-study.avif",
+    "image": "/images/blog/best-laptops-for-nursing-students.jpg",
     "imageAlt": "8 Best Laptops for Nursing Students: Top Picks for 2024",
     "featured": false
   },
@@ -757,7 +757,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-29T09:10:35",
     "readTime": "16 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/how-do-i-get-free-movie-tickets-movie-tickets.avif",
+    "image": "/images/blog/how-do-i-get-free-movie-tickets.jpg",
     "imageAlt": "How Do I Get Free Movie Tickets? 7 Legit Ways for Students in 2026",
     "featured": false
   },
@@ -776,7 +776,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-28T07:29:56",
     "readTime": "26 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/best-note-taking-app-for-students-workspace.avif",
+    "image": "/images/blog/best-note-taking-app-for-students.jpg",
     "imageAlt": "The 12 Best Note Taking App For Students in 2026",
     "featured": false
   },
@@ -795,7 +795,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-27T07:14:23",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/best-lenovo-laptop-for-students-laptop-workspace.avif",
+    "image": "/images/blog/best-lenovo-laptop-for-students.jpg",
     "imageAlt": "7 Best Lenovo Laptops for Students: Top Picks for Every Budget",
     "featured": false
   },
@@ -814,7 +814,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-26T07:11:19",
     "readTime": "24 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/best-backpacks-for-college-students-college-bags.avif",
+    "image": "/images/blog/best-backpacks-for-college-students.jpg",
     "imageAlt": "9 Best Backpacks for College Students: Top Picks to Conquer Campus Life",
     "featured": false
   },
@@ -833,7 +833,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-25T08:49:51",
     "readTime": "21 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/health-insurance-for-international-students-study-abroad.avif",
+    "image": "/images/blog/health-insurance-for-international-students.jpg",
     "imageAlt": "A Guide to Health Insurance for International Students",
     "featured": false
   },
@@ -852,7 +852,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-24T07:02:40",
     "readTime": "19 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/best-macbook-for-students-student-workspace.avif",
+    "image": "/images/blog/best-macbook-for-students.jpg",
     "imageAlt": "6 Best MacBooks for Students: Top Picks for Every Major",
     "featured": false
   },
@@ -871,7 +871,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-23T07:20:03",
     "readTime": "22 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/best-notebooks-for-students-student-workspace.avif",
+    "image": "/images/blog/best-notebooks-for-students.jpg",
     "imageAlt": "7 Best Notebooks for Students: Top Picks for Every Budget",
     "featured": false
   },
@@ -890,7 +890,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-22T06:59:57",
     "readTime": "18 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/best-ipad-for-students-ipad-workspace.avif",
+    "image": "/images/blog/best-ipad-for-students.jpg",
     "imageAlt": "The 7 Best iPads for Students on Campus",
     "featured": false
   },
@@ -909,7 +909,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-21T06:59:20",
     "readTime": "17 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/best-headphones-for-college-students-study-setup.avif",
+    "image": "/images/blog/best-headphones-for-college-students.jpg",
     "imageAlt": "The 7 Best Headphones For College Students",
     "featured": false
   },
@@ -928,7 +928,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-20T06:52:27",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/best-cars-for-college-students-college-cars.avif",
+    "image": "/images/blog/best-cars-for-college-students.jpg",
     "imageAlt": "Top Picks: best cars for college students​ for Your Campus Ride",
     "featured": false
   },
@@ -947,7 +947,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-19T06:50:28",
     "readTime": "17 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/best-chromebook-for-students-student-workspace.avif",
+    "image": "/images/blog/best-chromebook-for-students.jpg",
     "imageAlt": "7 Best Chromebooks for Students: Our Top Picks for Every Budget",
     "featured": false
   },
@@ -966,7 +966,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-18T07:34:40",
     "readTime": "16 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/making-friends-at-university-in-freshers-university-friends.avif",
+    "image": "/images/blog/making-friends-at-university-in-freshers.jpg",
     "imageAlt": "Making Friends at University in Freshers: 8 Actionable Strategies for 2026",
     "featured": false
   },
@@ -985,7 +985,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-17T06:50:33",
     "readTime": "16 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/mindroom-institute-review-education-journey.avif",
+    "image": "/images/blog/mindroom-institute-review.jpg",
     "imageAlt": "Mindroom Institute Review: A Detailed Look at Courses and Career Outcomes",
     "featured": false
   },
@@ -1006,7 +1006,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-16T09:35:03",
     "readTime": "13 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/71O9jFeshKL.avif",
+    "image": "/images/blog/best-hp-laptop-for-students.jpg",
     "imageAlt": "HP laptop photo review",
     "featured": false
   },
@@ -1028,7 +1028,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-16T08:25:31",
     "readTime": "21 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/best-laptops-for-college-students-study-setup.avif",
+    "image": "/images/blog/best-laptops-for-college-students.jpg",
     "imageAlt": "The 7 Best Laptops For College Students",
     "featured": false
   },
@@ -1050,7 +1050,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-16T09:44:01",
     "readTime": "23 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/716qkd4KO9L.avif",
+    "image": "/images/blog/best-laptops-for-engineering-students.jpg",
     "imageAlt": "Amazon Review Photo",
     "featured": false
   },
@@ -1070,7 +1070,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-16T09:47:22",
     "readTime": "21 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/best-laptops-for-architecture-students-architecture-design.avif",
+    "image": "/images/blog/best-laptops-for-architecture-students.jpg",
     "imageAlt": "7 Best Laptops for Architecture Students",
     "featured": false
   },
@@ -1090,7 +1090,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-16T09:47:35",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/best-laptops-for-college-students-under-500-laptops.avif",
+    "image": "/images/blog/best-laptops-for-college-students-under-500.jpg",
     "imageAlt": "7 Best Laptops for College Students Under 500: Top Budget Picks",
     "featured": false
   },
@@ -1109,7 +1109,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-16T09:49:18",
     "readTime": "21 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/affordable-furniture-for-college-students-furniture-assembly.avif",
+    "image": "/images/blog/affordable-furniture-for-college-students.jpg",
     "imageAlt": "Discover affordable furniture for college students to furnish dorms",
     "featured": false
   },
@@ -1128,7 +1128,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-16T09:47:51",
     "readTime": "23 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/student-accommodation-brisbane-student-arrival.avif",
+    "image": "/images/blog/student-accommodation-brisbane.jpg",
     "imageAlt": "7 Best Student Accommodation In Brisbane Guide",
     "featured": false
   },
@@ -1147,7 +1147,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-16T09:48:17",
     "readTime": "10 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/best-student-discounts-canberra-student-discount.avif",
+    "image": "/images/blog/best-student-discounts-canberra.jpg",
     "imageAlt": "Top 10 Ways to Save Money in Canberra as a Student",
     "featured": false
   },
@@ -1166,7 +1166,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:42:28",
     "readTime": "15 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/does-amazon-offer-a-student-discount-student-discount.avif",
+    "image": "/images/blog/does-amazon-offer-a-student-discount.jpg",
     "imageAlt": "Your Guide: does amazon offer a student discount? Quick Prime Student Tips",
     "featured": false
   },
@@ -1185,7 +1185,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:38:58",
     "readTime": "12 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/does-walmart-offer-a-student-discount-student-shopping.avif",
+    "image": "/images/blog/does-walmart-offer-a-student-discount.jpg",
     "imageAlt": "Does Walmart Offer a Student Discount? Your Ultimate Savings Guide",
     "featured": false
   },
@@ -1204,7 +1204,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:41:42",
     "readTime": "11 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/does-nordvpn-offer-a-student-discount-vpn-security.avif",
+    "image": "/images/blog/does-nordvpn-offer-a-student-discount.jpg",
     "imageAlt": "Does NordVPN Offer a Student Discount? Your Ultimate Savings Guide",
     "featured": false
   },
@@ -1223,7 +1223,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:43:00",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/how-to-save-money-as-a-student-student-finances.avif",
+    "image": "/images/blog/how-to-save-money-as-a-student.jpg",
     "imageAlt": "How to Save Money as a Student Proven Strategies for College Life",
     "featured": false
   },
@@ -1242,7 +1242,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:24:15",
     "readTime": "17 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/exam-study-planner-study-desk.avif",
+    "image": "/images/blog/exam-study-planner.jpg",
     "imageAlt": "Build an Exam Study Planner That Actually Boosts Your Grades",
     "featured": false
   },
@@ -1261,7 +1261,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:24:32",
     "readTime": "19 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/how-to-create-a-monthly-budget-budget-planning.avif",
+    "image": "/images/blog/how-to-create-a-monthly-budget.jpg",
     "imageAlt": "How to Create a Monthly Budget Without Giving Up Your Social Life",
     "featured": false
   },
@@ -1280,7 +1280,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:24:43",
     "readTime": "19 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2026/01/night-before-a-test-study-setup.avif",
+    "image": "/images/blog/night-before-a-test.jpg",
     "imageAlt": "Your Ultimate Checklist: 8 Proven Strategies for the Night Before a Test",
     "featured": false
   },
@@ -1299,7 +1299,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:24:54",
     "readTime": "21 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/what-to-eat-before-test-healthy-breakfast.avif",
+    "image": "/images/blog/what-to-eat-before-test.jpg",
     "imageAlt": "What to Eat Before Test: 8 Brain-Boosting Foods for 2025",
     "featured": false
   },
@@ -1318,7 +1318,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:25:06",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/paid-online-surveys-for-teens-online-earnings.avif",
+    "image": "/images/blog/paid-online-surveys-for-teens.jpg",
     "imageAlt": "12 Best Paid Online Surveys for Teens in 2025",
     "featured": false
   },
@@ -1338,7 +1338,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:31:42",
     "readTime": "17 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/become-a-secret-shopper-secret-shopper.avif",
+    "image": "/images/blog/become-a-secret-shopper.jpg",
     "imageAlt": "How to Become a Secret Shopper and Get Paid to Shop",
     "featured": false
   },
@@ -1357,7 +1357,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:25:27",
     "readTime": "17 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/how-can-i-write-essays-faster-student-studying.avif",
+    "image": "/images/blog/how-can-i-write-essays-faster.jpg",
     "imageAlt": "How Can I Write Essays Faster Without Sacrificing Grades",
     "featured": false
   },
@@ -1377,7 +1377,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:32:15",
     "readTime": "18 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/what-is-financial-literacy-for-students-financial-literacy.avif",
+    "image": "/images/blog/what-is-financial-literacy-for-students.jpg",
     "imageAlt": "What Is Financial Literacy for Students A Guide to Mastering Your Money",
     "featured": false
   },
@@ -1397,7 +1397,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:25:54",
     "readTime": "21 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/student-flight-discounts-student-travel.avif",
+    "image": "/images/blog/student-flight-discounts.jpg",
     "imageAlt": "7 Best Ways to Find Student Flight Discounts in 2025",
     "featured": false
   },
@@ -1417,7 +1417,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:26:13",
     "readTime": "22 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/advertising-to-college-students-campus-technology.avif",
+    "image": "/images/blog/advertising-to-college-students.jpg",
     "imageAlt": "10 Smart Strategies for Advertising to College Students in 2025",
     "featured": false
   },
@@ -1436,7 +1436,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:26:39",
     "readTime": "17 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/cheap-food-deals-today-fast-food.avif",
+    "image": "/images/blog/cheap-food-deals-today.jpg",
     "imageAlt": "7 Best Sources for Cheap Food Deals Today (Student Guide 2025)",
     "featured": false
   },
@@ -1455,7 +1455,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:26:48",
     "readTime": "16 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/student-discount-gym-memberships-student-id.avif",
+    "image": "/images/blog/student-discount-gym-memberships.jpg",
     "imageAlt": "Your Guide to Student Discount Gym Memberships",
     "featured": false
   },
@@ -1475,7 +1475,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:32:25",
     "readTime": "22 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/best-credit-cards-for-students-student-cards.avif",
+    "image": "/images/blog/best-credit-cards-for-students.jpg",
     "imageAlt": "The 7 Best Credit Cards for Students in 2025: Build Credit & Earn Rewards",
     "featured": false
   },
@@ -1494,7 +1494,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:27:01",
     "readTime": "17 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/best-laptop-deals-for-students-laptop-shopping.avif",
+    "image": "/images/blog/best-laptop-deals-for-students.jpg",
     "imageAlt": "Finding the Best Laptop Deals for Students",
     "featured": false
   },
@@ -1514,7 +1514,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:32:31",
     "readTime": "15 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/revolve-student-discount-online-shopping.avif",
+    "image": "/images/blog/revolve-student-discount.jpg",
     "imageAlt": "Revolve student discount: Your Ultimate Savings Guide",
     "featured": false
   },
@@ -1533,7 +1533,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:27:28",
     "readTime": "16 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/how-to-combat-homesickness-dorm-room.avif",
+    "image": "/images/blog/how-to-combat-homesickness.jpg",
     "imageAlt": "How to Combat Homesickness and Thrive in a New Place",
     "featured": false
   },
@@ -1552,7 +1552,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:33:02",
     "readTime": "17 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/image.avif",
+    "image": "/images/blog/student-discounts-online.jpg",
     "imageAlt": "7 Best Student Discounts Online Platforms to Save Big in 2025",
     "featured": false
   },
@@ -1571,7 +1571,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-12-17T07:03:47",
     "readTime": "21 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/22-ways-to-get-free-food-student-perks.avif",
+    "image": "/images/blog/22-ways-to-get-free-food.jpg",
     "imageAlt": "Unlock 22 ways to get free food and save on meals",
     "featured": false
   },
@@ -1590,7 +1590,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-12-16T13:27:15",
     "readTime": "19 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/how-to-save-money-student-money-saving.avif",
+    "image": "/images/blog/how-to-save-money-student.jpg",
     "imageAlt": "How to Save Money Student A Practical Guide to College Budgeting",
     "featured": false
   },
@@ -1609,7 +1609,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-12-15T07:03:28",
     "readTime": "22 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/how-to-get-a-student-internship-internship-search.avif",
+    "image": "/images/blog/how-to-get-a-student-internship.jpg",
     "imageAlt": "How to Get a Student Internship and Launch Your Career",
     "featured": false
   },
@@ -1628,7 +1628,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:32:03",
     "readTime": "16 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/nab-student-account-student-banking.avif",
+    "image": "/images/blog/nab-student-account.jpg",
     "imageAlt": "Your Guide to the NAB Student Account for Smart Banking",
     "featured": false
   },
@@ -1647,7 +1647,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-12-13T06:55:22",
     "readTime": "16 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/easy-and-cheap-enchiladas-recipe-enchiladas.avif",
+    "image": "/images/blog/easy-and-cheap-enchiladas-recipe.jpg",
     "imageAlt": "Your Ultimate Easy and Cheap Enchiladas Recipe",
     "featured": false
   },
@@ -1666,7 +1666,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-12-12T06:52:02",
     "readTime": "17 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/how-to-make-your-cv-stand-out-at-university-cv-desk.avif",
+    "image": "/images/blog/how-to-make-your-cv-stand-out-at-university.jpg",
     "imageAlt": "How to Make Your CV Stand Out at University and Land Interviews",
     "featured": false
   },
@@ -1685,7 +1685,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:32:46",
     "readTime": "16 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/wise-international-account-for-students-money-app.avif",
+    "image": "/images/blog/wise-international-account-for-students.jpg",
     "imageAlt": "Wise international account for students: A practical guide",
     "featured": false
   },
@@ -1704,7 +1704,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-12-10T07:00:14",
     "readTime": "12 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/outrank-discount-code-seo-discount.avif",
+    "image": "/images/blog/outrank-discount-code-2.jpg",
     "imageAlt": "Outrank Discount Code: Get 10% Off and Master SEO as a Student",
     "featured": false
   },
@@ -1723,7 +1723,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-12-08T09:05:11",
     "readTime": "21 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/how-to-afford-college-without-loans-college-savings.avif",
+    "image": "/images/blog/how-to-afford-college-without-loans.jpg",
     "imageAlt": "How to Afford College Without Loans a Practical Guide",
     "featured": false
   },
@@ -1742,7 +1742,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-12-07T08:49:32",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/cheap-phone-plans-for-students-phone-plans.avif",
+    "image": "/images/blog/cheap-phone-plans-for-students.jpg",
     "imageAlt": "Finding the Best Cheap Phone Plans for Students",
     "featured": false
   },
@@ -1761,7 +1761,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:31:06",
     "readTime": "22 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/good-jobs-for-students-flexible-career.avif",
+    "image": "/images/blog/good-jobs-for-students.jpg",
     "imageAlt": "10 Good Jobs for Students That Actually Pay Well in 2025",
     "featured": false
   },
@@ -1780,7 +1780,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-12-04T09:31:33",
     "readTime": "24 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/best-apps-for-finding-roommates-housing-apps.avif",
+    "image": "/images/blog/best-apps-for-finding-roommates.jpg",
     "imageAlt": "12 Best apps for finding roommates You Should Know",
     "featured": false
   },
@@ -1799,7 +1799,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-12-03T09:31:24",
     "readTime": "15 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/12/new-apartment-grocery-list-groceries.avif",
+    "image": "/images/blog/new-apartment-grocery-list.jpg",
     "imageAlt": "New apartment grocery list: Your First Shopping Guide",
     "featured": false
   },
@@ -1818,7 +1818,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-26T08:55:31",
     "readTime": "17 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/how-to-get-student-discounts-student-id-app.avif",
+    "image": "/images/blog/how-to-get-student-discounts.jpg",
     "imageAlt": "How to Get Student Discounts and Save Big",
     "featured": false
   },
@@ -1837,7 +1837,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-25T09:49:52",
     "readTime": "13 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/burger-king-birthday-freebies-rewards-app.avif",
+    "image": "/images/blog/burger-king-birthday-freebies.jpg",
     "imageAlt": "Your Guide to Burger King Birthday Freebies",
     "featured": false
   },
@@ -1856,7 +1856,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-24T09:49:14",
     "readTime": "25 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/student-loan-repayment-strategies-financial-planning.avif",
+    "image": "/images/blog/student-loan-repayment-strategies.jpg",
     "imageAlt": "10 Student Loan Repayment Strategies to Conquer Debt in 2025",
     "featured": false
   },
@@ -1875,7 +1875,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-23T09:36:43",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/how-to-build-credit-as-a-student-financial-management.avif",
+    "image": "/images/blog/how-to-build-credit-as-a-student.jpg",
     "imageAlt": "How to build credit as a student: quick, essential tips",
     "featured": false
   },
@@ -1894,7 +1894,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-22T09:56:42",
     "readTime": "17 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/what-is-an-ambassador-program-megaphone-exchange.avif",
+    "image": "/images/blog/what-is-an-ambassador-program.jpg",
     "imageAlt": "What is an ambassador program and how it fuels growth",
     "featured": false
   },
@@ -1913,7 +1913,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:32:52",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/featured-image-a4b4d70b-f27a-4f2c-bf2a-c3ffe5a4d4c5.avif",
+    "image": "/images/blog/revolut-student-account.jpg",
     "imageAlt": "Your Guide to the Revolut Student Account",
     "featured": false
   },
@@ -1932,7 +1932,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-20T09:03:19",
     "readTime": "18 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/featured-image-b77b1de6-40e0-44ac-be13-bc672c4ccb8b.avif",
+    "image": "/images/blog/student-money-saving-tips.jpg",
     "imageAlt": "10 Essential Student Money Saving Tips for 2025",
     "featured": false
   },
@@ -1951,7 +1951,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-19T06:58:15",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/featured-image-23e4177d-67ef-4848-b317-4a71f6809c31.avif",
+    "image": "/images/blog/studying-abroad-in-australia.jpg",
     "imageAlt": "Your Guide to Studying Abroad in Australia",
     "featured": false
   },
@@ -1970,7 +1970,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:33:09",
     "readTime": "16 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/featured-image-585114a4-45ed-4dfc-b1d5-1f84402f724e.avif",
+    "image": "/images/blog/commonwealth-bank-student-account.jpg",
     "imageAlt": "Your Guide to the Commonwealth Bank Student Account",
     "featured": false
   },
@@ -1989,7 +1989,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-17T07:13:09",
     "readTime": "16 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/featured-image-bfa0f850-214c-4223-aaff-2104057fa6d0.avif",
+    "image": "/images/blog/cheap-car-insurance-for-college-students.jpg",
     "imageAlt": "Cheap Car Insurance for College Students Guide",
     "featured": false
   },
@@ -2008,7 +2008,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:33:15",
     "readTime": "15 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/featured-image-db923e04-3b68-480e-b6ca-b66b8a4c4a1a.avif",
+    "image": "/images/blog/anz-student-account.jpg",
     "imageAlt": "Your Guide to the ANZ Student Account",
     "featured": false
   },
@@ -2027,7 +2027,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-15T08:15:58",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/featured-image-30bb30df-d649-4a13-b75b-541d081978ae.avif",
+    "image": "/images/blog/interrailing-pass-europe.jpg",
     "imageAlt": "Your Guide to the Interrailing Pass Europe",
     "featured": false
   },
@@ -2047,7 +2047,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-14T18:22:19",
     "readTime": "15 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/bendigo-student-account-banner-1.avif",
+    "image": "/images/blog/bendigo-bank-student-account.jpg",
     "imageAlt": "bendigo student account banner",
     "featured": false
   },
@@ -2068,7 +2068,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:33:40",
     "readTime": "23 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/featured-image-c9295dc4-e714-418e-a5d8-e65732d9a13e.avif",
+    "image": "/images/blog/student-travel-deals-europe.jpg",
     "imageAlt": "7 Essential Student Travel Deals Europe Can’t Miss in 2025",
     "featured": true
   },
@@ -2087,7 +2087,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-12T08:11:44",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/featured-image-b1cf5fee-6261-4cdf-8c3e-5f619a16797a.avif",
+    "image": "/images/blog/international-student-visa-requirements.jpg",
     "imageAlt": "A Guide to International Student Visa Requirements",
     "featured": false
   },
@@ -2106,7 +2106,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-11T07:49:32",
     "readTime": "16 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/featured-image-353bbce6-c0c6-4542-980a-becc16694a3b.avif",
+    "image": "/images/blog/dji-student-discount.jpg",
     "imageAlt": "Your Guide to the DJI Student Discount",
     "featured": false
   },
@@ -2126,7 +2126,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-10T09:39:03",
     "readTime": "18 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/featured-image-09bf33cd-9028-4dee-8b92-8265303027ee.avif",
+    "image": "/images/blog/resume-builder-for-students.jpg",
     "imageAlt": "Resume Builder for Students: Top Tools in 2025",
     "featured": false
   },
@@ -2146,7 +2146,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-10T09:38:49",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/featured-image-92c267f9-cc38-4b9e-b5dd-91cfd888e6b0.avif",
+    "image": "/images/blog/how-to-use-linkedin-for-job-search.jpg",
     "imageAlt": "Master how to use linkedin for job search: Tips for Students",
     "featured": false
   },
@@ -2165,7 +2165,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-10T09:38:28",
     "readTime": "18 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/featured-image-0aa1cd01-f82f-48fa-bd8b-8a1bb845ee3d.avif",
+    "image": "/images/blog/best-budgeting-apps-for-students.jpg",
     "imageAlt": "12 Best Budgeting Apps for Students in 2025",
     "featured": false
   },
@@ -2186,7 +2186,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-10T09:38:21",
     "readTime": "22 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/featured-image-5b19a988-3629-485e-8a91-128570960dfb.avif",
+    "image": "/images/blog/budget-tips-for-students.jpg",
     "imageAlt": "10 Essential Budget Tips for Students in 2025",
     "featured": false
   },
@@ -2206,7 +2206,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-10T09:38:06",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "/images/blog-clothing.avif",
+    "image": "/images/blog/student-discount-clothing-stores.jpg",
     "imageAlt": "Student Discount Clothing Stores to Save You Money",
     "featured": true
   },
@@ -2227,7 +2227,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-10T09:37:53",
     "readTime": "15 min read",
     "author": "Wow Deals Team",
-    "image": "/images/blog-asus.avif",
+    "image": "/images/blog/student-discount-asus-laptops.jpg",
     "imageAlt": "Student discount asus laptops: ASUS Laptops Savings Guide",
     "featured": true
   },
@@ -2248,7 +2248,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-10T09:37:40",
     "readTime": "21 min read",
     "author": "Wow Deals Team",
-    "image": "/images/blog-grocery.avif",
+    "image": "/images/blog/discount-grocery-stores-in-australia.jpg",
     "imageAlt": "7 Best Discount Grocery Stores in Australia (2025 Guide)",
     "featured": true
   },
@@ -2268,7 +2268,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-04T09:47:45",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/featured-image-d6789582-7ce4-4a47-af5f-c48cbdd529aa.avif",
+    "image": "/images/blog/students-guide-to-becoming-a-freelancer-in-australia.jpg",
     "imageAlt": "Students’ Guide To Becoming a Freelancer In Australia",
     "featured": false
   },
@@ -2287,7 +2287,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:31:20",
     "readTime": "23 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/11/featured-image-02ec8baf-6c3c-412b-b53e-d6fcfebc8a15.avif",
+    "image": "/images/blog/best-part-time-jobs-for-students.jpg",
     "imageAlt": "10 Best Part Time Jobs for Students in 2025",
     "featured": false
   },
@@ -2308,7 +2308,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-04T09:47:30",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "/images/blog-events.avif",
+    "image": "/images/blog/list-of-major-christmas-events-in-australia.jpg",
     "imageAlt": "List Of Major Christmas Events In Australia: 2025 Highlights",
     "featured": true
   },
@@ -2328,7 +2328,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-11-04T09:46:55",
     "readTime": "21 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/10/featured-image-e49974a6-c646-4d1b-b50b-1de686e68943.avif",
+    "image": "/images/blog/whats-open-and-closed-on-christmas-day-in-australia.jpg",
     "imageAlt": "What’s Open and Closed on Christmas Day In Australia: Guide",
     "featured": true
   },
@@ -2350,7 +2350,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-10-30T10:56:47",
     "readTime": "23 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/10/featured-image-dfaa75dd-571d-498b-ad54-84b9a4dc10bf.avif",
+    "image": "/images/blog/student-discount-food-delivery.jpg",
     "imageAlt": "Top 7 Student Discount Food Delivery Deals in 2025",
     "featured": false
   },
@@ -2370,7 +2370,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-10-29T11:17:38",
     "readTime": "19 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/10/featured-image-e4dd444f-5990-4f80-b3dd-d3d5bfd36b53.avif",
+    "image": "/images/blog/top-10-student-discounts-brisbane.jpg",
     "imageAlt": "Your Ultimate Guide: Top 10 Student Discounts Brisbane 2025",
     "featured": false
   },
@@ -2390,7 +2390,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-10-29T11:17:47",
     "readTime": "19 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/10/featured-image-5c130b70-77f3-408b-a704-12c934b384eb.avif",
+    "image": "/images/blog/top-10-student-discounts-perth.jpg",
     "imageAlt": "The Top 10 Student Discounts Perth Students Need in 2025",
     "featured": false
   },
@@ -2412,7 +2412,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-10-27T12:39:44",
     "readTime": "21 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/10/featured-image-d740e636-1302-4f6a-902f-fbc5de25f86c.avif",
+    "image": "/images/blog/gym-membership-discounts-for-students.jpg",
     "imageAlt": "7 Gym Membership Discounts for Students in 2025",
     "featured": true
   },
@@ -2433,7 +2433,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2026-01-07T10:31:31",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/10/featured-image-d1782adf-a0e8-4e01-833a-f0e721fe25a6.avif",
+    "image": "/images/blog/part-time-jobs-international-students.jpg",
     "imageAlt": "Part Time Jobs International Students: Your Quick Guide",
     "featured": true
   },
@@ -2453,7 +2453,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-10-25T09:22:25",
     "readTime": "20 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/10/featured-image-c8e664fb-9221-48fc-82ee-2c336ae96b6a.avif",
+    "image": "/images/blog/best-student-discount-websites.jpg",
     "imageAlt": "7 Best Student Discount Websites for Max Savings in 2025",
     "featured": false
   },
@@ -2476,7 +2476,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-10-24T07:35:35",
     "readTime": "21 min read",
     "author": "Wow Deals Team",
-    "image": "/images/blog-earn.avif",
+    "image": "/images/blog/ways-to-earn-money-as-a-student.jpg",
     "imageAlt": "10 Proven Ways to Earn Money as a Student in 2025",
     "featured": true
   },
@@ -2498,7 +2498,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-10-23T14:40:41",
     "readTime": "25 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/10/featured-image-2cefe928-160a-4b21-a716-3552aa0cebe1.avif",
+    "image": "/images/blog/cheapest-countries-to-study-abroad.jpg",
     "imageAlt": "Top 10 Cheapest Countries to Study Abroad in 2025",
     "featured": true
   },
@@ -2520,7 +2520,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2025-10-23T14:40:58",
     "readTime": "21 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2025/10/featured-image-efa9d8a5-58d2-499b-8118-bed95edf5f5d.avif",
+    "image": "/images/blog/airlines-with-student-discounts.jpg",
     "imageAlt": "7 Airlines with Student Discounts You Need to Know in 2025",
     "featured": true
   },
@@ -2541,7 +2541,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2024-09-23T09:17:41",
     "readTime": "5 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2024/09/pexels-izzet-cakalli-239176330-12464837-2.avif",
+    "image": "/images/blog/ways-to-get-a-cheap-haircut.jpg",
     "imageAlt": "Hair Cut Mens",
     "featured": true
   },
@@ -2561,7 +2561,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2024-09-04T17:16:45",
     "readTime": "10 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2024/09/Wow-Deals-Blog-3.avif",
+    "image": "/images/blog/student-discounts-sunshine-coast.jpg",
     "imageAlt": "Student Discounts Sunshine Coast",
     "featured": true
   },
@@ -2581,7 +2581,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2024-09-04T16:52:08",
     "readTime": "3 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2024/09/Wow-Deals-Blog-2.avif",
+    "image": "/images/blog/6-essential-tax-facts-every-student-needs-to-know-in-australia.jpg",
     "imageAlt": "Student Taxes Australia",
     "featured": false
   },
@@ -2602,7 +2602,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2024-09-04T16:44:46",
     "readTime": "6 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2024/09/Wow-Deals-Blog-1.avif",
+    "image": "/images/blog/9-expensive-student-habits-to-quit.jpg",
     "imageAlt": "expensive habits to quit",
     "featured": true
   },
@@ -2621,7 +2621,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2024-09-04T16:36:54",
     "readTime": "3 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2024/09/Wow-Deals-Blog.avif",
+    "image": "/images/blog/the-2-coke-bottle-challenge-easiest-savings-trick-for-students.jpg",
     "imageAlt": "Coke Bottle Money Saver",
     "featured": false
   },
@@ -2642,7 +2642,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2024-09-06T14:29:21",
     "readTime": "4 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2024/09/Wow-Deals-Blog.avif",
+    "image": "/images/blog/how-to-become-an-uber-driver.jpg",
     "imageAlt": "Uber Driver Guide",
     "featured": true
   },
@@ -2662,7 +2662,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2024-09-06T14:30:35",
     "readTime": "5 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2024/09/Can-You-Play-PS3-Games-on-PS5-1024x576-1.avif",
+    "image": "/images/blog/can-you-play-ps3-games-on-ps5.jpg",
     "imageAlt": "PlayStation gaming guide",
     "featured": false
   },
@@ -2682,7 +2682,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2024-09-04T15:21:23",
     "readTime": "5 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2020/03/passenger-princess.webp",
+    "image": "/images/blog/what-is-a-passenger-princess.jpg",
     "imageAlt": "couple driving a car",
     "featured": false
   },
@@ -2703,7 +2703,7 @@ export const BLOG_POSTS: BlogIndexItem[] = [
     "isoModified": "2024-09-04T17:23:03",
     "readTime": "2 min read",
     "author": "Wow Deals Team",
-    "image": "https://studentwowdeals.com/blog/wp-content/uploads/2024/09/Student-Wow-Deals-Goes-International.avif",
+    "image": "/images/blog/wow-deals-goes-international.jpg",
     "imageAlt": "Student Wow Deals Goes International",
     "featured": false
   }

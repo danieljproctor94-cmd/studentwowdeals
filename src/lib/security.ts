@@ -106,6 +106,18 @@ export function sanitizeHtmlContent(rawHtml: string): string {
         }
       }
 
+      if (tag === 'img') {
+        const src = el.getAttribute('src') ?? '';
+        if (/studentwowdeals\.com\/(?:blog\/)?wp-content\//i.test(src)) {
+          const parent = el.parentElement;
+          el.remove();
+          if (parent && parent.tagName.toLowerCase() === 'figure' && parent.children.length === 0) {
+            parent.remove();
+          }
+          continue;
+        }
+      }
+
       if (tag === 'a' && el.getAttribute('target')?.toLowerCase() === '_blank') {
         const existingRel = (el.getAttribute('rel') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
         const relSet = new Set(existingRel);
