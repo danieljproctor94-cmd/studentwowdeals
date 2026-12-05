@@ -21,6 +21,11 @@ export const LOCAL_BRAND_LOGOS: Record<string, string> = {
   uber: '/images/logo-uber.svg',
   wolt: '/images/logo-wolt.svg',
   woolworths: '/images/logo-woolworths.svg',
+  conxion: '/images/logo-conxion.png',
+  'con-x-ion': '/images/logo-conxion.png',
+  'conxion airport transfers': '/images/logo-conxion.png',
+  'conxion airport transfers gold coast': '/images/logo-conxion.png',
+  'conxion airport transfers wow': '/images/logo-conxion.png',
 };
 
 function normalizeBrandLookupKey(brandName: string): string {
