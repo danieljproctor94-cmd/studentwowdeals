@@ -16,7 +16,7 @@ export const LOCAL_BRAND_LOGOS: Record<string, string> = {
   subway: '/images/partner-subway.jpg',
   temu: '/images/logo-temu.svg',
   uber: '/images/logo-uber.svg',
-  wolt: '/images/card-wolt.png',
+  wolt: '/images/logo-wolt.svg',
 };
 
 export const BRAND_DOMAINS: Record<string, string> = {
@@ -67,7 +67,8 @@ export function resolveBrandLogo(brandName: string, existingLogo?: string): stri
   if (
     existingLogo &&
     existingLogo !== '/images/card-uber.png' &&
-    existingLogo !== '/images/card-temu.png'
+    existingLogo !== '/images/card-temu.png' &&
+    existingLogo !== '/images/card-wolt.png'
   ) {
     return existingLogo;
   }

@@ -165,7 +165,16 @@ function mapDeal(row: DealRow): Deal {
     brandInitials: row.brand_initials,
     brandBg: row.brand_bg,
     brandText: row.brand_text,
-    logoUrl: row.logo_url ?? undefined,
+    logoUrl:
+      row.logo_url && row.logo_url !== '/images/card-wolt.png'
+        ? row.logo_url
+        : normalizedSlug === 'wolt-student-discount'
+          ? '/images/logo-wolt.svg'
+          : normalizedSlug === 'temu-student-discount-code'
+            ? '/images/logo-temu.svg'
+            : normalizedSlug === 'uber'
+              ? '/images/logo-uber.svg'
+              : undefined,
     coverUrl: resolveDealCover({
       slug: normalizedSlug,
       brand: row.brand,
