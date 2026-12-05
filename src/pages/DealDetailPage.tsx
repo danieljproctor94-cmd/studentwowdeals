@@ -411,6 +411,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     discountBadge: entry.discountBadge,
     isLocal,
     location: rawLocation,
+    category: entry.category,
   });
   // Only admin-approved reviews go into the public list and public rating count
   const combinedReviews = [...approvedReviews, ...baseReviewSummary.reviews];
@@ -980,7 +981,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                     {displayRatingValue} / 5
                   </span>
                   <span className="text-xs text-[#3F3F3F] dark:text-slate-400">
-                    ({displayReviewCount} student reviews)
+                    ({displayReviewCount} student {displayReviewCount === 1 ? 'review' : 'reviews'})
                   </span>
                 </div>
               </div>
@@ -1146,6 +1147,10 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-bold text-[#020202] dark:text-white">
                         {rev.author}
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800/60">
+                        <CheckCircle2 className="h-3 w-3" />
+                        Verified Student
                       </span>
                       {rev.institution && (
                         <span className="rounded-full bg-[#741FA2]/8 px-2 py-0.5 text-[10px] font-semibold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">

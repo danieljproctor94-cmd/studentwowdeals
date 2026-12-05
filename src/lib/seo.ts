@@ -678,6 +678,7 @@ function buildDealSeo(
     discountBadge: effectiveBadge,
     isLocal,
     location: entry.location,
+    category: entry.category,
   });
 
   const aggregateRatingNode = {
