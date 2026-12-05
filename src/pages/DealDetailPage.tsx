@@ -19,6 +19,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { CATEGORIES, DEALS } from '../data/deals';
+import { getAffiliateCoupon } from '../data/affiliateCoupons';
 import {
   findSitemapDeal,
   getAllLocalDeals,
@@ -223,7 +224,12 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
       directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`,
     };
   })();
-  const promoCode = featured?.code ?? (!isLocal ? generateDeterministicCode(entry.slug) : undefined);
+  const affiliateCoupon = getAffiliateCoupon(entry.slug);
+  const promoCode =
+    featured?.code ??
+    (affiliateCoupon?.noCodeRequired
+      ? undefined
+      : (affiliateCoupon?.code ?? (!isLocal ? generateDeterministicCode(entry.slug) : undefined)));
   const baseVerified = featured?.verifiedCount ?? generateVerifiedCount(entry.slug);
   const verifiedTotal = baseVerified + extraVotes;
   const preferredLogo = resolveBrandLogo(entry.brand, featured?.logoUrl) ?? entry.logoUrl;
@@ -238,9 +244,11 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
   const outboundUrl =
     rawOutbound && /^https?:\/\//i.test(rawOutbound)
       ? rawOutbound
-      : kind === 'jasper'
-        ? 'https://www.jasper.ai/'
-        : `https://www.google.com/search?q=${encodeURIComponent(`${entry.brand} official student discount`)}`;
+      : affiliateCoupon?.url
+        ? affiliateCoupon.url
+        : kind === 'jasper'
+          ? 'https://www.jasper.ai/'
+          : `https://www.google.com/search?q=${encodeURIComponent(`${entry.brand} official student discount`)}`;
 
   const saveableDeal: Deal = featured ?? {
     id: `${kind}-${entry.slug}`,
@@ -616,6 +624,22 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                       Go to {entry.brand}
                       <ExternalLink className="h-3.5 w-3.5" />
                     </a>
+                  </div>
+                ) : !isLocal ? (
+                  <div className="flex shrink-0 flex-col gap-2 sm:items-end">
+                    <a
+                      href={outboundUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => trackDealEvent(kind, entry.slug, 'click')}
+                      className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#54366D]"
+                    >
+                      Claim Deal at {entry.brand}
+                      <ExternalLink className="h-4 w-4" />
+                    </a>
+                    <span className="text-[11px] font-medium text-[#3F3F3F] dark:text-slate-400">
+                      No code required &mdash; student offer applies via link
+                    </span>
                   </div>
                 ) : (
                   <div className="flex shrink-0 flex-col gap-2 sm:items-end">

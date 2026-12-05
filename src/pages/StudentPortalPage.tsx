@@ -34,6 +34,7 @@ import { resolveDealCover } from '../lib/media';
 import { getDealPath } from '../lib/routes';
 import { resolveSavedDeals } from '../lib/savedDeals';
 import { trackDealEvent } from '../lib/dealAnalytics';
+import { isDealAvailableInCountry } from '../lib/geoDeals';
 import { DealCard } from '../components/DealCard';
 import { CountryFlag } from '../components/CountryFlag';
 import { StudentEmailVerificationFlow } from '../components/StudentEmailVerificationFlow';
@@ -326,17 +327,19 @@ export default function StudentPortalPage() {
     return (emailPrefix.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2) || 'SW').toUpperCase();
   })();
 
-  // Exclusive Login Deals (every deal marked requiresVerification in DEALS, Supabase, or Admin overrides)
+  // Exclusive Login Deals available in the user's country + global online deals
   const loginDeals = useMemo(() => {
     return deals
-      .filter((d) => d.requiresVerification)
+      .filter((d) => d.requiresVerification && isDealAvailableInCountry(d, countryCode))
       .sort((a, b) => b.verifiedCount - a.verifiedCount);
-  }, [deals]);
+  }, [deals, countryCode]);
 
-  // All member codes & exclusives (login-only first, followed by featured online codes)
+  // All member codes & exclusives available in the user's country + global online deals
   const allMemberCodes = useMemo(() => {
     const withCodeOrExclusive = deals.filter(
-      (d) => d.requiresVerification || Boolean(d.code) || d.type === 'exclusive',
+      (d) =>
+        isDealAvailableInCountry(d, countryCode) &&
+        (d.requiresVerification || Boolean(d.code) || d.type === 'exclusive'),
     );
     return [...withCodeOrExclusive].sort((a, b) => {
       if (a.requiresVerification !== b.requiresVerification) {
@@ -344,7 +347,7 @@ export default function StudentPortalPage() {
       }
       return b.verifiedCount - a.verifiedCount;
     });
-  }, [deals]);
+  }, [deals, countryCode]);
 
   const savedDeals = useMemo(
     () => resolveSavedDeals(savedIds, deals, catalogEntries),

@@ -3,8 +3,16 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ChevronRight, Zap } from 'lucide-react';
 import { TRENDING_SEARCHES } from '../data/deals';
 import { useDeals } from '../hooks/useCloudData';
+import { useApp } from '../context/AppContext';
 import { BrandSearchInput } from '../components/BrandSearchInput';
+import { CountryFlag } from '../components/CountryFlag';
 import { getDealPath } from '../lib/routes';
+import {
+  getCountryDisplayName,
+  isDealAvailableInCountry,
+  isDealCountrySpecific,
+} from '../lib/geoDeals';
+import { resolveDealCover } from '../lib/media';
 
 const POPULAR_BRAND_PATHS: Record<string, string> = {
   ASOS: '/discounts/asos-student-discount-code',
@@ -17,10 +25,56 @@ const POPULAR_BRAND_PATHS: Record<string, string> = {
 export default function HomePage() {
   const navigate = useNavigate();
   const { deals } = useDeals();
+  const { countryCode } = useApp();
   const [heroQuery, setHeroQuery] = useState('');
 
-  const studentCodes = useMemo(() => deals.filter((d) => d.featuredCode), [deals]);
-  const localDeals = useMemo(() => deals.filter((d) => d.featuredLocal), [deals]);
+  const activeCountryName = getCountryDisplayName(countryCode);
+
+  const countryDeals = useMemo(
+    () => deals.filter((d) => isDealAvailableInCountry(d, countryCode)),
+    [deals, countryCode],
+  );
+
+  const studentCodes = useMemo(() => {
+    const primary = countryDeals.filter((d) => d.featuredCode);
+    if (primary.length >= 6) return primary.slice(0, 6);
+    const seen = new Set(primary.map((d) => d.slug));
+    const extras = countryDeals.filter((d) => !seen.has(d.slug) && d.type !== 'local');
+    return [...primary, ...extras].slice(0, 6);
+  }, [countryDeals]);
+
+  const localDeals = useMemo(() => {
+    const featuredLocals = countryDeals.filter((d) => d.featuredLocal);
+    if (featuredLocals.length >= 4) return featuredLocals.slice(0, 4);
+    const seen = new Set([
+      ...featuredLocals.map((d) => d.slug),
+      ...studentCodes.map((d) => d.slug),
+    ]);
+    const extras = countryDeals
+      .filter((d) => !seen.has(d.slug))
+      .sort((a, b) => {
+        const aSpec = isDealCountrySpecific(a, countryCode) ? 1 : 0;
+        const bSpec = isDealCountrySpecific(b, countryCode) ? 1 : 0;
+        if (aSpec !== bSpec) return bSpec - aSpec;
+        return b.verifiedCount - a.verifiedCount;
+      });
+    return [...featuredLocals, ...extras].slice(0, 4).map((d) => ({
+      ...d,
+      coverUrl:
+        d.coverUrl ??
+        resolveDealCover({
+          slug: d.slug,
+          brand: d.brand,
+          category: d.category,
+          coverUrl: d.coverUrl,
+        }),
+    }));
+  }, [countryDeals, studentCodes, countryCode]);
+
+  const hasCountrySpecificLocals = useMemo(
+    () => localDeals.some((d) => d.featuredLocal && isDealCountrySpecific(d, countryCode)),
+    [localDeals, countryCode],
+  );
 
   const handleHeroSearchSubmit = (q: string) => {
     navigate(q ? `/discounts?q=${encodeURIComponent(q)}` : '/discounts');
@@ -109,8 +163,18 @@ export default function HomePage() {
 
       {/* 2. Official Student Codes Section (6 Brand Logo Cards) */}
       <section className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="text-[24px] font-bold text-black dark:text-white">Student codes</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-[24px] font-bold text-black dark:text-white">Student codes</h2>
+            <Link
+              to="/country-list"
+              title="Change your country"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#741FA2]/20 bg-[#741FA2]/[0.06] px-3 py-1 text-xs font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/12 dark:border-purple-500/35 dark:bg-purple-500/15 dark:text-purple-200"
+            >
+              <CountryFlag code={countryCode} className="h-4 w-4" />
+              <span>{activeCountryName} &amp; Global</span>
+            </Link>
+          </div>
           <Link
             to="/discounts"
             className="inline-flex items-center gap-0.5 text-[17px] font-medium text-[#741FA2] transition hover:text-[#54366D] dark:text-purple-300"
@@ -152,12 +216,16 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. Official Local Deals Section (4 Photo Cards) */}
+      {/* 3. Official Local / Regional Deals Section (4 Photo Cards) */}
       <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-[24px] font-bold text-black dark:text-white">Local deals</h2>
+          <h2 className="text-[24px] font-bold text-black dark:text-white">
+            {hasCountrySpecificLocals
+              ? `Local deals in ${activeCountryName}`
+              : `Top student deals for ${activeCountryName}`}
+          </h2>
           <Link
-            to="/local-deals"
+            to={hasCountrySpecificLocals ? '/local-deals' : '/discounts'}
             className="inline-flex items-center gap-0.5 text-[17px] font-medium text-[#741FA2] transition hover:text-[#54366D] dark:text-purple-300"
           >
             View More

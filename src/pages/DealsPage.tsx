@@ -18,13 +18,20 @@ import {
   type SitemapDealEntry,
 } from '../data/sitemapCatalog';
 import { useCatalogDeals, useCountries } from '../hooks/useCloudData';
+import { useApp } from '../context/AppContext';
 import type { CategoryId, Deal, DealType } from '../types/deal';
 import { DealCard } from '../components/DealCard';
 import { BrandSearchInput } from '../components/BrandSearchInput';
+import { CountryFlag } from '../components/CountryFlag';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
 import { ThemedSelect } from '../components/ThemedSelect';
 import { getCountryPath, getDealPath } from '../lib/routes';
 import { resolveDealCover } from '../lib/media';
+import {
+  getCountryDisplayName,
+  isDealAvailableInCountry,
+  isDealCountrySpecific,
+} from '../lib/geoDeals';
 
 type SortOption = 'popular' | 'highest' | 'expiring';
 
@@ -102,6 +109,8 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
 
   const { entries: allCatalog, deals } = useCatalogDeals();
   const { countries } = useCountries();
+  const { countryCode } = useApp();
+  const activeCountryName = getCountryDisplayName(countryCode);
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
   const activeCategory = CATEGORIES.find((c) => c.id === category);
   const topCountries = countries.filter((c) => c.image).slice(0, 4);
@@ -118,9 +127,10 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
     [activeCategory?.id],
   );
 
-  // Featured highlight deals
+  // Featured highlight deals (only selected country + global online deals, never other countries)
   const filteredDeals = useMemo(() => {
     const list = deals.filter((deal) => {
+      if (!isDealAvailableInCountry(deal, countryCode)) return false;
       if (activeCategory && deal.category !== (activeCategory.id as CategoryId)) {
         return false;
       }
@@ -148,11 +158,12 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
       if (sortBy === 'expiring') return a.expiresInDays - b.expiresInDays;
       return b.verifiedCount - a.verifiedCount;
     });
-  }, [deals, allCatalog, activeCategory, dealType, selectedTag, deferredQuery, sortBy]);
+  }, [deals, allCatalog, countryCode, activeCategory, dealType, selectedTag, deferredQuery, sortBy]);
 
-  // All categorized & tagged brands from the full 958-brand catalog
+  // All categorized & tagged brands available in this country + global online deals
   const filteredCatalog = useMemo<SitemapDealEntry[]>(() => {
-    return allCatalog.filter((item) => {
+    const matched = allCatalog.filter((item) => {
+      if (!isDealAvailableInCountry(item, countryCode)) return false;
       if (activeCategory && item.category !== activeCategory.id) return false;
       if (dealType === 'code' && item.kind === 'local') return false;
       if (dealType === 'local' && item.kind !== 'local') return false;
@@ -165,7 +176,12 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
         (item.location?.toLowerCase().includes(deferredQuery) ?? false)
       );
     });
-  }, [allCatalog, activeCategory, dealType, selectedTag, deferredQuery]);
+    return matched.sort((a, b) => {
+      const aSpec = isDealCountrySpecific(a, countryCode) ? 1 : 0;
+      const bSpec = isDealCountrySpecific(b, countryCode) ? 1 : 0;
+      return bSpec - aSpec;
+    });
+  }, [allCatalog, countryCode, activeCategory, dealType, selectedTag, deferredQuery]);
 
   const updateUrlParams = (nextQ: string, nextTag: string) => {
     const params: Record<string, string> = {};
@@ -246,9 +262,19 @@ export default function DealsPage({ forcedCategory }: DealsPageProps = {}) {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       {/* Header matching studentwowdeals.com/discounts */}
       <div className="border-b border-slate-200/80 pb-6 dark:border-purple-900/50">
-        <h1 className="text-3xl font-bold text-[#020202] sm:text-4xl dark:text-white">
-          {activeCategory ? `${activeCategory.name} Student Discounts` : 'Search All Student Discounts'}
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold text-[#020202] sm:text-4xl dark:text-white">
+            {activeCategory ? `${activeCategory.name} Student Discounts` : 'Search All Student Discounts'}
+          </h1>
+          <Link
+            to="/country-list"
+            className="inline-flex items-center gap-2 rounded-full border border-[#741FA2]/25 bg-[#741FA2]/[0.06] px-3.5 py-1.5 text-xs font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/12 dark:border-purple-500/35 dark:bg-purple-500/15 dark:text-purple-200"
+          >
+            <CountryFlag code={countryCode} className="h-4 w-4" />
+            <span>Showing {activeCountryName} &amp; Global Deals</span>
+            <span className="underline">Change</span>
+          </Link>
+        </div>
         <p className="mt-2 text-[15px] text-[#3F3F3F] dark:text-slate-300">
           {activeCategory
             ? activeCategory.description

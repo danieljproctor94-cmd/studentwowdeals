@@ -4,7 +4,10 @@ import { ChevronRight, RotateCcw, Search } from 'lucide-react';
 import { CATEGORIES } from '../data/deals';
 import type { SitemapDealEntry } from '../data/sitemapCatalog';
 import { useCatalogDeals } from '../hooks/useCloudData';
+import { useApp } from '../context/AppContext';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
+import { CountryFlag } from '../components/CountryFlag';
+import { getCountryDisplayName, isDealAvailableInCountry } from '../lib/geoDeals';
 
 const ALPHABET = ['ALL', '#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')];
 const CATEGORY_NAME_BY_ID: Record<string, string> = Object.fromEntries(
@@ -22,10 +25,14 @@ export default function BrandsPage() {
   const [search, setSearch] = useState(searchParams.get('q') ?? '');
 
   const { entries: catalogEntries } = useCatalogDeals();
+  const { countryCode } = useApp();
+  const activeCountryName = getCountryDisplayName(countryCode);
 
   const allBrands = useMemo<SitemapDealEntry[]>(() => {
-    return [...catalogEntries].sort((a, b) => a.brand.localeCompare(b.brand));
-  }, [catalogEntries]);
+    return catalogEntries
+      .filter((entry) => isDealAvailableInCountry(entry, countryCode))
+      .sort((a, b) => a.brand.localeCompare(b.brand));
+  }, [catalogEntries, countryCode]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { all: allBrands.length };
@@ -93,11 +100,20 @@ export default function BrandsPage() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex flex-col gap-4 border-b border-slate-200/80 pb-6 sm:flex-row sm:items-end sm:justify-between dark:border-purple-900/50">
         <div>
-          <h1 className="text-3xl font-bold text-[#020202] sm:text-4xl dark:text-white">
-            Brands A - Z
-          </h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-3xl font-bold text-[#020202] sm:text-4xl dark:text-white">
+              Brands A - Z
+            </h1>
+            <Link
+              to="/country-list"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#741FA2]/25 bg-[#741FA2]/[0.06] px-3 py-1 text-xs font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/12 dark:border-purple-500/35 dark:bg-purple-500/15 dark:text-purple-200"
+            >
+              <CountryFlag code={countryCode} className="h-4 w-4" />
+              <span>{activeCountryName} &amp; Global</span>
+            </Link>
+          </div>
           <p className="mt-1 text-sm text-[#3F3F3F] dark:text-slate-300">
-            Browse and filter all {allBrands.length.toLocaleString()} student discount brands by category or letter.
+            Browse and filter all {allBrands.length.toLocaleString()} student discount brands available in {activeCountryName} &amp; globally by category or letter.
           </p>
         </div>
 

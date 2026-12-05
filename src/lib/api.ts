@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import { resolveDealCover } from './media';
 import { createLeadId, upsertLocalLead } from './leadsStorage';
+import { getAffiliateCoupon } from '../data/affiliateCoupons';
 import type {
   BlogArticle,
   CategoryId,
@@ -109,9 +110,54 @@ const LEGACY_CATEGORY_MAP: Record<string, CategoryId> = {
   travel: 'student-travel',
 };
 
+const LEGACY_SEED_CODES = new Set([
+  'SWDALI40',
+  'ZALWOW20',
+  'CANVASTU20',
+  'HMWOW15',
+  'WOWEATS15',
+  'ASOSWOW15',
+  'DECWOW15',
+  'ASUSWOW15',
+  'TEMUWOW30',
+  'UBERWOW20',
+  'WOLTWOW10',
+  'GRAMWOW40',
+  'STUDENT',
+]);
+
+const LEGACY_SEED_URLS = new Set([
+  'https://www.aliexpress.com/',
+  'https://www.zalando.com/',
+  'https://www.canva.com/',
+  'https://www2.hm.com/',
+  'https://www.asos.com/',
+  'https://www.decathlon.com.au/',
+  'https://www.eventcinemas.com.au/',
+  'https://www.asus.com/',
+  'https://www.temu.com/',
+  'https://wolt.com/',
+  'https://www.grammarly.com/',
+  'https://www.emirates.com/',
+]);
+
 function mapDeal(row: DealRow): Deal {
   const normalizedSlug = LEGACY_DEAL_SLUG_MAP[row.slug] ?? row.slug;
   const normalizedCategory = (LEGACY_CATEGORY_MAP[row.category] ?? row.category) as CategoryId;
+  const affiliate = getAffiliateCoupon(normalizedSlug);
+
+  const resolvedCode =
+    affiliate && (!row.code || LEGACY_SEED_CODES.has(row.code.trim()))
+      ? affiliate.noCodeRequired
+        ? undefined
+        : (affiliate.code ?? row.code ?? undefined)
+      : (row.code ?? undefined);
+
+  const resolvedUrl =
+    affiliate && (!row.url || LEGACY_SEED_URLS.has(row.url.trim()))
+      ? affiliate.url
+      : row.url;
+
   return {
     id: row.id,
     slug: normalizedSlug,
@@ -134,8 +180,8 @@ function mapDeal(row: DealRow): Deal {
     cashbackBonus: row.cashback_bonus ?? undefined,
     category: normalizedCategory,
     type: row.type as DealType,
-    code: row.code ?? undefined,
-    url: row.url,
+    code: resolvedCode,
+    url: resolvedUrl,
     featuredCode: row.featured_code,
     featuredLocal: row.featured_local,
     trending: row.trending,

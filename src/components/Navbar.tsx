@@ -29,10 +29,14 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { BrandLogo } from './BrandLogo';
-import { COUNTRY_META, CountryFlag } from './CountryFlag';
+import { CountryFlag } from './CountryFlag';
 import { BrandSearchInput } from './BrandSearchInput';
 import { ThemedSelect } from './ThemedSelect';
 import { getDealPath } from '../lib/routes';
+import {
+  getBestLocalDealsDestination,
+  getCountryDisplayName,
+} from '../lib/geoDeals';
 
 const DISCOUNT_MENU = [
   { label: 'All Discounts', to: '/discounts' },
@@ -148,7 +152,10 @@ export function Navbar() {
     verifiedEmail,
     clearVerification,
     countryCode,
+    detectedCountryCode,
+    hasManualCountry,
     setCountryCode,
+    resetCountryToDetected,
   } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileSection, setMobileSection] = useState<'blog' | 'more' | null>(null);
@@ -161,7 +168,8 @@ export function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const currentCountryName = COUNTRY_META[countryCode]?.name ?? countryCode;
+  const currentCountryName = getCountryDisplayName(countryCode);
+  const detectedCountryName = getCountryDisplayName(detectedCountryCode);
   const hideCategoriesBar =
     location.pathname === '/login' ||
     location.pathname === '/join-now' ||
@@ -369,14 +377,44 @@ export function Navbar() {
                 <div className="swd-card-shadow w-56 rounded-[10px] border border-slate-100 bg-white py-2 text-[#181818] dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-slate-100">
                   <div className="border-b border-slate-100 px-4 py-2 dark:border-purple-900/50">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-[#741FA2] dark:text-purple-300">
-                      Browsing from
+                      {hasManualCountry ? 'Selected country' : 'Detected location'}
                     </p>
                     <div className="mt-1 flex items-center gap-2 text-sm font-semibold">
                       <CountryFlag code={countryCode} className="h-4 w-4" />
-                      <span>{currentCountryName}</span>
+                      <span className="truncate">{currentCountryName}</span>
                     </div>
+                    {hasManualCountry && countryCode !== detectedCountryCode && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          resetCountryToDetected();
+                          setCountryMenuOpen(false);
+                          navigate(getBestLocalDealsDestination(detectedCountryCode));
+                        }}
+                        className="mt-1.5 text-[11px] font-semibold text-[#741FA2] hover:underline cursor-pointer dark:text-[#00E5FF]"
+                      >
+                        Reset to {detectedCountryName} (detected)
+                      </button>
+                    )}
                   </div>
                   <div className="py-1">
+                    {!QUICK_COUNTRIES.some((c) => c.code === detectedCountryCode) && (
+                      <button
+                        key={detectedCountryCode}
+                        type="button"
+                        onClick={() => {
+                          resetCountryToDetected();
+                          setCountryMenuOpen(false);
+                          navigate(getBestLocalDealsDestination(detectedCountryCode));
+                        }}
+                        className={`flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm font-medium transition hover:bg-[#741FA2]/8 hover:text-[#741FA2] cursor-pointer ${
+                          countryCode === detectedCountryCode ? 'bg-[#741FA2]/8 text-[#741FA2]' : ''
+                        }`}
+                      >
+                        <CountryFlag code={detectedCountryCode} className="h-4 w-4" />
+                        <span className="truncate">{detectedCountryName} (Local)</span>
+                      </button>
+                    )}
                     {QUICK_COUNTRIES.map((item) => (
                       <button
                         key={item.code}

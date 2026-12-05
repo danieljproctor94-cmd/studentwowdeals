@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
 import { Navbar } from './components/Navbar';
+import { GeoCountryBanner } from './components/GeoCountryBanner';
 import { Footer } from './components/Footer';
 import { DealModal } from './components/DealModal';
 import { ToastContainer } from './components/ToastContainer';
@@ -109,6 +110,7 @@ export default function App() {
         <RouteSeo />
         <div className="flex min-h-screen flex-col">
           <Navbar />
+          <GeoCountryBanner />
           <main className="flex-1">
             <Suspense fallback={<PageSkeleton />}>
               <Routes>

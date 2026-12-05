@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X, Zap } from 'lucide-react';
 import { useCatalogDeals } from '../hooks/useCloudData';
+import { useApp } from '../context/AppContext';
 import { getDealPath } from '../lib/routes';
+import { isDealAvailableInCountry } from '../lib/geoDeals';
 import type { Deal } from '../types/deal';
 import { PartnerLogo, resolveBrandLogo } from './PartnerLogo';
 
@@ -77,17 +79,19 @@ export function BrandSearchInput({
   variant = 'default',
 }: BrandSearchInputProps) {
   const { entries: catalogEntries, deals } = useCatalogDeals();
+  const { countryCode } = useApp();
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Build exact 1:1 search index across ALL featured deals + 958+ catalog deals
+  // Build exact 1:1 search index across deals available in the active country + global online deals
   const allBrands = useMemo<PredictedBrand[]>(() => {
     const bySlug = new Map<string, PredictedBrand>();
     const dealsBySlug = new Map<string, Deal>(deals.map((d) => [d.slug.toLowerCase(), d]));
 
     // 1. Add featured / cloud deals first (highest priority, exact canonical path)
     for (const d of deals) {
+      if (!isDealAvailableInCountry(d, countryCode)) continue;
       const slugKey = d.slug.toLowerCase();
       const cleanName = d.brand.trim();
       if (!bySlug.has(slugKey)) {
@@ -108,8 +112,9 @@ export function BrandSearchInput({
       }
     }
 
-    // 2. Add every real brand/deal from the full 958+ sitemap catalog with its own exact path
+    // 2. Add every real brand/deal from the catalog available in this country + global online
     for (const entry of catalogEntries) {
+      if (!isDealAvailableInCountry(entry, countryCode)) continue;
       const slugKey = entry.slug.toLowerCase();
       if (bySlug.has(slugKey)) continue;
       const cleanName = entry.brand.trim();
@@ -139,7 +144,7 @@ export function BrandSearchInput({
     }
 
     return Array.from(bySlug.values());
-  }, [deals, catalogEntries]);
+  }, [deals, catalogEntries, countryCode]);
 
   // Predict matching brands/deals from the first typed letter (exact/prefix brand matches first)
   const predictions = useMemo(() => {

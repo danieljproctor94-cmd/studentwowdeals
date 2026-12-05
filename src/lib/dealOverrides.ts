@@ -1,4 +1,5 @@
 import { resolveDealCover } from './media';
+import { getAffiliateCoupon } from '../data/affiliateCoupons';
 import type { SitemapDealEntry, SitemapDealKind } from '../data/sitemapCatalog';
 import type { CategoryId, Deal, DealType } from '../types/deal';
 
@@ -332,6 +333,7 @@ export function dealToAdminRecord(deal: Deal, catalog?: SitemapDealEntry): Admin
 export function catalogEntryToAdminRecord(entry: SitemapDealEntry): AdminDealRecord {
   const pctMatch = entry.discountBadge.match(/(\d+)%/);
   const isLocal = entry.kind === 'local';
+  const affiliate = getAffiliateCoupon(entry.slug);
   return {
     id: `cat-${entry.kind}-${entry.slug}`,
     kind: entry.kind,
@@ -345,8 +347,8 @@ export function catalogEntryToAdminRecord(entry: SitemapDealEntry): AdminDealRec
     discountValue: pctMatch ? Number(pctMatch[1]) : 15,
     category: entry.category,
     type: isLocal ? 'local' : 'code',
-    code: isLocal ? undefined : undefined,
-    url: getDealPathForKind(entry.kind, entry.slug),
+    code: affiliate?.noCodeRequired ? undefined : affiliate?.code,
+    url: affiliate?.url ?? getDealPathForKind(entry.kind, entry.slug),
     location: entry.location,
     logoUrl: entry.logoUrl,
     coverUrl: resolveDealCover({

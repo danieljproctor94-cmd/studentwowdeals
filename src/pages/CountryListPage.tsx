@@ -11,12 +11,17 @@ import {
   PlusCircle,
 } from 'lucide-react';
 import { useCatalogDeals, useCountries } from '../hooks/useCloudData';
+import { useApp } from '../context/AppContext';
 import { DealCard } from '../components/DealCard';
 import { CountryFlag } from '../components/CountryFlag';
 import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
 import { getAllLocalDeals } from '../data/sitemapCatalog';
 import { getCountryDetail } from '../data/countryDetails';
 import { getCountryPath } from '../lib/routes';
+import {
+  isDealAvailableInCountry,
+  isDealCountrySpecific,
+} from '../lib/geoDeals';
 
 interface CountryListPageProps {
   forcedCode?: string;
@@ -27,6 +32,7 @@ export default function CountryListPage({ forcedCode }: CountryListPageProps = {
   const code = (forcedCode ?? paramCode)?.toLowerCase();
   const { countries } = useCountries();
   const { entries: catalogEntries, deals } = useCatalogDeals();
+  const { setCountryCode } = useApp();
   const activeCountry = countries.find((c) => c.code.toLowerCase() === code);
   const countryDetail = getCountryDetail(activeCountry?.code);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -35,11 +41,39 @@ export default function CountryListPage({ forcedCode }: CountryListPageProps = {
     setOpenFaq(0);
   }, [activeCountry?.code]);
 
-  // Show any country-scoped deals (including the 12 UK deals and any admin-created country deals)
+  // Show ONLY deals belonging to this country (dedicated country deals + region-specific online deals)
   const countrySpecificDeals = useMemo(() => {
     if (!activeCountry) return [];
-    const targetKind = activeCountry.code.toLowerCase();
-    return catalogEntries.filter((entry) => entry.kind === targetKind);
+    return catalogEntries.filter(
+      (entry) =>
+        entry.kind !== 'local' && isDealCountrySpecific(entry, activeCountry.code),
+    );
+  }, [activeCountry, catalogEntries]);
+
+  // Top featured deals valid in THIS country + global online deals (never other countries)
+  const scopedTopDeals = useMemo(() => {
+    if (!activeCountry) return [];
+    return deals
+      .filter((deal) => isDealAvailableInCountry(deal, activeCountry.code))
+      .sort((a, b) => {
+        const aSpec = isDealCountrySpecific(a, activeCountry.code) ? 1 : 0;
+        const bSpec = isDealCountrySpecific(b, activeCountry.code) ? 1 : 0;
+        if (aSpec !== bSpec) return bSpec - aSpec;
+        return b.verifiedCount - a.verifiedCount;
+      });
+  }, [activeCountry, deals]);
+
+  // Global online brands available in this country (excluding other countries' local/regional brands)
+  const scopedGlobalCatalog = useMemo(() => {
+    if (!activeCountry) return [];
+    return catalogEntries
+      .filter(
+        (entry) =>
+          entry.kind === 'online' &&
+          !isDealCountrySpecific(entry, activeCountry.code) &&
+          isDealAvailableInCountry(entry, activeCountry.code),
+      )
+      .slice(0, 18);
   }, [activeCountry, catalogEntries]);
 
   const auLocalHighlights = activeCountry?.code === 'au' ? getAllLocalDeals().slice(0, 12) : [];
@@ -140,15 +174,58 @@ export default function CountryListPage({ forcedCode }: CountryListPageProps = {
             </section>
           )}
 
-          {/* Featured Global + Regional Deals */}
+          {/* Featured Deals in This Country + Global Online Deals */}
           <h2 className="mt-10 text-xl font-bold text-[#020202] dark:text-white">
-            Top Student Deals in {activeCountry.name}
+            Top Student Deals in {activeCountry.name} &amp; Global Online
           </h2>
           <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {deals.slice(0, 9).map((deal) => (
+            {scopedTopDeals.slice(0, 9).map((deal) => (
               <DealCard key={deal.id} deal={deal} />
             ))}
           </div>
+
+          {scopedGlobalCatalog.length > 0 && (
+            <section className="mt-12">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-xl font-bold text-[#020202] dark:text-white">
+                  Popular Global Online Brands Available in {activeCountry.name}
+                </h2>
+                <Link
+                  to="/discounts"
+                  onClick={() => setCountryCode(activeCountry.code)}
+                  className="inline-flex items-center gap-0.5 text-sm font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
+                >
+                  Browse All
+                  <ChevronRight className="h-4 w-4" />
+                </Link>
+              </div>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {scopedGlobalCatalog.map((deal) => (
+                  <Link
+                    key={deal.path}
+                    to={deal.path}
+                    className="swd-card-shadow group flex items-center gap-4 rounded-[9px] border border-white bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
+                  >
+                    <PartnerLogo
+                      name={deal.brand}
+                      logoUrl={resolveBrandLogo(deal.brand, deal.logoUrl)}
+                      sizeClass="h-11 w-11"
+                      paddingClass="p-1.5"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <span className="inline-block rounded-full bg-[#741FA2]/10 px-2 py-0.5 text-[11px] font-semibold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
+                        {deal.discountBadge}
+                      </span>
+                      <h3 className="mt-1 truncate text-sm font-bold text-[#020202] group-hover:text-[#741FA2] dark:text-white">
+                        {deal.brand}
+                      </h3>
+                    </div>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-[#741FA2]" />
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Local In-Store Deals Showcase on /au */}
           {auLocalHighlights.length > 0 && (
@@ -321,6 +398,7 @@ export default function CountryListPage({ forcedCode }: CountryListPageProps = {
               <Link
                 key={country.code}
                 to={getCountryPath(country.code)}
+                onClick={() => setCountryCode(country.code)}
                 className="swd-card-shadow group flex flex-col overflow-hidden rounded-[9px] border border-white bg-white transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
               >
                 <div className="relative h-40 w-full overflow-hidden bg-[#741FA2]/8">

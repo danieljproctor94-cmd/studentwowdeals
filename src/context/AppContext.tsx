@@ -26,6 +26,7 @@ import {
   isEducationEmail,
   validateEducationEmail,
 } from '../lib/studentEmail';
+import { normalizeCountryCode } from '../lib/geoDeals';
 
 export type StudentVerificationStatus = 'unverified' | 'pending_email' | 'verified';
 
@@ -68,7 +69,10 @@ interface AppContextValue {
   verifyStudent: (email: string) => void;
   clearVerification: () => Promise<void>;
   countryCode: string;
+  detectedCountryCode: string;
+  hasManualCountry: boolean;
   setCountryCode: (code: string) => void;
+  resetCountryToDetected: () => void;
   theme: 'light' | 'dark';
   toggleTheme: () => void;
   activeDeal: Deal | null;
@@ -142,12 +146,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     studentVerifiedAt: string | null;
   }>({ studentEmail: null, studentVerifiedAt: null });
 
+  const [detectedCountryCode, setDetectedCountryCode] = useState<string>(() =>
+    normalizeCountryCode(detectFallbackCountryFromBrowser()),
+  );
+  const [hasManualCountry, setHasManualCountry] = useState<boolean>(() => {
+    try {
+      return Boolean(localStorage.getItem('swd-country'));
+    } catch {
+      return false;
+    }
+  });
   const [countryCode, setCountryCodeState] = useState<string>(() => {
     try {
       const saved = localStorage.getItem('swd-country');
-      if (saved) return saved.toUpperCase();
+      if (saved) return normalizeCountryCode(saved);
     } catch {}
-    return detectFallbackCountryFromBrowser();
+    return normalizeCountryCode(detectFallbackCountryFromBrowser());
   });
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof document !== 'undefined' && document.documentElement.classList.contains('dark')) {
@@ -238,19 +252,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const institutionName = getInstitutionFromEmail(studentEmail ?? pendingStudentEmail);
 
   const setCountryCode = useCallback((code: string) => {
-    const normalized = code.trim().toUpperCase();
+    const normalized = normalizeCountryCode(code);
     setCountryCodeState(normalized);
+    setHasManualCountry(true);
     try {
       localStorage.setItem('swd-country', normalized);
     } catch {}
   }, []);
 
-  // Auto-detect browsing country from Cloudflare's /cdn-cgi/trace if user hasn't manually overridden
-  useEffect(() => {
+  const resetCountryToDetected = useCallback(() => {
+    setCountryCodeState(detectedCountryCode);
+    setHasManualCountry(false);
     try {
-      if (localStorage.getItem('swd-country')) return;
+      localStorage.removeItem('swd-country');
     } catch {}
+  }, [detectedCountryCode]);
 
+  // Always detect visitor's real country from Cloudflare's /cdn-cgi/trace;
+  // apply it as active countryCode unless the user manually chose a different country.
+  useEffect(() => {
     let active = true;
     fetch('/cdn-cgi/trace')
       .then((res) => (res.ok ? res.text() : ''))
@@ -258,7 +278,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (!active || !text) return;
         const match = text.match(/^loc=([A-Z]{2})$/m);
         if (match && match[1] && match[1] !== 'XX' && match[1] !== 'T1') {
-          setCountryCodeState(match[1]);
+          const detected = normalizeCountryCode(match[1]);
+          setDetectedCountryCode(detected);
+          let savedManual: string | null = null;
+          try {
+            savedManual = localStorage.getItem('swd-country');
+          } catch {}
+          if (!savedManual) {
+            setCountryCodeState(detected);
+          }
         }
       })
       .catch(() => {
@@ -860,7 +888,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       verifyStudent,
       clearVerification,
       countryCode,
+      detectedCountryCode,
+      hasManualCountry,
       setCountryCode,
+      resetCountryToDetected,
       theme,
       toggleTheme,
       activeDeal,
@@ -897,7 +928,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       verifyStudent,
       clearVerification,
       countryCode,
+      detectedCountryCode,
+      hasManualCountry,
       setCountryCode,
+      resetCountryToDetected,
       theme,
       toggleTheme,
       activeDeal,

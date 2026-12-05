@@ -1,4 +1,5 @@
 import { DEALS } from '../data/deals';
+import { getAffiliateCoupon } from '../data/affiliateCoupons';
 import { getAllCatalogDeals, type SitemapDealEntry } from '../data/sitemapCatalog';
 import { resolveBrandLogo } from '../components/PartnerLogo';
 import { resolveDealCover } from './media';
@@ -13,6 +14,7 @@ function extractSlugFromSavedId(rawId: string): string {
 function catalogEntryToSavedDeal(entry: SitemapDealEntry, id: string): Deal {
   const pctMatch = entry.discountBadge.match(/(\d+)%/);
   const isLocal = entry.kind === 'local';
+  const affiliate = getAffiliateCoupon(entry.slug);
   return {
     id,
     slug: entry.slug,
@@ -42,8 +44,8 @@ function catalogEntryToSavedDeal(entry: SitemapDealEntry, id: string): Deal {
     discountValue: pctMatch ? Number(pctMatch[1]) : 15,
     category: entry.category,
     type: isLocal ? 'local' : 'code',
-    code: isLocal ? undefined : 'SWDSAVE',
-    url: entry.path,
+    code: affiliate?.noCodeRequired ? undefined : (affiliate?.code ?? (isLocal ? undefined : 'SWDSAVE')),
+    url: affiliate?.url ?? entry.path,
     verifiedCount: 650,
     expiresInDays: 30,
     requiresVerification: false,
