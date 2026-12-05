@@ -23,6 +23,7 @@ import {
   Lock,
   Mail,
   MapPin,
+  MessageSquareText,
   MousePointerClick,
   Pencil,
   Plus,
@@ -78,7 +79,9 @@ import { PartnerLogo, resolveBrandLogo } from '../components/PartnerLogo';
 import { CountryFlag } from '../components/CountryFlag';
 import { ThemedSelect } from '../components/ThemedSelect';
 import { AdminPendingEditsModal } from '../components/AdminPendingEditsModal';
+import { AdminReviewsModal } from '../components/AdminReviewsModal';
 import { DealBusinessAssigner } from '../components/DealBusinessAssigner';
+import { fetchPendingReviewCount, SWD_REVIEWS_EVENT } from '../lib/dealReviews';
 import {
   buildWowIdAndBusinessSqlSnippet,
   fetchBusinessAssignments,
@@ -816,6 +819,8 @@ function AdminDealsDashboard({
   const [togglingVerifySlug, setTogglingVerifySlug] = useState<string | null>(null);
   const [showSqlModal, setShowSqlModal] = useState(false);
   const [copiedSql, setCopiedSql] = useState(false);
+  const [showReviewsModal, setShowReviewsModal] = useState(false);
+  const [pendingReviewsCount, setPendingReviewsCount] = useState(0);
 
   const deferredSearch = useDeferredValue(search.trim().toLowerCase());
 
@@ -832,6 +837,11 @@ function AdminDealsDashboard({
     setBusinessAssignments(res.assignments);
   };
 
+  const loadPendingReviewsCount = async () => {
+    const count = await fetchPendingReviewCount();
+    setPendingReviewsCount(count);
+  };
+
   useEffect(() => {
     let active = true;
     fetchIsCurrentUserAdmin(userId).then((res) => {
@@ -839,19 +849,26 @@ function AdminDealsDashboard({
     });
     void loadAnalytics();
     void loadBusinessAssignments();
+    void loadPendingReviewsCount();
 
     const onWindowFocus = () => {
       void loadAnalytics();
+      void loadPendingReviewsCount();
     };
     const onPortalUpdate = () => {
       void loadBusinessAssignments();
     };
+    const onReviewsUpdate = () => {
+      void loadPendingReviewsCount();
+    };
     window.addEventListener('focus', onWindowFocus);
     window.addEventListener(SWD_BUSINESS_PORTAL_EVENT, onPortalUpdate);
+    window.addEventListener(SWD_REVIEWS_EVENT, onReviewsUpdate);
     return () => {
       active = false;
       window.removeEventListener('focus', onWindowFocus);
       window.removeEventListener(SWD_BUSINESS_PORTAL_EVENT, onPortalUpdate);
+      window.removeEventListener(SWD_REVIEWS_EVENT, onReviewsUpdate);
     };
   }, [userId]);
 
@@ -1301,6 +1318,23 @@ function AdminDealsDashboard({
                 </span>
               )}
             </button>
+            <button
+              type="button"
+              onClick={() => setShowReviewsModal(true)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2.5 text-xs font-bold transition cursor-pointer ${
+                pendingReviewsCount > 0
+                  ? 'bg-amber-400 text-amber-950 shadow-sm hover:bg-amber-300'
+                  : 'border border-[#741FA2]/25 bg-[#741FA2]/8 text-[#741FA2] hover:bg-[#741FA2] hover:text-white dark:border-purple-500/30 dark:bg-purple-500/15 dark:text-purple-200'
+              }`}
+            >
+              <MessageSquareText className={`h-3.5 w-3.5 ${pendingReviewsCount > 0 ? 'animate-bounce' : ''}`} />
+              Reviews
+              {pendingReviewsCount > 0 && (
+                <span className="rounded-full bg-amber-950 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                  {pendingReviewsCount}
+                </span>
+              )}
+            </button>
             <Link
               to="/business"
               className="inline-flex items-center gap-1.5 rounded-full border border-sky-300/70 bg-sky-50 px-3.5 py-2.5 text-xs font-semibold text-sky-800 transition hover:bg-sky-600 hover:text-white dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-300"
@@ -1360,6 +1394,33 @@ function AdminDealsDashboard({
               className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#54366D] cursor-pointer"
             >
               Review &amp; Approve Now
+            </button>
+          </div>
+        )}
+
+        {/* Pending Student Reviews Alert Banner */}
+        {pendingReviewsCount > 0 && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-purple-300 bg-purple-50 px-4 py-3.5 shadow-2xs dark:border-purple-700/70 dark:bg-purple-950/40">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#741FA2] text-white">
+                <MessageSquareText className="h-4.5 w-4.5" />
+              </span>
+              <div>
+                <p className="text-sm font-extrabold text-[#1E0E2F] dark:text-purple-100">
+                  {pendingReviewsCount} Pending Student{' '}
+                  {pendingReviewsCount === 1 ? 'Review' : 'Reviews'} Awaiting Moderation
+                </p>
+                <p className="text-xs text-[#54366D] dark:text-purple-200/85">
+                  New student reviews stay hidden from public deal pages until you approve them.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowReviewsModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#54366D] cursor-pointer"
+            >
+              Moderate Reviews Now
             </button>
           </div>
         )}
@@ -2599,6 +2660,12 @@ function AdminDealsDashboard({
           new Map(allRows.map((row) => [row.record.slug.toLowerCase(), row.record]))
         }
         onDealPublished={() => setRevision((prev) => prev + 1)}
+      />
+
+      <AdminReviewsModal
+        open={showReviewsModal}
+        onClose={() => setShowReviewsModal(false)}
+        onCountChanged={(count) => setPendingReviewsCount(count)}
       />
     </div>
   );

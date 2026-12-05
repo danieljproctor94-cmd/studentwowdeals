@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Clock,
   Copy,
   ExternalLink,
   Lock,
@@ -49,9 +50,11 @@ import { WowIdCard } from '../components/WowIdCard';
 import { incrementDealVerified } from '../lib/api';
 import { trackDealEvent } from '../lib/dealAnalytics';
 import {
+  fetchApprovedDealReviews,
+  fetchMyPendingDealReviews,
   getDealReviewSummary,
-  readUserDealReviews,
-  saveUserDealReview,
+  submitDealReview,
+  SWD_REVIEWS_EVENT,
   type DealReviewItem,
 } from '../lib/dealReviews';
 import { resolveDealCover } from '../lib/media';
@@ -110,11 +113,16 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [quickEditOpen, setQuickEditOpen] = useState(false);
   const [wowIdModalOpen, setWowIdModalOpen] = useState(false);
-  const [userReviews, setUserReviews] = useState<DealReviewItem[]>([]);
+  const [approvedReviews, setApprovedReviews] = useState<DealReviewItem[]>([]);
+  const [myPendingReviews, setMyPendingReviews] = useState<DealReviewItem[]>([]);
   const [reviewFormOpen, setReviewFormOpen] = useState(false);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewName, setReviewName] = useState('');
+  const [reviewInstitution, setReviewInstitution] = useState('');
   const [reviewText, setReviewText] = useState('');
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewError, setReviewError] = useState('');
+  const [reviewSubmittedBanner, setReviewSubmittedBanner] = useState(false);
 
   // Look up rich featured deal OR full sitemap catalog entry (with live admin/cloud overrides)
   const resolved = useMemo(() => {
@@ -181,7 +189,8 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     setOpenFaq(0);
     setQuickEditOpen(false);
     setReviewFormOpen(false);
-    setUserReviews(readUserDealReviews(slug));
+    setReviewError('');
+    setReviewSubmittedBanner(false);
   }, [kind, slug, isRevealParam]);
 
   // Track page impression whenever a valid deal page is viewed
@@ -190,6 +199,31 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     if (!resolvedSlug) return;
     trackDealEvent(kind, resolvedSlug, 'impression');
   }, [kind, resolvedSlug]);
+
+  // Fetch admin-approved public reviews + current user's private pending submissions from Supabase
+  useEffect(() => {
+    if (!resolvedSlug) return;
+    let active = true;
+    const loadReviews = () => {
+      Promise.all([
+        fetchApprovedDealReviews(resolvedSlug),
+        fetchMyPendingDealReviews(resolvedSlug, user?.id),
+      ])
+        .then(([approved, pending]) => {
+          if (!active) return;
+          setApprovedReviews(approved);
+          setMyPendingReviews(pending);
+        })
+        .catch(() => {});
+    };
+    loadReviews();
+    const onUpdated = () => loadReviews();
+    window.addEventListener(SWD_REVIEWS_EVENT, onUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener(SWD_REVIEWS_EVENT, onUpdated);
+    };
+  }, [resolvedSlug, user?.id]);
 
   const relatedDeals = useMemo(() => {
     if (!resolved) return [];
@@ -378,42 +412,64 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
     isLocal,
     location: rawLocation,
   });
-  const combinedReviews = [...userReviews, ...baseReviewSummary.reviews];
-  const displayReviewCount = baseReviewSummary.reviewCount + userReviews.length;
+  // Only admin-approved reviews go into the public list and public rating count
+  const combinedReviews = [...approvedReviews, ...baseReviewSummary.reviews];
+  const displayReviewCount = baseReviewSummary.reviewCount + approvedReviews.length;
   const displayRatingValue =
-    userReviews.length > 0
+    approvedReviews.length > 0
       ? (
           (Number(baseReviewSummary.ratingValue) * baseReviewSummary.reviewCount +
-            userReviews.reduce((acc, r) => acc + r.rating, 0)) /
+            approvedReviews.reduce((acc, r) => acc + r.rating, 0)) /
           displayReviewCount
         ).toFixed(1)
       : baseReviewSummary.ratingValue;
 
-  const handleSubmitReview = (e: React.FormEvent) => {
+  const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
     const body = reviewText.trim();
-    if (!body) return;
+    if (body.length < 10) {
+      setReviewError('Please write at least 10 characters about how this student deal worked.');
+      return;
+    }
+
     const m = (user?.user_metadata ?? {}) as { first_name?: string; last_name?: string };
     const defaultName =
       [m.first_name, m.last_name ? `${m.last_name[0]}.` : ''].filter(Boolean).join(' ').trim() ||
-      'Verified Student';
-    const nextReview: DealReviewItem = {
-      id: `user-${Date.now()}`,
-      author: reviewName.trim() || defaultName,
-      institution: institutionName ?? undefined,
+      'Student Member';
+    const finalAuthor = reviewName.trim() || defaultName;
+    const finalInstitution = reviewInstitution.trim() || institutionName || undefined;
+
+    setReviewError('');
+    setReviewSubmitting(true);
+    const res = await submitDealReview({
+      dealSlug: entry.slug,
+      dealKind: kind,
+      dealBrand: entry.brand,
+      dealTitle: entry.title,
+      userId: user?.id ?? null,
+      authorName: finalAuthor,
+      institution: finalInstitution,
       rating: reviewRating,
-      datePublished: new Date().toISOString().slice(0, 10),
       reviewBody: body,
-    };
-    const updated = saveUserDealReview(entry.slug, nextReview);
-    setUserReviews(updated);
+    });
+    setReviewSubmitting(false);
+
+    if (!res.ok) {
+      setReviewError(res.error || 'Could not submit your review. Please try again.');
+      return;
+    }
+
+    if (res.review) {
+      setMyPendingReviews((prev) => [res.review!, ...prev.filter((r) => r.id !== res.review!.id)]);
+    }
     setReviewText('');
     setReviewRating(5);
     setReviewFormOpen(false);
+    setReviewSubmittedBanner(true);
     pushToast({
-      title: `Thanks for reviewing ${entry.brand}!`,
-      description: 'Your student rating has been added.',
-      variant: 'success',
+      title: 'Review submitted for moderation',
+      description: `Your ${entry.brand} review is pending admin approval before going public.`,
+      variant: 'info',
     });
   };
 
@@ -939,63 +995,152 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
               </button>
             </div>
 
+            {reviewSubmittedBanner && (
+              <div className="mt-4 flex items-start gap-3 rounded-[10px] border border-amber-300/80 bg-amber-50 p-4 dark:border-amber-700/60 dark:bg-amber-950/30">
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
+                <div className="min-w-0 flex-1 text-xs leading-relaxed text-amber-950 dark:text-amber-100">
+                  <p className="font-bold">Thank you! Your review is pending admin moderation.</p>
+                  <p className="mt-0.5 text-amber-900/90 dark:text-amber-200/90">
+                    All student reviews are checked by our team before going live. Once approved, it
+                    will appear publicly below.
+                  </p>
+                </div>
+              </div>
+            )}
+
             {reviewFormOpen && (
               <form
-                onSubmit={handleSubmitReview}
+                onSubmit={(e) => void handleSubmitReview(e)}
                 className="mt-4 space-y-3 rounded-[10px] border border-[#741FA2]/20 bg-[#FAF7FC] p-4 dark:border-purple-800/60 dark:bg-[#120B1A]"
               >
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-xs font-bold text-[#181818] dark:text-slate-200">
-                    Your Rating:
-                  </span>
-                  <div className="flex items-center gap-1">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        type="button"
-                        onClick={() => setReviewRating(star)}
-                        aria-label={`Rate ${star} stars`}
-                        className="cursor-pointer p-0.5"
-                      >
-                        <Star
-                          className={`h-5 w-5 transition ${
-                            star <= reviewRating
-                              ? 'fill-amber-400 text-amber-400'
-                              : 'text-slate-300 dark:text-slate-600'
-                          }`}
-                        />
-                      </button>
-                    ))}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-xs font-bold text-[#181818] dark:text-slate-200">
+                      Your Rating:
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => setReviewRating(star)}
+                          aria-label={`Rate ${star} stars`}
+                          className="cursor-pointer p-0.5"
+                        >
+                          <Star
+                            className={`h-5 w-5 transition ${
+                              star <= reviewRating
+                                ? 'fill-amber-400 text-amber-400'
+                                : 'text-slate-300 dark:text-slate-600'
+                            }`}
+                          />
+                        </button>
+                      ))}
+                    </div>
                   </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                    <Clock className="h-3 w-3" />
+                    Reviewed by admin before publishing
+                  </span>
                 </div>
-                <input
-                  type="text"
-                  value={reviewName}
-                  onChange={(e) => setReviewName(e.target.value)}
-                  placeholder="Your name (e.g. Alex M.)"
-                  className="h-9 w-full rounded-[8px] border border-slate-200 bg-white px-3 text-xs text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-white"
-                />
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    value={reviewName}
+                    onChange={(e) => setReviewName(e.target.value)}
+                    placeholder="Your name (e.g. Alex M.)"
+                    maxLength={80}
+                    className="h-9 w-full rounded-[8px] border border-slate-200 bg-white px-3 text-xs text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-white"
+                  />
+                  <input
+                    type="text"
+                    value={reviewInstitution}
+                    onChange={(e) => setReviewInstitution(e.target.value)}
+                    placeholder={
+                      institutionName
+                        ? `University (${institutionName})`
+                        : 'University / College (optional)'
+                    }
+                    maxLength={120}
+                    className="h-9 w-full rounded-[8px] border border-slate-200 bg-white px-3 text-xs text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-white"
+                  />
+                </div>
                 <textarea
-                  rows={2}
+                  rows={3}
                   required
+                  minLength={10}
+                  maxLength={1500}
                   value={reviewText}
-                  onChange={(e) => setReviewText(e.target.value)}
-                  placeholder={`Share how the ${entry.brand} student discount worked for you...`}
+                  onChange={(e) => {
+                    setReviewText(e.target.value);
+                    if (reviewError) setReviewError('');
+                  }}
+                  placeholder={`Share how the ${entry.brand} student discount worked for you (at least 10 characters)...`}
                   className="w-full rounded-[8px] border border-slate-200 bg-white p-3 text-xs text-[#181818] focus:border-[#741FA2] focus:outline-none dark:border-purple-900/60 dark:bg-[#1B1226] dark:text-white"
                 />
-                <div className="flex justify-end">
+                {reviewError && (
+                  <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+                    {reviewError}
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[11px] text-[#3F3F3F] dark:text-slate-400">
+                    New reviews are held in pending moderation until approved.
+                  </p>
                   <button
                     type="submit"
-                    className="rounded-full bg-[#741FA2] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#54366D] cursor-pointer"
+                    disabled={reviewSubmitting}
+                    className="rounded-full bg-[#741FA2] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#54366D] disabled:opacity-60 cursor-pointer"
                   >
-                    Post Student Review
+                    {reviewSubmitting ? 'Submitting...' : 'Submit for Moderation'}
                   </button>
                 </div>
               </form>
             )}
 
+            {myPendingReviews.length > 0 && (
+              <div className="mt-4 space-y-2.5">
+                {myPendingReviews.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="rounded-[10px] border border-dashed border-amber-300 bg-amber-50/70 p-3.5 dark:border-amber-700/60 dark:bg-amber-950/25"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-200/90 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-900 dark:bg-amber-900/70 dark:text-amber-200">
+                          <Clock className="h-3 w-3" />
+                          Pending Admin Approval
+                        </span>
+                        <span className="text-xs font-bold text-[#020202] dark:text-white">
+                          {rev.author}
+                        </span>
+                        <div className="flex items-center gap-0.5 text-amber-400">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <Star
+                              key={star}
+                              className={`h-3 w-3 ${
+                                star <= rev.rating
+                                  ? 'fill-amber-400 text-amber-400'
+                                  : 'text-slate-300 dark:text-slate-600'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-medium text-amber-800 dark:text-amber-300">
+                        Only visible to you until approved
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#3F3F3F] dark:text-slate-300">
+                      {rev.reviewBody}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="mt-4 divide-y divide-slate-100 dark:divide-purple-900/40">
-              {combinedReviews.slice(0, 5).map((rev) => (
+              {combinedReviews.slice(0, 8).map((rev) => (
                 <article key={rev.id} className="py-3.5 first:pt-1 last:pb-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
