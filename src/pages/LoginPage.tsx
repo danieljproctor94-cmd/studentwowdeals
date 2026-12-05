@@ -1,17 +1,20 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Lock, Mail } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowRight, GraduationCap, Lock, Mail, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export default function LoginPage() {
   const {
     verifiedEmail,
+    isStudentVerified,
     signInWithSupabase,
     sendMagicLink,
     sendPasswordReset,
     clearVerification,
   } = useApp();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectTarget = searchParams.get('redirect') || '/student-portal';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
@@ -29,7 +32,7 @@ export default function LoginPage() {
       setError(res.error);
       return;
     }
-    navigate('/discounts');
+    navigate(redirectTarget.startsWith('/') ? redirectTarget : '/student-portal');
   };
 
   const handleMagicLink = async () => {
@@ -59,7 +62,10 @@ export default function LoginPage() {
       <div className="swd-hero-shadow rounded-[9px] bg-white p-8 dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
         {verifiedEmail ? (
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-[#020202] dark:text-white">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#741FA2]/10 text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
+              <GraduationCap className="h-7 w-7" />
+            </div>
+            <h1 className="mt-4 text-2xl font-bold text-[#020202] dark:text-white">
               You&apos;re signed in
             </h1>
             <p className="mt-2 text-sm text-[#3F3F3F] dark:text-slate-300">
@@ -68,8 +74,16 @@ export default function LoginPage() {
             </p>
             <div className="mt-6 flex flex-col gap-3">
               <Link
+                to="/student-portal"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] py-2.5 text-sm font-semibold text-white transition hover:bg-[#54366D]"
+              >
+                <Sparkles className="h-4 w-4" />
+                {isStudentVerified ? 'Open Student Portal' : 'Verify Student Email & Enter Portal'}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
                 to="/discounts"
-                className="rounded-full bg-[#741FA2] py-2.5 text-sm font-medium text-white hover:bg-[#54366D]"
+                className="rounded-full border border-[#741FA2]/30 bg-[#741FA2]/5 py-2.5 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/12 dark:border-purple-500/40 dark:bg-purple-500/15 dark:text-purple-200"
               >
                 Browse Student Discounts
               </Link>
@@ -84,9 +98,13 @@ export default function LoginPage() {
           </div>
         ) : (
           <>
-            <h1 className="text-2xl font-bold text-[#020202] dark:text-white">Welcome back!</h1>
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#741FA2]/10 px-3 py-1 text-xs font-bold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
+              <GraduationCap className="h-3.5 w-3.5" />
+              Student Login Portal
+            </div>
+            <h1 className="mt-3 text-2xl font-bold text-[#020202] dark:text-white">Welcome back!</h1>
             <p className="mt-1 text-sm text-[#3F3F3F] dark:text-slate-300">
-              Login to your Wow Deals Account.
+              Log in with your account email to access your dashboard &amp; exclusive login deals.
             </p>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -105,7 +123,7 @@ export default function LoginPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@university.edu"
+                    placeholder="alex@gmail.com"
                     className="h-11 w-full rounded-[8px] border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
                   />
                 </div>

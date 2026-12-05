@@ -1,10 +1,25 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Lock, LogOut, Mail, ShieldCheck } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  Lock,
+  LogOut,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { CountryFlag } from '../components/CountryFlag';
 import { RecentJoinPopup, recordLocalRecentJoiner } from '../components/RecentJoinPopup';
 import { ThemedSelect } from '../components/ThemedSelect';
+import { StudentEmailVerificationFlow } from '../components/StudentEmailVerificationFlow';
 
 const SIGNUP_COUNTRIES: { code: string; name: string }[] = [
   { code: 'AU', name: 'Australia' },
@@ -24,6 +39,8 @@ const SIGNUP_COUNTRIES: { code: string; name: string }[] = [
   { code: 'ID', name: 'Indonesia' },
 ];
 
+const BASIC_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 function resolveCountryName(code: string): string {
   const upper = code.toUpperCase();
   const normalized = upper === 'UK' ? 'GB' : upper;
@@ -39,11 +56,24 @@ function resolveCountryName(code: string): string {
 }
 
 export default function VerifyPage() {
-  const { verifiedEmail, signUpWithSupabase, clearVerification, countryCode } = useApp();
+  const {
+    verifiedEmail,
+    studentEmail: existingStudentEmail,
+    studentVerificationStatus,
+    isStudentVerified,
+    institutionName,
+    signUpWithSupabase,
+    clearVerification,
+    countryCode,
+  } = useApp();
+  const navigate = useNavigate();
+
+  // Step 1: Register with regular email (creates account in Not Verified status)
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [country, setCountry] = useState(() => resolveCountryName(countryCode));
   const [userEditedCountry, setUserEditedCountry] = useState(false);
   const [agreed, setAgreed] = useState(true);
@@ -71,11 +101,15 @@ export default function VerifyPage() {
   const selectedFlagCode =
     countryOptions.find((c) => c.name === country)?.code ?? countryCode;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleStep1Register = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = email.trim().toLowerCase();
-    if (!cleaned || !cleaned.includes('@') || !cleaned.includes('.')) {
-      setError('Please enter a valid email address.');
+    if (!firstName.trim() || !lastName.trim()) {
+      setError('Please enter both your first and last name.');
+      return;
+    }
+    if (!BASIC_EMAIL_REGEX.test(cleaned)) {
+      setError('Please enter a valid regular email address.');
       return;
     }
     if (password.length < 6) {
@@ -86,6 +120,7 @@ export default function VerifyPage() {
       setError('Please agree to the terms and conditions.');
       return;
     }
+
     setError('');
     setLoading(true);
     const res = await signUpWithSupabase({
@@ -96,48 +131,71 @@ export default function VerifyPage() {
       country,
     });
     setLoading(false);
+
     if (res.error) {
       setError(res.error);
       return;
     }
+
     recordLocalRecentJoiner(firstName, lastName, country);
-    setFirstName('');
-    setLastName('');
-    setEmail('');
     setPassword('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  // Once Step 1 creates an account (verifiedEmail is set), automatically show Step 2 until verified
+  const activeStep: 1 | 2 = verifiedEmail ? 2 : 1;
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="swd-hero-shadow rounded-[9px] bg-white p-8 sm:p-10 dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
-        {verifiedEmail ? (
+      <div className="swd-hero-shadow rounded-[12px] bg-white p-8 sm:p-10 dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
+        {verifiedEmail && isStudentVerified ? (
           <div className="text-center">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#741FA2]/10 text-[#741FA2] dark:bg-purple-500/20 dark:text-[#00E5FF]">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/12 text-[#23A455] dark:bg-emerald-500/20 dark:text-emerald-300">
               <ShieldCheck className="h-8 w-8" />
             </div>
             <h1 className="mt-5 text-3xl font-bold text-[#020202] dark:text-white">
-              Your Student Wow Deals Account is Active
+              Your Student Account is Verified
             </h1>
             <p className="mt-2 text-sm text-[#3F3F3F] dark:text-slate-300">
-              Verified for{' '}
-              <span className="font-semibold text-[#741FA2] dark:text-purple-300">
-                {verifiedEmail}
-              </span>
-              . All locked student codes and deals are now unlocked and synced with Supabase Cloud.
+              Signed in as{' '}
+              <span className="font-semibold text-[#020202] dark:text-white">{verifiedEmail}</span>
+              {existingStudentEmail && (
+                <>
+                  {' '}
+                  &middot; Verified student email{' '}
+                  <span className="font-semibold text-[#741FA2] dark:text-purple-300">
+                    {existingStudentEmail}
+                  </span>
+                </>
+              )}
+              .
             </p>
+            {institutionName && (
+              <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#741FA2]/10 px-3.5 py-1 text-xs font-semibold text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
+                <GraduationCap className="h-3.5 w-3.5" />
+                {institutionName}
+              </div>
+            )}
 
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Link
-                to="/discounts"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-7 py-3 text-sm font-medium text-white transition hover:bg-[#54366D]"
+                to="/student-portal"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-7 py-3 text-sm font-semibold text-white transition hover:bg-[#54366D]"
               >
-                Explore All Discounts
+                <Sparkles className="h-4 w-4" />
+                Open Student Portal
                 <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                to="/discounts"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#741FA2]/30 bg-[#741FA2]/5 px-6 py-3 text-sm font-semibold text-[#741FA2] transition hover:bg-[#741FA2]/12 dark:border-purple-500/40 dark:bg-purple-500/15 dark:text-purple-200"
+              >
+                Browse All Discounts
               </Link>
               <button
                 type="button"
                 onClick={() => void clearVerification()}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#A2A2A2]/35 bg-white px-6 py-3 text-sm font-medium text-[#181818] transition hover:border-[#741FA2]/40 hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#A2A2A2]/35 bg-white px-5 py-3 text-sm font-medium text-[#181818] transition hover:border-[#741FA2]/40 hover:text-[#741FA2] cursor-pointer dark:border-purple-900/60 dark:bg-[#231833] dark:text-slate-200"
               >
                 <LogOut className="h-4 w-4" />
                 Sign Out
@@ -146,173 +204,310 @@ export default function VerifyPage() {
           </div>
         ) : (
           <div>
-            <h1 className="text-3xl font-bold text-[#020202] dark:text-white">
-              Get the best student discounts, freebies &amp; guides!
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-[#3F3F3F] dark:text-slate-300">
-              Join over 400,000+ students saving online and in-store — 100% free forever.
-            </p>
-
-            <form onSubmit={handleSubmit} className="mt-7 space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="join-first"
-                    className="block text-xs font-bold uppercase tracking-wider text-[#181818] dark:text-slate-300"
-                  >
-                    First Name
-                  </label>
-                  <input
-                    id="join-first"
-                    type="text"
-                    required
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="First Name"
-                    className="mt-1.5 h-11 w-full rounded-[8px] border border-[#A2A2A2]/35 bg-[#FAFAFA] px-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="join-last"
-                    className="block text-xs font-bold uppercase tracking-wider text-[#181818] dark:text-slate-300"
-                  >
-                    Last Name
-                  </label>
-                  <input
-                    id="join-last"
-                    type="text"
-                    required
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                    placeholder="Last Name"
-                    className="mt-1.5 h-11 w-full rounded-[8px] border border-[#A2A2A2]/35 bg-[#FAFAFA] px-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="join-email"
-                  className="block text-xs font-bold uppercase tracking-wider text-[#181818] dark:text-slate-300"
+            {/* 2-Step Progress Stepper */}
+            <div className="mb-7 flex items-center gap-3">
+              <div className="flex flex-1 items-center gap-2.5">
+                <span
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold transition ${
+                    activeStep === 2
+                      ? 'bg-[#23A455] text-white'
+                      : 'bg-[#741FA2] text-white ring-4 ring-[#741FA2]/15'
+                  }`}
                 >
-                  Your Personal or Student Email
-                </label>
-                <div className="relative mt-1.5">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input
-                    id="join-email"
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="alex@email.com"
-                    className="h-11 w-full rounded-[8px] border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="join-password"
-                  className="block text-xs font-bold uppercase tracking-wider text-[#181818] dark:text-slate-300"
-                >
-                  Create Password
-                </label>
-                <div className="relative mt-1.5">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input
-                    id="join-password"
-                    type="password"
-                    required
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="At least 6 characters"
-                    className="h-11 w-full rounded-[8px] border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="join-country"
-                  className="block text-xs font-bold uppercase tracking-wider text-[#181818] dark:text-slate-300"
-                >
-                  Select your country
-                </label>
-                <div className="mt-1.5">
-                  <ThemedSelect
-                    id="join-country"
-                    ariaLabel="Select your country"
-                    value={country}
-                    onChange={(val) => {
-                      setUserEditedCountry(true);
-                      setCountry(val);
-                    }}
-                    variant="field"
-                    leftIcon={<CountryFlag code={selectedFlagCode} className="h-5 w-5" />}
-                    options={countryOptions.map((c) => ({
-                      value: c.name,
-                      label: c.name,
-                      icon: <CountryFlag code={c.code} className="h-5 w-5" />,
-                    }))}
-                  />
-                </div>
-              </div>
-
-              <label className="flex items-start gap-2.5 text-sm text-[#3F3F3F] dark:text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={agreed}
-                  onChange={(e) => setAgreed(e.target.checked)}
-                  className="mt-1 h-4 w-4 accent-[#741FA2]"
-                />
-                <span>
-                  I agree to the{' '}
-                  <Link
-                    to="/terms-and-conditions"
-                    className="font-semibold text-[#741FA2] underline dark:text-purple-300"
-                  >
-                    terms and conditions
-                  </Link>{' '}
-                  and{' '}
-                  <Link
-                    to="/privacy-policy"
-                    className="font-semibold text-[#741FA2] underline dark:text-purple-300"
-                  >
-                    privacy policy
-                  </Link>
-                  .
+                  {activeStep === 2 ? <Check className="h-4 w-4" /> : '1'}
                 </span>
-              </label>
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#741FA2] dark:text-purple-300">
+                    Step 1
+                  </p>
+                  <p className="truncate text-xs font-semibold text-[#020202] dark:text-white">
+                    Create Account
+                  </p>
+                </div>
+              </div>
 
-              {error && <p className="text-xs font-medium text-rose-600">{error}</p>}
+              <div
+                className={`h-0.5 w-10 rounded-full transition sm:w-16 ${
+                  activeStep === 2 ? 'bg-[#741FA2]' : 'bg-slate-200 dark:bg-purple-900/60'
+                }`}
+              />
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full rounded-full bg-[#741FA2] py-3 text-[16px] font-medium text-white shadow-xs transition hover:bg-[#54366D] disabled:opacity-60 cursor-pointer"
-              >
-                {loading ? 'Creating Account...' : 'Join Now!'}
-              </button>
-            </form>
-
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-5 text-sm dark:border-purple-900/50">
-              <span className="text-[#3F3F3F] dark:text-slate-300">
-                Already have an account?{' '}
-                <Link
-                  to="/login"
-                  className="font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
+              <div className="flex flex-1 items-center gap-2.5">
+                <span
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold transition ${
+                    activeStep === 2
+                      ? 'bg-[#741FA2] text-white ring-4 ring-[#741FA2]/15'
+                      : 'border border-slate-300 bg-slate-50 text-slate-400 dark:border-purple-800 dark:bg-[#120B1A] dark:text-slate-500'
+                  }`}
                 >
-                  Log in
-                </Link>
-              </span>
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-[#23A455]">
-                <CheckCircle2 className="h-4 w-4" />
-                100% Free Forever
-              </span>
+                  2
+                </span>
+                <div className="min-w-0">
+                  <p
+                    className={`text-[11px] font-bold uppercase tracking-wider ${
+                      activeStep === 2
+                        ? 'text-[#741FA2] dark:text-purple-300'
+                        : 'text-slate-400 dark:text-slate-500'
+                    }`}
+                  >
+                    Step 2
+                  </p>
+                  <p
+                    className={`truncate text-xs font-semibold ${
+                      activeStep === 2
+                        ? 'text-[#020202] dark:text-white'
+                        : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    2-Step Student Email Verify
+                  </p>
+                </div>
+              </div>
             </div>
+
+            {activeStep === 1 ? (
+              <>
+                <h1 className="text-3xl font-bold text-[#020202] dark:text-white">
+                  Join Student Wow Deals Free
+                </h1>
+                <p className="mt-2 text-sm leading-relaxed text-[#3F3F3F] dark:text-slate-300">
+                  Register with your regular email first. In Step 2, you&apos;ll enter your
+                  official education email and confirm it via email — until confirmed, your account
+                  sits as <strong>Not Verified</strong>.
+                </p>
+
+                <form onSubmit={(e) => void handleStep1Register(e)} className="mt-7 space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="join-first"
+                        className="block text-xs font-bold uppercase tracking-wider text-[#181818] dark:text-slate-300"
+                      >
+                        First Name
+                      </label>
+                      <input
+                        id="join-first"
+                        type="text"
+                        required
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        placeholder="First Name"
+                        className="mt-1.5 h-11 w-full rounded-[8px] border border-[#A2A2A2]/35 bg-[#FAFAFA] px-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="join-last"
+                        className="block text-xs font-bold uppercase tracking-wider text-[#181818] dark:text-slate-300"
+                      >
+                        Last Name
+                      </label>
+                      <input
+                        id="join-last"
+                        type="text"
+                        required
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        placeholder="Last Name"
+                        className="mt-1.5 h-11 w-full rounded-[8px] border border-[#A2A2A2]/35 bg-[#FAFAFA] px-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="join-email"
+                      className="block text-xs font-bold uppercase tracking-wider text-[#181818] dark:text-slate-300"
+                    >
+                      Regular / Personal Email Address
+                    </label>
+                    <div className="relative mt-1.5">
+                      <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <input
+                        id="join-email"
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          if (error) setError('');
+                        }}
+                        placeholder="alex@gmail.com"
+                        className="h-11 w-full rounded-[8px] border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-4 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
+                      />
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      Used to log in to your account. Next, you&apos;ll verify your official
+                      student education email via email.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="join-password"
+                      className="block text-xs font-bold uppercase tracking-wider text-[#181818] dark:text-slate-300"
+                    >
+                      Create Password
+                    </label>
+                    <div className="relative mt-1.5">
+                      <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <input
+                        id="join-password"
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        minLength={6}
+                        value={password}
+                        onChange={(e) => {
+                          setPassword(e.target.value);
+                          if (error) setError('');
+                        }}
+                        placeholder="At least 6 characters"
+                        className="h-11 w-full rounded-[8px] border border-[#A2A2A2]/35 bg-[#FAFAFA] pl-10 pr-11 text-sm text-[#181818] focus:border-[#741FA2] focus:bg-white focus:outline-none dark:border-purple-900/60 dark:bg-[#120B1A] dark:text-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#741FA2] cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="join-country"
+                      className="block text-xs font-bold uppercase tracking-wider text-[#181818] dark:text-slate-300"
+                    >
+                      Select your country
+                    </label>
+                    <div className="mt-1.5">
+                      <ThemedSelect
+                        id="join-country"
+                        ariaLabel="Select your country"
+                        value={country}
+                        onChange={(val) => {
+                          setUserEditedCountry(true);
+                          setCountry(val);
+                        }}
+                        variant="field"
+                        leftIcon={<CountryFlag code={selectedFlagCode} className="h-5 w-5" />}
+                        options={countryOptions.map((c) => ({
+                          value: c.name,
+                          label: c.name,
+                          icon: <CountryFlag code={c.code} className="h-5 w-5" />,
+                        }))}
+                      />
+                    </div>
+                  </div>
+
+                  <label className="flex items-start gap-2.5 text-sm text-[#3F3F3F] dark:text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={agreed}
+                      onChange={(e) => setAgreed(e.target.checked)}
+                      className="mt-1 h-4 w-4 accent-[#741FA2]"
+                    />
+                    <span>
+                      I agree to the{' '}
+                      <Link
+                        to="/terms-and-conditions"
+                        className="font-semibold text-[#741FA2] underline dark:text-purple-300"
+                      >
+                        terms and conditions
+                      </Link>{' '}
+                      and{' '}
+                      <Link
+                        to="/privacy-policy"
+                        className="font-semibold text-[#741FA2] underline dark:text-purple-300"
+                      >
+                        privacy policy
+                      </Link>
+                      .
+                    </span>
+                  </label>
+
+                  {error && (
+                    <div className="flex items-start gap-2 rounded-[9px] border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>{error}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#741FA2] py-3 text-[15px] font-semibold text-white shadow-xs transition hover:bg-[#54366D] disabled:opacity-60 cursor-pointer"
+                  >
+                    {loading ? 'Creating Account...' : 'Create Account & Continue to Step 2'}
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </form>
+              </>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    Account Status: Not Verified
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void clearVerification()}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-rose-600 cursor-pointer dark:text-slate-400"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Sign Out
+                  </button>
+                </div>
+
+                <h1 className="mt-3 text-2xl font-bold text-[#020202] sm:text-3xl dark:text-white">
+                  {studentVerificationStatus === 'pending_email'
+                    ? 'Confirm Your Student Email'
+                    : '2-Step Verify Your Student Email'}
+                </h1>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#3F3F3F] dark:text-slate-300">
+                  Your account (<strong>{verifiedEmail}</strong>) is created, but sits as{' '}
+                  <strong>Not Verified</strong> until you enter an official education email and
+                  confirm the verification email we send you.
+                </p>
+
+                <div className="mt-6">
+                  <StudentEmailVerificationFlow
+                    onVerified={() => navigate('/student-portal')}
+                  />
+                </div>
+
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-5 text-xs text-[#3F3F3F] dark:border-purple-900/50 dark:text-slate-400">
+                  <span>Need to verify later?</span>
+                  <Link
+                    to="/student-portal"
+                    className="font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
+                  >
+                    Continue to Portal (Unverified — deals stay locked) &rarr;
+                  </Link>
+                </div>
+              </>
+            )}
+
+            {activeStep === 1 && (
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-5 text-sm dark:border-purple-900/50">
+                <span className="text-[#3F3F3F] dark:text-slate-300">
+                  Already have an account?{' '}
+                  <Link
+                    to="/login"
+                    className="font-semibold text-[#741FA2] hover:underline dark:text-purple-300"
+                  >
+                    Log in to Student Portal
+                  </Link>
+                </span>
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#23A455]">
+                  <CheckCircle2 className="h-4 w-4" />
+                  100% Free Forever
+                </span>
+              </div>
+            )}
           </div>
         )}
       </div>

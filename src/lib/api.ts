@@ -407,6 +407,8 @@ export async function upsertUserProfile(profile: {
   firstName?: string;
   lastName?: string;
   email: string;
+  studentEmail?: string | null;
+  studentVerifiedAt?: string | null;
   country?: string;
   role?: UserRole;
 }) {
@@ -421,16 +423,53 @@ export async function upsertUserProfile(profile: {
   if (profile.role) {
     payload.role = profile.role;
   }
+  if (profile.studentEmail !== undefined) {
+    payload.student_email = profile.studentEmail;
+  }
+  if (profile.studentVerifiedAt !== undefined) {
+    payload.student_verified_at = profile.studentVerifiedAt;
+  }
 
   const { error } = await supabase.from('profiles').upsert(payload, { onConflict: 'id' });
-  if (error && profile.role && (error.code === '42703' || /role/i.test(error.message ?? ''))) {
-    // Graceful fallback if the role column migration hasn't been run yet
+  if (
+    error &&
+    (error.code === '42703' || /role|student_email|student_verified_at/i.test(error.message ?? ''))
+  ) {
+    // Graceful fallback if optional columns haven't been migrated yet
     delete payload.role;
+    delete payload.student_email;
+    delete payload.student_verified_at;
     const retry = await supabase.from('profiles').upsert(payload, { onConflict: 'id' });
     if (retry.error) throw retry.error;
     return;
   }
   if (error) throw error;
+}
+
+export async function fetchUserStudentVerification(userId: string): Promise<{
+  studentEmail: string | null;
+  studentVerifiedAt: string | null;
+}> {
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('student_email, student_verified_at')
+      .eq('id', userId)
+      .maybeSingle();
+    if (error || !data) {
+      return { studentEmail: null, studentVerifiedAt: null };
+    }
+    const row = data as {
+      student_email?: string | null;
+      student_verified_at?: string | null;
+    };
+    return {
+      studentEmail: row.student_email ? row.student_email.trim().toLowerCase() : null,
+      studentVerifiedAt: row.student_verified_at ?? null,
+    };
+  } catch {
+    return { studentEmail: null, studentVerifiedAt: null };
+  }
 }
 
 export async function submitLocalListing(input: {

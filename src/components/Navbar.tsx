@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Flame,
   Globe,
+  GraduationCap,
   HeartPulse,
   Kanban,
   LayoutDashboard,
@@ -142,6 +143,7 @@ export function Navbar() {
     user,
     userRole,
     isAdmin,
+    isStudentVerified,
     savedIds,
     verifiedEmail,
     clearVerification,
@@ -164,6 +166,7 @@ export function Navbar() {
     location.pathname === '/login' ||
     location.pathname === '/join-now' ||
     location.pathname === '/verify' ||
+    location.pathname === '/verify-student-email' ||
     location.pathname.startsWith('/admin');
 
   const metaFirst = (user?.user_metadata as { first_name?: string } | undefined)?.first_name?.trim();
@@ -181,13 +184,17 @@ export function Navbar() {
       ? 'Admin'
       : userRole === 'business'
         ? 'Business'
-        : 'Student';
+        : isStudentVerified
+          ? 'Verified'
+          : 'Not Verified';
   const roleBadgeClass =
     isAdmin || userRole === 'admin'
       ? 'bg-[#741FA2] text-white'
       : userRole === 'business'
         ? 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300'
-        : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300';
+        : isStudentVerified
+          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+          : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300';
   const shortLabel = metaFirst || (isAdmin ? 'Admin' : emailPrefix);
   const avatarInitials = (() => {
     if (metaFirst && metaLast) return `${metaFirst[0]}${metaLast[0]}`.toUpperCase();
@@ -411,7 +418,11 @@ export function Navbar() {
                     {avatarInitials}
                     <span
                       className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#741FA2] ${
-                        isAdmin ? 'bg-[#00E5FF]' : 'bg-emerald-400'
+                        isAdmin
+                          ? 'bg-[#00E5FF]'
+                          : isStudentVerified
+                            ? 'bg-emerald-400'
+                            : 'bg-amber-400'
                       }`}
                     />
                   </span>
@@ -453,6 +464,25 @@ export function Navbar() {
 
                     {/* Menu Items */}
                     <div className="p-1.5">
+                      <Link
+                        to="/student-portal"
+                        role="menuitem"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="mb-1 flex items-center gap-2.5 rounded-[9px] bg-[#741FA2] px-3 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-[#54366D]"
+                      >
+                        <GraduationCap className="h-4 w-4 shrink-0 text-[#00E5FF]" />
+                        <div className="min-w-0 flex-1">
+                          <span className="block leading-tight">
+                            {isStudentVerified ? 'Student Portal' : 'Verify Student Account'}
+                          </span>
+                          <span className="block text-[11px] font-medium text-white/80">
+                            {isStudentVerified
+                              ? 'Exclusive login deals & pass'
+                              : 'Not verified — try 2-step verify'}
+                          </span>
+                        </div>
+                      </Link>
+
                       {isAdmin && (
                         <>
                           <Link
@@ -615,6 +645,25 @@ export function Navbar() {
                       </p>
                     </div>
                     <div className="p-1.5">
+                      <Link
+                        to="/student-portal"
+                        role="menuitem"
+                        onClick={() => setMobileAccountOpen(false)}
+                        className="mb-1 flex items-center gap-2.5 rounded-[9px] bg-[#741FA2] px-3 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-[#54366D]"
+                      >
+                        <GraduationCap className="h-4 w-4 shrink-0 text-[#00E5FF]" />
+                        <div className="min-w-0 flex-1">
+                          <span className="block leading-tight">
+                            {isStudentVerified ? 'Student Portal' : 'Verify Student Account'}
+                          </span>
+                          <span className="block text-[11px] font-medium text-white/80">
+                            {isStudentVerified
+                              ? 'Exclusive login deals & pass'
+                              : 'Not verified — try 2-step verify'}
+                          </span>
+                        </div>
+                      </Link>
+
                       {isAdmin && (
                         <>
                           <Link
@@ -1045,12 +1094,12 @@ export function Navbar() {
                     </Link>
                   ) : (
                     <Link
-                      to="/saved"
+                      to="/student-portal"
                       onClick={() => setMobileOpen(false)}
                       className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#741FA2] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#54366D]"
                     >
-                      <Bookmark className="h-4 w-4" />
-                      <span>Saved ({savedIds.length})</span>
+                      <GraduationCap className="h-4 w-4" />
+                      <span>Student Portal</span>
                     </Link>
                   )}
                   {isAdmin ? (

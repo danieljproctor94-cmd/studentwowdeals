@@ -32,6 +32,10 @@ const AdminPage = lazy(() => import('./pages/AdminPage'));
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
 const LeadsDashboardPage = lazy(() => import('./pages/LeadsDashboardPage'));
 const VerifyPage = lazy(() => import('./pages/VerifyPage'));
+const VerifyStudentEmailCallbackPage = lazy(
+  () => import('./pages/VerifyStudentEmailCallbackPage'),
+);
+const StudentPortalPage = lazy(() => import('./pages/StudentPortalPage'));
 const SavedPage = lazy(() => import('./pages/SavedPage'));
 const LegalPage = lazy(() => import('./pages/LegalPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
@@ -178,12 +182,19 @@ export default function App() {
 
                 {/* Auth & Account */}
                 <Route path="/login" element={<LoginPage />} />
+                <Route path="/student-portal" element={<StudentPortalPage />} />
+                <Route path="/portal" element={<StudentPortalPage />} />
+                <Route path="/dashboard" element={<StudentPortalPage />} />
                 <Route path="/admin/login" element={<AdminPage mode="login" />} />
                 <Route path="/admin/leads" element={<LeadsDashboardPage />} />
                 <Route path="/admin/users" element={<AdminUsersPage />} />
                 <Route path="/admin" element={<AdminPage mode="dashboard" />} />
                 <Route path="/join-now" element={<VerifyPage />} />
                 <Route path="/verify" element={<VerifyPage />} />
+                <Route
+                  path="/verify-student-email"
+                  element={<VerifyStudentEmailCallbackPage />}
+                />
                 <Route path="/saved" element={<SavedPage />} />
                 <Route path="/my-account" element={<SavedPage />} />
 

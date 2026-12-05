@@ -110,6 +110,8 @@ export interface UserProfileRecord {
   firstName: string;
   lastName: string;
   email: string;
+  studentEmail?: string | null;
+  studentVerifiedAt?: string | null;
   country: string;
   role: UserRole;
   isAdmin: boolean;

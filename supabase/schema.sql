@@ -230,6 +230,12 @@ alter table public.profiles
 alter table public.profiles
   add column if not exists role text not null default 'student';
 
+alter table public.profiles
+  add column if not exists student_email text;
+
+alter table public.profiles
+  add column if not exists student_verified_at timestamptz;
+
 create or replace function public.is_admin_user()
 returns boolean
 language sql

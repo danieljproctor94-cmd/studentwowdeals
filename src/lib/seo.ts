@@ -197,7 +197,7 @@ const STATIC_PAGE_SEO: Record<
   '/brands': {
     title: `Brands A–Z Student Discounts Directory ${CURRENT_YEAR} | Student Wow Deals`,
     description:
-      'Browse over 950 verified student discount brands alphabetically and filter by category or tag on Student Wow Deals.',
+      'Browse over 950 verified student discount brands alphabetically and filter by category on Student Wow Deals.',
     image: '/images/feat-fashion-boutique.jpg',
     pageType: 'CollectionPage',
     breadcrumbLabel: 'Brands A–Z',
@@ -396,16 +396,40 @@ const STATIC_PAGE_SEO: Record<
   },
   // Utility / account pages marked noindex, follow to prevent thin-content indexing
   '/login': {
-    title: 'Login | Student Wow Deals',
-    description: 'Log in to your Student Wow Deals account to access your saved student discounts.',
+    title: 'Student Login Portal | Student Wow Deals',
+    description: 'Log in to your Student Wow Deals portal to access exclusive login-only student discounts.',
     robots: 'noindex, follow',
     breadcrumbLabel: 'Login',
+  },
+  '/student-portal': {
+    title: 'Student Portal & Exclusive Login Deals | Student Wow Deals',
+    description: 'Access your verified Student Wow Deals dashboard, exclusive login-only promo codes, and digital student pass.',
+    robots: 'noindex, follow',
+    breadcrumbLabel: 'Student Portal',
+  },
+  '/portal': {
+    title: 'Student Portal & Exclusive Login Deals | Student Wow Deals',
+    description: 'Access your verified Student Wow Deals dashboard, exclusive login-only promo codes, and digital student pass.',
+    robots: 'noindex, follow',
+    breadcrumbLabel: 'Student Portal',
+  },
+  '/dashboard': {
+    title: 'Student Portal & Exclusive Login Deals | Student Wow Deals',
+    description: 'Access your verified Student Wow Deals dashboard, exclusive login-only promo codes, and digital student pass.',
+    robots: 'noindex, follow',
+    breadcrumbLabel: 'Student Portal',
   },
   '/verify': {
     title: 'Verify Student Status | Student Wow Deals',
     description: 'Verify your student status to unlock exclusive student discount codes.',
     robots: 'noindex, follow',
     breadcrumbLabel: 'Verify',
+  },
+  '/verify-student-email': {
+    title: 'Confirm Student Email | Student Wow Deals',
+    description: 'Confirming your 2-step student education email verification.',
+    robots: 'noindex, follow',
+    breadcrumbLabel: 'Confirm Student Email',
   },
   '/cart': {
     title: 'Cart | Student Wow Deals',

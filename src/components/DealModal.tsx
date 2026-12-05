@@ -20,8 +20,7 @@ export function DealModal() {
   const {
     activeDeal,
     closeDealModal,
-    isAdmin,
-    userRole,
+    isStudentVerified,
     verifiedEmail,
     isDealSaved,
     toggleSaveDeal,
@@ -56,9 +55,8 @@ export function DealModal() {
 
   const saved = isDealSaved(activeDeal.id);
   const upvoted = upvotedIds.includes(activeDeal.id);
-  const isVerifiedStudent =
-    Boolean(verifiedEmail) && (userRole === 'student' || isAdmin);
-  const canRevealCode = !activeDeal.requiresVerification || isVerifiedStudent;
+  const canRevealCode = !activeDeal.requiresVerification || isStudentVerified;
+  const unlockPath = verifiedEmail ? '/verify' : '/join-now';
 
   const activeDealKind = activeDeal.type === 'local' ? 'local' : 'online';
 
@@ -181,19 +179,21 @@ export function DealModal() {
                   <Lock className="mt-0.5 h-5 w-5 shrink-0 text-[#741FA2] dark:text-purple-300" />
                   <div>
                     <p className="text-sm font-semibold text-[#020202] dark:text-white">
-                      Join free to reveal this student code
+                      {verifiedEmail
+                        ? 'Verify your education email to reveal this code'
+                        : 'Join free to reveal this student code'}
                     </p>
                     <p className="text-xs text-[#3F3F3F] dark:text-slate-300">
-                      Verify in 15 seconds with any student or university email.
+                      Requires a verified university, TAFE, or school education email.
                     </p>
                   </div>
                 </div>
                 <Link
-                  to="/join-now"
+                  to={unlockPath}
                   onClick={closeDealModal}
                   className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#741FA2] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#54366D]"
                 >
-                  Join Free
+                  {verifiedEmail ? 'Verify Student Email' : 'Join Free'}
                 </Link>
               </div>
             )
@@ -286,12 +286,12 @@ export function DealModal() {
             </a>
           ) : (
             <Link
-              to="/join-now"
+              to={unlockPath}
               onClick={closeDealModal}
               className="inline-flex items-center justify-center gap-2 rounded-full bg-[#741FA2] px-6 py-2.5 text-sm font-medium text-white transition hover:bg-[#54366D]"
             >
               <Lock className="h-4 w-4" />
-              Verify Student to Claim
+              {verifiedEmail ? 'Verify Education Email' : 'Verify Student to Claim'}
             </Link>
           )}
         </div>

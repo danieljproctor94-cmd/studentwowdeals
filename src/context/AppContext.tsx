@@ -9,10 +9,11 @@ import {
 } from 'react';
 import type { User } from '@supabase/supabase-js';
 import type { Deal, ToastMessage, UserRole } from '../types/deal';
-import { supabase } from '../lib/supabase';
+import { studentVerifySupabase, supabase } from '../lib/supabase';
 import {
   fetchCurrentUserRole,
   fetchUserSavedDealIds,
+  fetchUserStudentVerification,
   incrementDealVerified,
   removeUserDeal,
   saveUserDeal,
@@ -20,6 +21,18 @@ import {
 } from '../lib/api';
 import { detectFallbackCountryFromBrowser } from '../components/CountryFlag';
 import { sanitizeSavedIds } from '../lib/savedDeals';
+import {
+  getInstitutionFromEmail,
+  isEducationEmail,
+  validateEducationEmail,
+} from '../lib/studentEmail';
+
+export type StudentVerificationStatus = 'unverified' | 'pending_email' | 'verified';
+
+interface VerifiedStudentProof {
+  studentEmail: string;
+  verifiedAt: string;
+}
 
 interface AppContextValue {
   user: User | null;
@@ -30,6 +43,11 @@ interface AppContextValue {
   clearSavedDeals: () => void;
   isDealSaved: (id: string) => boolean;
   verifiedEmail: string | null;
+  studentEmail: string | null;
+  pendingStudentEmail: string | null;
+  studentVerificationStatus: StudentVerificationStatus;
+  isStudentVerified: boolean;
+  institutionName: string | null;
   signUpWithSupabase: (input: {
     email: string;
     password: string;
@@ -37,6 +55,13 @@ interface AppContextValue {
     lastName: string;
     country: string;
   }) => Promise<{ error?: string }>;
+  sendStudentVerificationEmail: (eduEmail: string) => Promise<{ error?: string }>;
+  verifyStudentEmailOtp: (eduEmail: string, code: string) => Promise<{ error?: string }>;
+  verifyStudentEmailFromLinkToken: (
+    accessToken: string,
+    expectedEduEmail?: string | null,
+  ) => Promise<{ verifiedStudentEmail?: string; error?: string }>;
+  resetPendingStudentEmail: () => void;
   signInWithSupabase: (email: string, password: string) => Promise<{ error?: string }>;
   sendMagicLink: (email: string) => Promise<{ error?: string }>;
   sendPasswordReset: (email: string) => Promise<{ error?: string }>;
@@ -58,12 +83,29 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+const PENDING_STUDENT_EMAIL_KEY = 'swd-pending-student-email';
+const VERIFIED_STUDENT_MAP_KEY = 'swd-verified-student-map-v2';
+
 function readStorage<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;
+  }
+}
+
+function readVerifiedProofMap(): Record<string, VerifiedStudentProof> {
+  return readStorage<Record<string, VerifiedStudentProof>>(VERIFIED_STUDENT_MAP_KEY, {});
+}
+
+function writeVerifiedProof(accountEmail: string, proof: VerifiedStudentProof) {
+  try {
+    const map = readVerifiedProofMap();
+    map[accountEmail.trim().toLowerCase()] = proof;
+    localStorage.setItem(VERIFIED_STUDENT_MAP_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors
   }
 }
 
@@ -84,6 +126,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return null;
     }
   });
+  const [localPendingStudentEmail, setLocalPendingStudentEmail] = useState<string | null>(() => {
+    try {
+      const stored = localStorage.getItem(PENDING_STUDENT_EMAIL_KEY);
+      return stored && isEducationEmail(stored) ? stored.trim().toLowerCase() : null;
+    } catch {
+      return null;
+    }
+  });
+  const [localConfirmedStudent, setLocalConfirmedStudent] = useState<VerifiedStudentProof | null>(
+    null,
+  );
+  const [profileVerification, setProfileVerification] = useState<{
+    studentEmail: string | null;
+    studentVerifiedAt: string | null;
+  }>({ studentEmail: null, studentVerifiedAt: null });
+
   const [countryCode, setCountryCodeState] = useState<string>(() => {
     try {
       const saved = localStorage.getItem('swd-country');
@@ -101,6 +159,83 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const verifiedEmail = user?.email ?? localVerifiedEmail;
+
+  // Hydrate confirmed student proof for the active login email if previously verified in this browser
+  useEffect(() => {
+    if (!verifiedEmail) {
+      setLocalConfirmedStudent(null);
+      return;
+    }
+    const proof = readVerifiedProofMap()[verifiedEmail.trim().toLowerCase()];
+    if (proof && isEducationEmail(proof.studentEmail) && proof.verifiedAt) {
+      setLocalConfirmedStudent(proof);
+    } else {
+      setLocalConfirmedStudent(null);
+    }
+  }, [verifiedEmail]);
+
+  const userMeta = (user?.user_metadata ?? {}) as {
+    first_name?: string;
+    last_name?: string;
+    country?: string;
+    student_email?: string;
+    student_verified?: boolean;
+    student_verified_at?: string;
+    pending_student_email?: string;
+  };
+
+  // A student email is ONLY considered verified if 2-step email verification actually completed
+  const metaConfirmedEdu =
+    userMeta.student_verified === true &&
+    Boolean(userMeta.student_email) &&
+    isEducationEmail(userMeta.student_email)
+      ? userMeta.student_email!.trim().toLowerCase()
+      : null;
+
+  const profileConfirmedEdu =
+    Boolean(profileVerification.studentVerifiedAt) &&
+    Boolean(profileVerification.studentEmail) &&
+    isEducationEmail(profileVerification.studentEmail)
+      ? profileVerification.studentEmail!.trim().toLowerCase()
+      : null;
+
+  const primaryConfirmedEdu =
+    Boolean(user?.email_confirmed_at) && user?.email && isEducationEmail(user.email)
+      ? user.email.trim().toLowerCase()
+      : null;
+
+  const localConfirmedEdu =
+    localConfirmedStudent &&
+    Boolean(localConfirmedStudent.verifiedAt) &&
+    isEducationEmail(localConfirmedStudent.studentEmail)
+      ? localConfirmedStudent.studentEmail.trim().toLowerCase()
+      : null;
+
+  const studentEmail =
+    metaConfirmedEdu ?? profileConfirmedEdu ?? primaryConfirmedEdu ?? localConfirmedEdu ?? null;
+
+  const metaPendingEdu =
+    userMeta.pending_student_email && isEducationEmail(userMeta.pending_student_email)
+      ? userMeta.pending_student_email.trim().toLowerCase()
+      : null;
+
+  const pendingStudentEmail = studentEmail
+    ? null
+    : (metaPendingEdu ?? localPendingStudentEmail ?? null);
+
+  const studentVerificationStatus: StudentVerificationStatus = useMemo(() => {
+    if (isAdmin) return 'verified';
+    if (verifiedEmail && (userRole === 'student' || userRole === 'admin') && studentEmail) {
+      return 'verified';
+    }
+    if (verifiedEmail && pendingStudentEmail) {
+      return 'pending_email';
+    }
+    return 'unverified';
+  }, [isAdmin, verifiedEmail, userRole, studentEmail, pendingStudentEmail]);
+
+  const isStudentVerified = studentVerificationStatus === 'verified';
+  const institutionName = getInstitutionFromEmail(studentEmail ?? pendingStudentEmail);
 
   const setCountryCode = useCallback((code: string) => {
     const normalized = code.trim().toUpperCase();
@@ -135,13 +270,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Hydrate Supabase Auth session & sync cloud saved_deals
+  // Hydrate Supabase Auth session & sync cloud saved_deals + verified student email
   useEffect(() => {
     let mounted = true;
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      const sessionUser = data.session?.user ?? null;
+    const hydrateUser = (sessionUser: User | null) => {
       setUser(sessionUser);
       if (sessionUser) {
         fetchCurrentUserRole(sessionUser.id)
@@ -152,39 +285,69 @@ export function AppProvider({ children }: { children: ReactNode }) {
             }
           })
           .catch(() => {});
+
+        fetchUserStudentVerification(sessionUser.id)
+          .then((res) => {
+            if (mounted) {
+              setProfileVerification(res);
+            }
+          })
+          .catch(() => {});
+
         fetchUserSavedDealIds(sessionUser.id)
           .then((cloudIds) => {
             if (mounted && cloudIds.length > 0) setSavedIds(sanitizeSavedIds(cloudIds));
           })
           .catch(() => {});
+
+        // If this user previously completed 2-step student verification before their session was active,
+        // automatically sync that verified education email into Supabase user_metadata + profiles.
+        const loginEmail = sessionUser.email?.trim().toLowerCase();
+        const meta = (sessionUser.user_metadata ?? {}) as {
+          first_name?: string;
+          last_name?: string;
+          country?: string;
+          student_verified?: boolean;
+        };
+        if (loginEmail && !meta.student_verified) {
+          const cachedProof = readVerifiedProofMap()[loginEmail];
+          if (cachedProof && isEducationEmail(cachedProof.studentEmail) && cachedProof.verifiedAt) {
+            supabase.auth
+              .updateUser({
+                data: {
+                  student_email: cachedProof.studentEmail,
+                  student_verified: true,
+                  student_verified_at: cachedProof.verifiedAt,
+                  pending_student_email: null,
+                },
+              })
+              .catch(() => {});
+            upsertUserProfile({
+              id: sessionUser.id,
+              firstName: meta.first_name ?? '',
+              lastName: meta.last_name ?? '',
+              email: loginEmail,
+              studentEmail: cachedProof.studentEmail,
+              studentVerifiedAt: cachedProof.verifiedAt,
+              country: meta.country ?? 'Australia',
+            }).catch(() => {});
+          }
+        }
       } else {
         setUserRole('student');
         setIsAdmin(false);
+        setProfileVerification({ studentEmail: null, studentVerifiedAt: null });
       }
+    };
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      hydrateUser(data.session?.user ?? null);
     });
 
     const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!mounted) return;
-      const nextUser = session?.user ?? null;
-      setUser(nextUser);
-      if (nextUser) {
-        fetchCurrentUserRole(nextUser.id)
-          .then((res) => {
-            if (mounted) {
-              setUserRole(res.role);
-              setIsAdmin(res.isAdmin);
-            }
-          })
-          .catch(() => {});
-        fetchUserSavedDealIds(nextUser.id)
-          .then((cloudIds) => {
-            if (mounted && cloudIds.length > 0) setSavedIds(sanitizeSavedIds(cloudIds));
-          })
-          .catch(() => {});
-      } else {
-        setUserRole('student');
-        setIsAdmin(false);
-      }
+      hydrateUser(session?.user ?? null);
     });
 
     return () => {
@@ -232,7 +395,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setToasts((prev) => [...prev.slice(-2), { ...toast, id }]);
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, 3200);
+    }, 3600);
   }, []);
 
   const toggleSaveDeal = useCallback(
@@ -288,14 +451,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // Ignore storage errors
       }
       pushToast({
-        title: 'Welcome to Student Wow Deals!',
-        description: `Signed in as ${normalized}. All student codes are unlocked.`,
-        variant: 'success',
+        title: 'Account signed in',
+        description: `Signed in as ${normalized}. Complete Step 2 with your education email to unlock login deals.`,
+        variant: 'info',
       });
     },
     [pushToast],
   );
 
+  // Step 1: Register account with regular email. Account sits as NOT VERIFIED until Step 2 email verification completes.
   const signUpWithSupabase = useCallback(
     async (input: {
       email: string;
@@ -314,6 +478,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
             last_name: input.lastName.trim(),
             country: input.country,
             role: 'student',
+            student_verified: false,
+            student_email: null,
+            pending_student_email: null,
           },
         },
       });
@@ -326,25 +493,236 @@ export function AppProvider({ children }: { children: ReactNode }) {
           firstName: input.firstName.trim(),
           lastName: input.lastName.trim(),
           email: normalized,
+          studentEmail: null,
+          studentVerifiedAt: null,
           country: input.country,
           role: 'student',
         }).catch(() => {});
       }
       setLocalVerifiedEmail(normalized);
+      setLocalPendingStudentEmail(null);
       try {
         localStorage.setItem('swd-verified-email', normalized);
+        localStorage.removeItem(PENDING_STUDENT_EMAIL_KEY);
       } catch {}
       pushToast({
-        title: 'Account created in Supabase!',
-        description: data.session
-          ? `Welcome ${input.firstName}! All student codes are unlocked.`
-          : 'Check your email to confirm your account — codes unlocked for this session.',
-        variant: 'success',
+        title: 'Step 1 complete — account created',
+        description: 'Now verify your official student education email in Step 2 to unlock login deals.',
+        variant: 'info',
       });
       return {};
     },
     [pushToast],
   );
+
+  // Persist verified student email after real 2-step email OTP or confirmation link succeeds
+  const markStudentEmailConfirmed = useCallback(
+    async (confirmedEduEmail: string) => {
+      const normalizedEdu = confirmedEduEmail.trim().toLowerCase();
+      const verifiedAt = new Date().toISOString();
+
+      if (user) {
+        const meta = (user.user_metadata ?? {}) as {
+          first_name?: string;
+          last_name?: string;
+          country?: string;
+        };
+        const { data } = await supabase.auth.updateUser({
+          data: {
+            student_email: normalizedEdu,
+            student_verified: true,
+            student_verified_at: verifiedAt,
+            pending_student_email: null,
+          },
+        });
+        if (data.user) {
+          setUser(data.user);
+        }
+        await upsertUserProfile({
+          id: user.id,
+          firstName: meta.first_name ?? '',
+          lastName: meta.last_name ?? '',
+          email: user.email ?? verifiedEmail ?? '',
+          studentEmail: normalizedEdu,
+          studentVerifiedAt: verifiedAt,
+          country: meta.country ?? 'Australia',
+        }).catch(() => {});
+      }
+
+      const proof: VerifiedStudentProof = {
+        studentEmail: normalizedEdu,
+        verifiedAt,
+      };
+      if (verifiedEmail) {
+        writeVerifiedProof(verifiedEmail, proof);
+      }
+      setLocalConfirmedStudent(proof);
+      setProfileVerification({
+        studentEmail: normalizedEdu,
+        studentVerifiedAt: verifiedAt,
+      });
+      setLocalPendingStudentEmail(null);
+      try {
+        localStorage.removeItem(PENDING_STUDENT_EMAIL_KEY);
+      } catch {}
+
+      pushToast({
+        title: 'Student email verified!',
+        description: `${normalizedEdu} confirmed — all exclusive login deals are now unlocked.`,
+        variant: 'success',
+      });
+    },
+    [pushToast, user, verifiedEmail],
+  );
+
+  // Step 2A: Validate education email & send real 2-step verification email (OTP + link) to that student inbox
+  const sendStudentVerificationEmail = useCallback(
+    async (eduEmail: string) => {
+      const eduCheck = validateEducationEmail(eduEmail);
+      if (!eduCheck.valid) {
+        return { error: eduCheck.error ?? 'Please enter a valid education email address.' };
+      }
+
+      const redirectUrl = `${window.location.origin}/verify-student-email?edu=${encodeURIComponent(eduCheck.normalized)}`;
+      const { error } = await studentVerifySupabase.auth.signInWithOtp({
+        email: eduCheck.normalized,
+        options: {
+          shouldCreateUser: true,
+          emailRedirectTo: redirectUrl,
+        },
+      });
+
+      if (error) {
+        return {
+          error:
+            error.message ||
+            'Could not send verification email to your student inbox. Please try again shortly.',
+        };
+      }
+
+      // Account STILL remains NOT VERIFIED until the student confirms the email code or link
+      if (user) {
+        const { data } = await supabase.auth.updateUser({
+          data: {
+            pending_student_email: eduCheck.normalized,
+            student_verified: false,
+          },
+        });
+        if (data.user) {
+          setUser(data.user);
+        }
+      }
+
+      setLocalPendingStudentEmail(eduCheck.normalized);
+      try {
+        localStorage.setItem(PENDING_STUDENT_EMAIL_KEY, eduCheck.normalized);
+      } catch {}
+
+      pushToast({
+        title: 'Verification email sent!',
+        description: `Check ${eduCheck.normalized} for your verification link or 6-digit code.`,
+        variant: 'info',
+      });
+      return {};
+    },
+    [pushToast, user],
+  );
+
+  // Step 2B (OTP path): Verify the 6-digit code sent to the student's education email
+  const verifyStudentEmailOtp = useCallback(
+    async (eduEmail: string, code: string) => {
+      const eduCheck = validateEducationEmail(eduEmail);
+      if (!eduCheck.valid) {
+        return { error: eduCheck.error ?? 'Please enter a valid education email address.' };
+      }
+      const cleanToken = code.replace(/\s+/g, '').trim();
+      if (cleanToken.length < 6) {
+        return { error: 'Please enter the 6-digit verification code sent to your student email.' };
+      }
+
+      let verifiedOk = false;
+      let lastErrorMessage = 'Invalid or expired verification code. Please try again or resend.';
+
+      for (const otpType of ['email', 'magiclink', 'signup'] as const) {
+        const { data, error } = await studentVerifySupabase.auth.verifyOtp({
+          email: eduCheck.normalized,
+          token: cleanToken,
+          type: otpType,
+        });
+        if (!error && data.user) {
+          verifiedOk = true;
+          break;
+        }
+        if (error?.message) {
+          lastErrorMessage = error.message;
+        }
+      }
+
+      if (!verifiedOk) {
+        return { error: lastErrorMessage };
+      }
+
+      await studentVerifySupabase.auth.signOut().catch(() => {});
+      await markStudentEmailConfirmed(eduCheck.normalized);
+      return {};
+    },
+    [markStudentEmailConfirmed],
+  );
+
+  // Step 2B (Link path): Verify the confirmation link clicked from the student's education email inbox
+  const verifyStudentEmailFromLinkToken = useCallback(
+    async (accessToken: string, expectedEduEmail?: string | null) => {
+      if (!accessToken) {
+        return { error: 'Missing verification token. Please request a new student verification email.' };
+      }
+      const { data, error } = await studentVerifySupabase.auth.getUser(accessToken);
+      if (error || !data.user?.email) {
+        return {
+          error:
+            error?.message ||
+            'This student verification link has expired or is invalid. Please try again.',
+        };
+      }
+
+      const confirmedEmail = data.user.email.trim().toLowerCase();
+      const eduCheck = validateEducationEmail(confirmedEmail);
+      if (!eduCheck.valid) {
+        return {
+          error:
+            eduCheck.error ??
+            'The confirmed email address is not a recognised student education email.',
+        };
+      }
+
+      if (expectedEduEmail && expectedEduEmail.trim().toLowerCase() !== confirmedEmail) {
+        return {
+          error: 'The verification link email does not match your pending student email. Please try again.',
+        };
+      }
+
+      await studentVerifySupabase.auth.signOut().catch(() => {});
+      await markStudentEmailConfirmed(confirmedEmail);
+      return { verifiedStudentEmail: confirmedEmail };
+    },
+    [markStudentEmailConfirmed],
+  );
+
+  const resetPendingStudentEmail = useCallback(() => {
+    setLocalPendingStudentEmail(null);
+    try {
+      localStorage.removeItem(PENDING_STUDENT_EMAIL_KEY);
+    } catch {}
+    if (user) {
+      supabase.auth
+        .updateUser({
+          data: { pending_student_email: null },
+        })
+        .then(({ data }) => {
+          if (data.user) setUser(data.user);
+        })
+        .catch(() => {});
+    }
+  }, [user]);
 
   const signInWithSupabase = useCallback(
     async (email: string, password: string) => {
@@ -405,8 +783,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut().catch(() => {});
     setUser(null);
     setLocalVerifiedEmail(null);
+    setLocalPendingStudentEmail(null);
+    setLocalConfirmedStudent(null);
+    setProfileVerification({ studentEmail: null, studentVerifiedAt: null });
     try {
       localStorage.removeItem('swd-verified-email');
+      localStorage.removeItem(PENDING_STUDENT_EMAIL_KEY);
     } catch {
       // Ignore storage errors
     }
@@ -462,7 +844,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       clearSavedDeals,
       isDealSaved,
       verifiedEmail,
+      studentEmail,
+      pendingStudentEmail,
+      studentVerificationStatus,
+      isStudentVerified,
+      institutionName,
       signUpWithSupabase,
+      sendStudentVerificationEmail,
+      verifyStudentEmailOtp,
+      verifyStudentEmailFromLinkToken,
+      resetPendingStudentEmail,
       signInWithSupabase,
       sendMagicLink,
       sendPasswordReset,
@@ -490,7 +881,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       clearSavedDeals,
       isDealSaved,
       verifiedEmail,
+      studentEmail,
+      pendingStudentEmail,
+      studentVerificationStatus,
+      isStudentVerified,
+      institutionName,
       signUpWithSupabase,
+      sendStudentVerificationEmail,
+      verifyStudentEmailOtp,
+      verifyStudentEmailFromLinkToken,
+      resetPendingStudentEmail,
       signInWithSupabase,
       sendMagicLink,
       sendPasswordReset,
