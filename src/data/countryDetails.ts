@@ -290,6 +290,40 @@ export const COUNTRY_DETAILS: Record<string, CountryDetailContent> = {
       },
     ],
   },
+  th: {
+    code: 'th',
+    aboutBadge: 'About Thailand Student Deals',
+    aboutTitle: 'Thailand Student Discounts & Campus Perks',
+    aboutParagraphs: [
+      'Studying in Bangkok, Chiang Mai, Phuket, Pattaya, Khon Kaen, or Hat Yai? Student Wow Deals Thailand brings together verified online student promo codes, travel savings, tech perks, and local student deals for Thai university students and international exchange students.',
+      'Save every week on global fashion, creative software, flights, island getaways, study tools, and everyday student essentials across Chulalongkorn, Thammasat, Mahidol, Kasetsart, Chiang Mai University, and campuses nationwide, 100% free with no membership fees.',
+    ],
+    studentCities: ['Bangkok', 'Chiang Mai', 'Phuket', 'Pattaya', 'Khon Kaen', 'Hat Yai'],
+    highlights: [
+      { label: '100% Free to Join', detail: 'Open to Thai university, college, high school & international exchange students.' },
+      { label: 'Online & Local Perks', detail: 'Verified promo codes plus student food, coffee, and travel deals across Thailand.' },
+      { label: '80+ Thailand Offers', detail: 'Tech, fashion, flights, tours, software, and campus essentials.' },
+    ],
+    faqTitle: "Thailand Student Discount FAQ's",
+    faqs: [
+      {
+        q: 'How do I claim a student discount in Thailand?',
+        a: 'Pick any deal on Student Wow Deals Thailand, copy the verified code or click through the student offer link, and apply it at checkout. For local offers in Bangkok, Chiang Mai, or Phuket, show your student ID or digital WOW ID.',
+      },
+      {
+        q: 'Who is eligible for Thailand student discounts?',
+        a: 'Full-time and part-time university students, college learners, high school students, and international or exchange students studying in Thailand can access all offers for free.',
+      },
+      {
+        q: 'Do international and exchange students in Thailand qualify?',
+        a: 'Yes! Whether you study at a Thai university with an .ac.th email or are visiting Thailand on exchange with an overseas student ID, you can claim student deals on Student Wow Deals.',
+      },
+      {
+        q: 'Can local cafes, hostels, or gyms in Thailand list a student deal?',
+        a: 'Yes, local businesses and event organisers in Bangkok, Chiang Mai, Phuket, and across Thailand can submit student deals through our Add Listing page.',
+      },
+    ],
+  },
 };
 
 export function getCountryDetail(code?: string): CountryDetailContent | undefined {

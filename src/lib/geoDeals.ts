@@ -34,7 +34,7 @@ export function getCountryDisplayName(code: string | null | undefined): string {
 /**
  * Country hub routes that have a dedicated country page on the site.
  */
-const DEDICATED_COUNTRY_HUBS = new Set(['AU', 'NZ', 'GB', 'US', 'CA', 'DK', 'ES', 'FR']);
+const DEDICATED_COUNTRY_HUBS = new Set(['AU', 'NZ', 'GB', 'US', 'CA', 'DK', 'ES', 'FR', 'TH']);
 
 export function getBestLocalDealsDestination(code: string): string {
   const norm = normalizeCountryCode(code);
@@ -302,6 +302,7 @@ export function getDealRegionScope(item: CountryScopedItem): DealRegionScope {
   if (kind === 'dk') return ['DK'];
   if (kind === 'es') return ['ES'];
   if (kind === 'fr') return ['FR'];
+  if (kind === 'th') return ['TH'];
 
   // 2. Explicit country tags
   if (tags.includes('UK Exclusive')) return ['GB'];
@@ -312,6 +313,7 @@ export function getDealRegionScope(item: CountryScopedItem): DealRegionScope {
   if (tags.includes('Denmark Exclusive')) return ['DK'];
   if (tags.includes('Spain Exclusive')) return ['ES'];
   if (tags.includes('France Exclusive')) return ['FR'];
+  if (tags.includes('Thailand Exclusive')) return ['TH'];
 
   // 3. Local in-store deals: inspect location text first, defaulting legacy /discount/ listings to AU
   if (kind === 'local' || item.type === 'local') {
@@ -399,6 +401,7 @@ export function getRouteCountryScope(pathname: string): readonly string[] | null
   if (clean === '/studierabatter' || clean.startsWith('/studierabatter/')) return ['DK'];
   if (clean === '/descuento-estudiantes' || clean.startsWith('/descuento-estudiantes/')) return ['ES'];
   if (clean === '/fr' || clean.startsWith('/fr/')) return ['FR'];
+  if (clean === '/th' || clean.startsWith('/th/')) return ['TH'];
 
   // Australia-specific city & travel hubs
   if (

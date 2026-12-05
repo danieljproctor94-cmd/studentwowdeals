@@ -194,10 +194,26 @@ export function useBrandsAZ() {
   return { brands, loading };
 }
 
+function mergeCloudWithFallbackCountries(cloudRows: CountryItem[]): CountryItem[] {
+  const byCode = new Map<string, CountryItem>();
+  for (const row of cloudRows) {
+    byCode.set(row.code.toLowerCase(), row);
+  }
+  for (const fallback of FALLBACK_COUNTRIES) {
+    const code = fallback.code.toLowerCase();
+    if (!byCode.has(code)) {
+      byCode.set(code, fallback);
+    }
+  }
+  return Array.from(byCode.values());
+}
+
 export function useCountries() {
   const [countries, setCountries] = useState<CountryItem[]>(() => {
     const cached = getCachedCountries();
-    return cached && cached.length > 0 ? cached : FALLBACK_COUNTRIES;
+    return cached && cached.length > 0
+      ? mergeCloudWithFallbackCountries(cached)
+      : FALLBACK_COUNTRIES;
   });
   const [loading, setLoading] = useState<boolean>(() => {
     const cached = getCachedCountries();
@@ -208,7 +224,7 @@ export function useCountries() {
     let active = true;
     fetchCountries()
       .then((rows) => {
-        if (active && rows.length > 0) setCountries(rows);
+        if (active && rows.length > 0) setCountries(mergeCloudWithFallbackCountries(rows));
       })
       .catch(() => {})
       .finally(() => {

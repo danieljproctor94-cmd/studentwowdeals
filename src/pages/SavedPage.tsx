@@ -34,6 +34,7 @@ const PROFILE_COUNTRIES = [
   { code: 'DK', name: 'Denmark' },
   { code: 'ES', name: 'Spain' },
   { code: 'FR', name: 'France' },
+  { code: 'TH', name: 'Thailand' },
   { code: 'OTHER', name: 'Other' },
 ];
 

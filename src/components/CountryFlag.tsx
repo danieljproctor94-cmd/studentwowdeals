@@ -15,7 +15,7 @@ export const COUNTRY_META: Record<string, { name: string; routeCode: string }> =
   DK: { name: 'Denmark', routeCode: 'dk' },
   ES: { name: 'Spain', routeCode: 'es' },
   FR: { name: 'France', routeCode: 'fr' },
-  TH: { name: 'Thailand', routeCode: 'au' },
+  TH: { name: 'Thailand', routeCode: 'th' },
   DE: { name: 'Germany', routeCode: 'uk' },
   SG: { name: 'Singapore', routeCode: 'au' },
   ID: { name: 'Indonesia', routeCode: 'au' },

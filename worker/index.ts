@@ -29,6 +29,7 @@ const DEAL_ROUTE_PREFIXES = [
   '/fr/',
   '/descuento-estudiantes/',
   '/studierabatter/',
+  '/th/',
 ];
 
 function extractDealSlugFromPath(pathname: string): string | null {

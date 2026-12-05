@@ -261,6 +261,7 @@ const LOCAL_COUNTRY_IMAGES: Record<string, string> = {
   us: '/images/country-us.jpg',
   ca: '/images/country-ca.jpg',
   fr: '/images/country-fr.jpg',
+  th: '/images/country-th.jpg',
 };
 
 function mapCountry(row: CountryRow): CountryItem {

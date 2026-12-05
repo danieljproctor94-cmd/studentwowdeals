@@ -65,6 +65,14 @@ export const COUNTRIES: CountryItem[] = [
     image: '/images/country-fr.jpg',
     description: 'Réductions étudiantes on fashion, culture, travel, and everyday essentials across France.',
   },
+  {
+    code: 'th',
+    name: 'Thailand',
+    dealsCount: '+80 Deals',
+    flag: '🇹🇭',
+    image: '/images/country-th.jpg',
+    description: 'Student discounts across Bangkok, Chiang Mai, Phuket, and Pattaya plus global online student codes for university and international students in Thailand.',
+  },
 ];
 
 export const MORE_BRANDS = [

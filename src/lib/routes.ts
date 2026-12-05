@@ -32,6 +32,7 @@ export const CANONICAL_COUNTRY_PATHS: Record<string, string> = {
   us: '/us/',
   ca: '/ca/',
   fr: '/fr/',
+  th: '/th/',
 };
 
 export function getCountryPath(code: string): string {
@@ -58,6 +59,7 @@ const DEAL_PATH_PREFIXES = [
   '/studierabatter/',
   '/descuento-estudiantes/',
   '/fr/',
+  '/th/',
 ];
 
 export function getDealPath(deal: Pick<Deal, 'slug' | 'type'> & { url?: string }): string {

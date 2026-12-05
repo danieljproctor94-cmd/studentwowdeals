@@ -111,6 +111,16 @@ export const DEAL_URL_SECTIONS: DealUrlSectionMeta[] = [
     countryPath: '/fr',
     defaultTag: 'France Exclusive',
   },
+  {
+    kind: 'th',
+    label: 'Thailand (/th/)',
+    shortLabel: 'Thailand',
+    prefix: '/th/',
+    countryFlagCode: 'TH',
+    countryName: 'Thailand',
+    countryPath: '/th',
+    defaultTag: 'Thailand Exclusive',
+  },
 ];
 
 const SECTION_BY_KIND = new Map<DealKind, DealUrlSectionMeta>(

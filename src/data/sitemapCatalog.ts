@@ -37,7 +37,8 @@ export type SitemapDealKind =
   | 'ca'
   | 'dk'
   | 'es'
-  | 'fr';
+  | 'fr'
+  | 'th';
 
 export interface SitemapDealEntry {
   kind: SitemapDealKind;
