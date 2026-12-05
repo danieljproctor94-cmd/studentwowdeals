@@ -222,7 +222,7 @@ export default function BrandsPage() {
           <Link
             key={brand.path}
             to={brand.path}
-            className="swd-card-shadow group flex flex-col justify-between rounded-[9px] border border-white bg-white p-5 transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
+            className="swd-card-shadow group flex min-w-0 max-w-full flex-col justify-between overflow-hidden rounded-[9px] border border-white bg-white p-5 transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
           >
             <div className="flex items-start gap-3.5">
               <PartnerLogo

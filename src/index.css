@@ -27,6 +27,11 @@
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
   }
 
   h1, h2, h3, h4 {

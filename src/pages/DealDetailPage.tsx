@@ -685,7 +685,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
       {/* Main Content + Sidebar Grid */}
       <div className="mt-8 grid gap-8 lg:grid-cols-12">
         {/* Left 8 Columns: Offer Box + How to Redeem + FAQs */}
-        <div className="space-y-8 lg:col-span-8">
+        <div className="min-w-0 space-y-8 lg:col-span-8">
           {/* Active Offer / Code Box */}
           <section className="swd-card-shadow rounded-[10px] border border-white bg-white p-6 sm:p-7 dark:border-purple-900/50 dark:bg-[#1B1226]">
             <h2 className="text-xl font-bold text-[#020202] dark:text-white">
@@ -762,7 +762,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
                   </div>
                 ) : promoCode ? (
                   <div className="flex shrink-0 flex-col gap-2 sm:items-end">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="select-all rounded-[8px] border-2 border-dashed border-[#741FA2]/50 bg-white px-4 py-2 font-mono text-sm font-bold tracking-wider text-[#741FA2] dark:bg-[#120B1A] dark:text-[#00E5FF]">
                         {isCodeRevealed ? promoCode : `${promoCode.slice(0, 3)}••••`}
                       </span>
@@ -1232,7 +1232,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
         </div>
 
         {/* Right 4 Columns: Quick Summary + Join CTA */}
-        <aside className="space-y-6 lg:col-span-4">
+        <aside className="min-w-0 space-y-6 lg:col-span-4">
           <div className="swd-card-shadow rounded-[10px] border border-white bg-white p-6 dark:border-purple-900/50 dark:bg-[#1B1226]">
             <h2 className="text-base font-bold text-[#020202] dark:text-white">
               Deal Summary
@@ -1312,7 +1312,7 @@ export default function DealDetailPage({ kind }: DealDetailPageProps) {
               <Link
                 key={rel.path}
                 to={rel.path}
-                className="swd-card-shadow group flex items-center gap-4 rounded-[9px] border border-white bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
+                className="swd-card-shadow group flex min-w-0 max-w-full items-center gap-4 overflow-hidden rounded-[9px] border border-white bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
               >
                 <PartnerLogo
                   name={rel.brand}

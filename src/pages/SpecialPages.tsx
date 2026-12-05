@@ -186,7 +186,7 @@ export function BrisbaneDealsPage() {
           <Link
             key={deal.path}
             to={deal.path}
-            className="swd-card-shadow group flex items-center gap-4 rounded-[9px] border border-white bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
+            className="swd-card-shadow group flex min-w-0 max-w-full items-center gap-4 overflow-hidden rounded-[9px] border border-white bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
           >
             <PartnerLogo name={deal.brand} sizeClass="h-12 w-12" paddingClass="p-1.5" />
             <div className="min-w-0 flex-1">

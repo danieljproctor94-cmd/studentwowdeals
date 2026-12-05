@@ -408,7 +408,7 @@ export default function LocalDealsPage() {
       {/* 3-Column Split Layout: Filters | Results Feed | Interactive Map */}
       <div className="mt-6 grid gap-6 lg:grid-cols-12">
         {/* Left Filter Sidebar */}
-        <aside className="lg:col-span-3">
+        <aside className="min-w-0 lg:col-span-3">
           <div className="swd-card-shadow rounded-[9px] bg-white p-5 dark:border dark:border-purple-900/50 dark:bg-[#1B1226]">
             <div className="flex items-center justify-between border-b border-slate-200/80 pb-3 dark:border-purple-900/50">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#020202] dark:text-white">
@@ -505,7 +505,7 @@ export default function LocalDealsPage() {
         </aside>
 
         {/* Center Results Feed */}
-        <div className="space-y-4 lg:col-span-5">
+        <div className="min-w-0 space-y-4 lg:col-span-5">
           <div className="flex items-center justify-between text-sm text-[#3F3F3F] dark:text-slate-300">
             <span>
               Showing <strong className="text-[#020202] dark:text-white">{filtered.length}</strong>{' '}
@@ -613,7 +613,7 @@ export default function LocalDealsPage() {
         </div>
 
         {/* Right Interactive Live Map Panel */}
-        <div className="lg:col-span-4">
+        <div className="min-w-0 lg:col-span-4">
           <div className="swd-card-shadow sticky top-36 overflow-hidden rounded-[9px] border border-white bg-white dark:border-purple-900/50 dark:bg-[#1B1226]">
             <div className="flex items-center justify-between border-b border-slate-200/80 px-4 py-3 dark:border-purple-900/50">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#020202] dark:text-white">
@@ -738,7 +738,7 @@ export default function LocalDealsPage() {
             <Link
               key={item.path}
               to={item.path}
-              className="swd-card-shadow group flex items-center gap-3.5 rounded-[9px] border border-white bg-white p-3.5 transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
+              className="swd-card-shadow group flex min-w-0 max-w-full items-center gap-3.5 overflow-hidden rounded-[9px] border border-white bg-white p-3.5 transition hover:-translate-y-0.5 hover:border-[#741FA2]/40 dark:border-purple-900/50 dark:bg-[#1B1226]"
             >
               <PartnerLogo
                 name={item.brand}

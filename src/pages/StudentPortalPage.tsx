@@ -718,7 +718,7 @@ export default function StudentPortalPage() {
         <button
           type="button"
           onClick={() => setActiveTab('login-deals')}
-          className="swd-card-shadow flex items-center gap-4 rounded-[12px] border border-slate-200/80 bg-white p-5 text-left transition hover:border-[#741FA2]/40 cursor-pointer dark:border-purple-900/50 dark:bg-[#1B1226]"
+          className="swd-card-shadow flex min-w-0 max-w-full items-center gap-4 overflow-hidden rounded-[12px] border border-slate-200/80 bg-white p-5 text-left transition hover:border-[#741FA2]/40 cursor-pointer dark:border-purple-900/50 dark:bg-[#1B1226]"
         >
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#741FA2]/10 text-[#741FA2] dark:bg-purple-500/20 dark:text-purple-200">
             <Unlock className="h-6 w-6" />
@@ -736,7 +736,7 @@ export default function StudentPortalPage() {
         <button
           type="button"
           onClick={() => setActiveTab('all-codes')}
-          className="swd-card-shadow flex items-center gap-4 rounded-[12px] border border-slate-200/80 bg-white p-5 text-left transition hover:border-[#741FA2]/40 cursor-pointer dark:border-purple-900/50 dark:bg-[#1B1226]"
+          className="swd-card-shadow flex min-w-0 max-w-full items-center gap-4 overflow-hidden rounded-[12px] border border-slate-200/80 bg-white p-5 text-left transition hover:border-[#741FA2]/40 cursor-pointer dark:border-purple-900/50 dark:bg-[#1B1226]"
         >
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-sky-500/12 text-sky-600 dark:bg-sky-500/20 dark:text-sky-300">
             <Tag className="h-6 w-6" />
@@ -754,7 +754,7 @@ export default function StudentPortalPage() {
         <button
           type="button"
           onClick={() => setActiveTab('saved')}
-          className="swd-card-shadow flex items-center gap-4 rounded-[12px] border border-slate-200/80 bg-white p-5 text-left transition hover:border-[#741FA2]/40 cursor-pointer dark:border-purple-900/50 dark:bg-[#1B1226]"
+          className="swd-card-shadow flex min-w-0 max-w-full items-center gap-4 overflow-hidden rounded-[12px] border border-slate-200/80 bg-white p-5 text-left transition hover:border-[#741FA2]/40 cursor-pointer dark:border-purple-900/50 dark:bg-[#1B1226]"
         >
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300">
             <Bookmark className="h-6 w-6" />
@@ -772,7 +772,7 @@ export default function StudentPortalPage() {
         <button
           type="button"
           onClick={() => setActiveTab('student-id')}
-          className="swd-card-shadow flex items-center gap-4 rounded-[12px] border border-[#741FA2]/25 bg-white p-5 text-left transition hover:border-[#741FA2] cursor-pointer dark:border-purple-700/60 dark:bg-[#1B1226]"
+          className="swd-card-shadow flex min-w-0 max-w-full items-center gap-4 overflow-hidden rounded-[12px] border border-[#741FA2]/25 bg-white p-5 text-left transition hover:border-[#741FA2] cursor-pointer dark:border-purple-700/60 dark:bg-[#1B1226]"
         >
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-[#23A455] dark:bg-emerald-500/20 dark:text-emerald-300">
             <QrCode className="h-6 w-6" />
