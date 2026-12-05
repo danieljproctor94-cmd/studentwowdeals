@@ -16,7 +16,7 @@ import {
 } from '../data/sitemapCatalog';
 import { resolveDealCover } from './media';
 import { CANONICAL_COUNTRY_PATHS, CATEGORY_ROUTE_SLUGS, ensureTrailingSlash } from './routes';
-import { getDealReviewSummary } from './dealReviews';
+import { getDealReviewSummary } from './dealReviewSummary';
 
 export interface HreflangAlternate {
   hreflang: string;

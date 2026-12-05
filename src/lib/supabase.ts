@@ -1,10 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
 
+const viteEnv = (import.meta as { env?: Record<string, string | undefined> }).env;
+
 export const SUPABASE_URL =
-  import.meta.env.VITE_SUPABASE_URL || 'https://eycenwdgvmwcmfwrwcmp.supabase.co';
+  viteEnv?.VITE_SUPABASE_URL || 'https://eycenwdgvmwcmfwrwcmp.supabase.co';
 
 export const SUPABASE_PUBLISHABLE_KEY =
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+  viteEnv?.VITE_SUPABASE_PUBLISHABLE_KEY ||
   'sb_publishable_DuyndFaHqauOMRrYxnWalQ_C3hH41H0';
 
 // Do not let the primary auth client hijack the user's regular-email session
