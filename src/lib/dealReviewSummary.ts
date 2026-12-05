@@ -167,7 +167,7 @@ const CATEGORY_VOICES: Record<string, VoiceEntry[]> = {
       rating: 5,
       body: (b, badge) =>
         hasSpecificBadge(badge)
-          ? `Got ${badge} off with ${b} before semester kicked off — saved me a heap compared to the standard plan.`
+          ? `Got ${badge} with ${b} before semester kicked off — saved me a heap compared to the standard plan.`
           : `Redeemed the ${b} student offer in a couple of minutes. Really solid perk for uni students.`,
     },
     {
@@ -225,7 +225,7 @@ const CATEGORY_VOICES: Record<string, VoiceEntry[]> = {
       rating: 5,
       body: (b, badge) =>
         hasSpecificBadge(badge)
-          ? `Booked my mid-semester break through ${b} and got ${badge} off — left extra cash for food on the trip.`
+          ? `Booked my mid-semester break through ${b} with ${badge} — left extra cash for food on the trip.`
           : `Used the ${b} student offer when planning my break home. Straightforward booking and solid savings.`,
     },
     {
