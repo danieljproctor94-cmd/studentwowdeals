@@ -15,6 +15,8 @@ export const BRAND_FEATURE_COVERS: Record<string, string> = {
   uber: '/images/feat-uber-rides.jpg',
   'wolt-student-discount': '/images/feat-wolt-delivery.jpg',
   'coles-student-discount-code': '/images/feat-coles-groceries.jpg',
+  woolworths: '/images/feat-woolworths-groceries.jpg',
+  'woolworths-student-discount': '/images/feat-woolworths-groceries.jpg',
   'grilld-student-discount': '/images/hero-grilld.jpg',
   'anytime-fitness-maroochydore': '/images/blog-gym.avif',
   'subway-australia': '/images/feat-food-cafe.jpg',
@@ -124,6 +126,21 @@ export function resolveDealCover(input: {
   const used = input.usedCovers;
   const isAvailable = (url: string) => !used || !used.has(url);
 
+  const slugKey = input.slug.toLowerCase();
+  const explicit = BRAND_FEATURE_COVERS[slugKey];
+  if (
+    explicit &&
+    (!input.coverUrl ||
+      input.coverUrl === '/images/card-uber.png' ||
+      input.coverUrl === '/images/card-temu.png' ||
+      input.coverUrl === '/images/card-wolt.png' ||
+      input.coverUrl === '/images/blog-grocery.avif') &&
+    isAvailable(explicit)
+  ) {
+    used?.add(explicit);
+    return explicit;
+  }
+
   const normalizedCoverUrl =
     input.coverUrl === '/images/card-uber.png'
       ? '/images/feat-uber-rides.jpg'
@@ -138,8 +155,6 @@ export function resolveDealCover(input: {
     return normalizedCoverUrl;
   }
 
-  const slugKey = input.slug.toLowerCase();
-  const explicit = BRAND_FEATURE_COVERS[slugKey];
   if (explicit && isAvailable(explicit)) {
     used?.add(explicit);
     return explicit;

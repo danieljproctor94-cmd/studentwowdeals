@@ -5,6 +5,7 @@ import type { Deal } from '../types/deal';
 import { useApp } from '../context/AppContext';
 import { getDealPath } from '../lib/routes';
 import { resolveDealCover } from '../lib/media';
+import { resolveBrandLogo } from './PartnerLogo';
 
 interface DealCardProps {
   deal: Deal;
@@ -23,6 +24,7 @@ export const DealCard = memo(function DealCard({ deal }: DealCardProps) {
   const [coverFailed, setCoverFailed] = useState(false);
   const [logoFailed, setLogoFailed] = useState(false);
   const activeCover = coverFailed ? '/images/why-wow-deals.jpg' : resolvedCover;
+  const resolvedLogo = resolveBrandLogo(deal.brand, deal.logoUrl);
 
   return (
     <article className="swd-card-shadow group relative flex flex-col overflow-hidden rounded-[9px] border border-white bg-white transition duration-200 hover:-translate-y-0.5 hover:border-[#741FA2]/30 dark:border-purple-900/50 dark:bg-[#1B1226] dark:shadow-none">
@@ -49,10 +51,10 @@ export const DealCard = memo(function DealCard({ deal }: DealCardProps) {
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start justify-between gap-3">
           <Link to={dealPath} className="flex min-w-0 items-center gap-3">
-            {deal.logoUrl && !logoFailed ? (
+            {resolvedLogo && !logoFailed ? (
               <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-slate-100 bg-white p-1 shadow-xs">
                 <img
-                  src={deal.logoUrl}
+                  src={resolvedLogo}
                   alt={deal.brand}
                   loading="lazy"
                   decoding="async"

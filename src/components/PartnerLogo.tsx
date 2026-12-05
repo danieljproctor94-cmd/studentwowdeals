@@ -17,6 +17,7 @@ export const LOCAL_BRAND_LOGOS: Record<string, string> = {
   temu: '/images/logo-temu.svg',
   uber: '/images/logo-uber.svg',
   wolt: '/images/logo-wolt.svg',
+  woolworths: '/images/logo-woolworths.svg',
 };
 
 export const BRAND_DOMAINS: Record<string, string> = {
@@ -64,16 +65,17 @@ export const BRAND_DOMAINS: Record<string, string> = {
 };
 
 export function resolveBrandLogo(brandName: string, existingLogo?: string): string | undefined {
+  const key = brandName.trim().toLowerCase();
+  if (LOCAL_BRAND_LOGOS[key]) return LOCAL_BRAND_LOGOS[key];
   if (
     existingLogo &&
     existingLogo !== '/images/card-uber.png' &&
     existingLogo !== '/images/card-temu.png' &&
-    existingLogo !== '/images/card-wolt.png'
+    existingLogo !== '/images/card-wolt.png' &&
+    !existingLogo.includes('studentwowdeals.com/wp-content/')
   ) {
     return existingLogo;
   }
-  const key = brandName.trim().toLowerCase();
-  if (LOCAL_BRAND_LOGOS[key]) return LOCAL_BRAND_LOGOS[key];
   if (BRAND_DOMAINS[key]) {
     return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(BRAND_DOMAINS[key])}&sz=128`;
   }
