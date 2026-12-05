@@ -324,6 +324,40 @@ export const COUNTRY_DETAILS: Record<string, CountryDetailContent> = {
       },
     ],
   },
+  pl: {
+    code: 'pl',
+    aboutBadge: 'About Poland Student Deals',
+    aboutTitle: 'Poland Student Discounts & Zniżki Studenckie',
+    aboutParagraphs: [
+      'Studying in Warsaw, Kraków, Wrocław, Gdańsk, Poznań, or Łódź? Student Wow Deals Poland brings together verified online student promo codes and campus savings for Polish university students and international Erasmus learners.',
+      'Save every week on Wolt food delivery, Zalando fashion, laptops, creative software, flights, and everyday student essentials across University of Warsaw, Jagiellonian University, AGH, Wrocław Tech, and campuses nationwide, 100% free forever.',
+    ],
+    studentCities: ['Warsaw', 'Kraków', 'Wrocław', 'Gdańsk', 'Poznań', 'Łódź'],
+    highlights: [
+      { label: '100% Free Access', detail: 'Open to Polish university, polytechnic, high school & Erasmus students.' },
+      { label: 'Top European Brands', detail: 'Verified student codes on Wolt, Zalando, ASOS, Canva, tech & travel.' },
+      { label: '95+ Poland Offers', detail: 'Updated student discounts to stretch your monthly budget further.' },
+    ],
+    faqTitle: "Poland Student Discount FAQ's",
+    faqs: [
+      {
+        q: 'How do I claim a student discount in Poland?',
+        a: 'Choose any deal on Student Wow Deals Poland, copy the verified promo code or open the student offer link, and apply it at checkout. Some partners ask you to confirm your student email or Legitymacja Studencka.',
+      },
+      {
+        q: 'Who is eligible for student discounts in Poland?',
+        a: 'University students, polytechnic students, college and high school learners, plus international and Erasmus exchange students studying in Poland can use all offers for free.',
+      },
+      {
+        q: 'Do Wolt and Zalando student codes work in Poland?',
+        a: 'Yes! Wolt, Zalando, ASOS, and many other major European and global brands listed on Student Wow Deals Poland offer active student savings.',
+      },
+      {
+        q: 'Can Polish businesses list a local student deal?',
+        a: 'Yes, local cafes, gyms, venues, and student event organisers across Poland can submit student offers via our Add Listing page.',
+      },
+    ],
+  },
 };
 
 export function getCountryDetail(code?: string): CountryDetailContent | undefined {

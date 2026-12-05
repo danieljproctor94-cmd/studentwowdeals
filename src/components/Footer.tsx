@@ -33,6 +33,7 @@ const COUNTRY_LINKS = [
   { label: 'Spain', to: '/descuento-estudiantes/' },
   { label: 'France', to: '/fr/' },
   { label: 'Thailand', to: '/th/' },
+  { label: 'Poland', to: '/pl/' },
   { label: 'All Countries', to: '/country-list/' },
 ];
 

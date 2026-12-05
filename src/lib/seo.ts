@@ -55,6 +55,7 @@ const COUNTRY_SLUG_TO_CODE: Record<string, string> = {
   '/ca': 'ca',
   '/fr': 'fr',
   '/th': 'th',
+  '/pl': 'pl',
 };
 
 const COUNTRY_SEO: Record<
@@ -123,6 +124,13 @@ const COUNTRY_SEO: Record<
       'Discover verified Thailand student discounts, promo codes, and local deals across Bangkok, Chiang Mai, Phuket, and nationwide on Student Wow Deals.',
     lang: 'en-TH',
     countryName: 'Thailand',
+  },
+  pl: {
+    title: `Student Discounts in Poland ${CURRENT_YEAR} | Zniżki Studenckie | Student Wow Deals`,
+    description:
+      'Find verified Poland student discounts and promo codes across Warsaw, Kraków, Wrocław, Gdańsk, and Poznań on Wolt, Zalando, tech, fashion, and travel.',
+    lang: 'pl-PL',
+    countryName: 'Poland',
   },
 };
 
@@ -215,7 +223,7 @@ const STATIC_PAGE_SEO: Record<
   '/country-list': {
     title: 'Select Your Country | Global Student Discounts | Student Wow Deals',
     description:
-      'Choose your country — Australia, United Kingdom, Spain, Denmark, New Zealand, United States, Canada, France, or Thailand — to browse local student discounts.',
+      'Choose your country — Australia, United Kingdom, Spain, Denmark, New Zealand, United States, Canada, France, Thailand, or Poland — to browse local student discounts.',
     image: '/images/country-au.jpg',
     pageType: 'CollectionPage',
     breadcrumbLabel: 'Countries',

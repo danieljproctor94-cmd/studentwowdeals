@@ -52,6 +52,7 @@ const COUNTRY_NAME_TO_ISO: Record<string, string> = {
   denmark: 'DK',
   france: 'FR',
   thailand: 'TH',
+  poland: 'PL',
 };
 
 const COUNTRY_DEFAULT_COORDS: Record<string, { lat: number; lng: number; zoom: number }> = {
@@ -64,6 +65,7 @@ const COUNTRY_DEFAULT_COORDS: Record<string, { lat: number; lng: number; zoom: n
   DK: { lat: 55.6761, lng: 12.5683, zoom: 7 },
   FR: { lat: 46.6034, lng: 1.8883, zoom: 6 },
   TH: { lat: 13.7563, lng: 100.5018, zoom: 6 },
+  PL: { lat: 52.2297, lng: 21.0122, zoom: 6 },
 };
 
 function listingCountryIso(country: string): string {

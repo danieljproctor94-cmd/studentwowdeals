@@ -16,6 +16,7 @@ export const COUNTRY_META: Record<string, { name: string; routeCode: string }> =
   ES: { name: 'Spain', routeCode: 'es' },
   FR: { name: 'France', routeCode: 'fr' },
   TH: { name: 'Thailand', routeCode: 'th' },
+  PL: { name: 'Poland', routeCode: 'pl' },
   DE: { name: 'Germany', routeCode: 'uk' },
   SG: { name: 'Singapore', routeCode: 'au' },
   ID: { name: 'Indonesia', routeCode: 'au' },
@@ -126,6 +127,13 @@ export function CountryFlag({ code, className = 'h-5 w-5' }: CountryFlagProps) {
           <rect y="26.5" width="32" height="5.5" fill="#A51931" />
         </svg>
       );
+    case 'PL':
+      return (
+        <svg viewBox="0 0 32 32" className={`rounded-full shrink-0 ${className}`} aria-hidden="true">
+          <rect width="32" height="16" fill="#FFFFFF" />
+          <rect y="16" width="32" height="16" fill="#DC143C" />
+        </svg>
+      );
     case 'DE':
       return (
         <svg viewBox="0 0 32 32" className={`rounded-full shrink-0 ${className}`} aria-hidden="true">
@@ -180,6 +188,7 @@ export function detectFallbackCountryFromBrowser(): string {
     if (tz === 'Europe/Madrid') return 'ES';
     if (tz === 'Europe/Paris') return 'FR';
     if (tz === 'Europe/Berlin') return 'DE';
+    if (tz === 'Europe/Warsaw') return 'PL';
     if (tz === 'Europe/Rome') return 'IT';
     if (tz === 'Europe/Oslo') return 'NO';
     if (tz === 'Europe/Stockholm') return 'SE';

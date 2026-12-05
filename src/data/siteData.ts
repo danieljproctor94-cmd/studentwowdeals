@@ -73,6 +73,14 @@ export const COUNTRIES: CountryItem[] = [
     image: '/images/country-th.jpg',
     description: 'Student discounts across Bangkok, Chiang Mai, Phuket, and Pattaya plus global online student codes for university and international students in Thailand.',
   },
+  {
+    code: 'pl',
+    name: 'Poland',
+    dealsCount: '+95 Deals',
+    flag: '🇵🇱',
+    image: '/images/country-pl.jpg',
+    description: 'Zniżki studenckie across Warsaw, Kraków, Wrocław, Gdańsk, and Poznań plus verified online codes on Wolt, Zalando, tech, and travel.',
+  },
 ];
 
 export const MORE_BRANDS = [

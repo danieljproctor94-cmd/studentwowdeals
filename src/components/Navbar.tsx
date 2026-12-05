@@ -81,6 +81,7 @@ const QUICK_COUNTRIES = [
   { code: 'ES', label: 'Spain', to: '/descuento-estudiantes' },
   { code: 'FR', label: 'France', to: '/fr' },
   { code: 'TH', label: 'Thailand', to: '/th' },
+  { code: 'PL', label: 'Poland', to: '/pl' },
 ];
 
 const SUBBAR_ITEMS = [

@@ -34,7 +34,7 @@ export function getCountryDisplayName(code: string | null | undefined): string {
 /**
  * Country hub routes that have a dedicated country page on the site.
  */
-const DEDICATED_COUNTRY_HUBS = new Set(['AU', 'NZ', 'GB', 'US', 'CA', 'DK', 'ES', 'FR', 'TH']);
+const DEDICATED_COUNTRY_HUBS = new Set(['AU', 'NZ', 'GB', 'US', 'CA', 'DK', 'ES', 'FR', 'TH', 'PL']);
 
 export function getBestLocalDealsDestination(code: string): string {
   const norm = normalizeCountryCode(code);
@@ -271,6 +271,9 @@ function inferCountryFromLocationText(location: string): string | null {
   if (/\b(thailand|bangkok|chiang mai|phuket|pattaya)\b/.test(loc)) {
     return 'TH';
   }
+  if (/\b(poland|warsaw|krakow|kraków|wroclaw|wrocław|gdansk|gdańsk|poznan|poznań|lodz|łódź)\b/.test(loc)) {
+    return 'PL';
+  }
   if (/\b(singapore)\b/.test(loc)) {
     return 'SG';
   }
@@ -303,6 +306,7 @@ export function getDealRegionScope(item: CountryScopedItem): DealRegionScope {
   if (kind === 'es') return ['ES'];
   if (kind === 'fr') return ['FR'];
   if (kind === 'th') return ['TH'];
+  if (kind === 'pl') return ['PL'];
 
   // 2. Explicit country tags
   if (tags.includes('UK Exclusive')) return ['GB'];
@@ -314,6 +318,7 @@ export function getDealRegionScope(item: CountryScopedItem): DealRegionScope {
   if (tags.includes('Spain Exclusive')) return ['ES'];
   if (tags.includes('France Exclusive')) return ['FR'];
   if (tags.includes('Thailand Exclusive')) return ['TH'];
+  if (tags.includes('Poland Exclusive')) return ['PL'];
 
   // 3. Local in-store deals: inspect location text first, defaulting legacy /discount/ listings to AU
   if (kind === 'local' || item.type === 'local') {
@@ -402,6 +407,7 @@ export function getRouteCountryScope(pathname: string): readonly string[] | null
   if (clean === '/descuento-estudiantes' || clean.startsWith('/descuento-estudiantes/')) return ['ES'];
   if (clean === '/fr' || clean.startsWith('/fr/')) return ['FR'];
   if (clean === '/th' || clean.startsWith('/th/')) return ['TH'];
+  if (clean === '/pl' || clean.startsWith('/pl/')) return ['PL'];
 
   // Australia-specific city & travel hubs
   if (

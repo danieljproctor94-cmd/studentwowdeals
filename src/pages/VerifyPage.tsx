@@ -34,6 +34,7 @@ const SIGNUP_COUNTRIES: { code: string; name: string }[] = [
   { code: 'ES', name: 'Spain' },
   { code: 'IT', name: 'Italy' },
   { code: 'DE', name: 'Germany' },
+  { code: 'PL', name: 'Poland' },
   { code: 'TH', name: 'Thailand' },
   { code: 'SG', name: 'Singapore' },
   { code: 'ID', name: 'Indonesia' },

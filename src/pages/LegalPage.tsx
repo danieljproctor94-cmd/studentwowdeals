@@ -167,6 +167,7 @@ export default function LegalPage({ mode }: LegalPageProps) {
                   <li><Link to="/ca" className="hover:text-[#741FA2] hover:underline">Canada (/ca)</Link></li>
                   <li><Link to="/fr" className="hover:text-[#741FA2] hover:underline">France (/fr)</Link></li>
                   <li><Link to="/th" className="hover:text-[#741FA2] hover:underline">Thailand (/th)</Link></li>
+                  <li><Link to="/pl" className="hover:text-[#741FA2] hover:underline">Poland (/pl)</Link></li>
                 </ul>
               </div>
 

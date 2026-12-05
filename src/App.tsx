@@ -217,6 +217,8 @@ export default function App() {
                 <Route path="/fr/:slug" element={<DealDetailPage kind="fr" />} />
                 <Route path="/th" element={<CountryListPage forcedCode="th" />} />
                 <Route path="/th/:slug" element={<DealDetailPage kind="th" />} />
+                <Route path="/pl" element={<CountryListPage forcedCode="pl" />} />
+                <Route path="/pl/:slug" element={<DealDetailPage kind="pl" />} />
                 <Route path="/country-list" element={<CountryListPage />} />
                 <Route path="/country/:code" element={<CountryLegacyRedirect />} />
 
