@@ -106,10 +106,14 @@ export function useCatalogDeals(): { entries: SitemapDealEntry[]; deals: Deal[];
 }
 
 export function useLocalListings() {
-  const [listings, setListings] = useState<LocalListing[]>(
-    () => getCachedLocalListings() ?? FALLBACK_LISTINGS,
-  );
-  const [loading, setLoading] = useState<boolean>(() => !getCachedLocalListings());
+  const [listings, setListings] = useState<LocalListing[]>(() => {
+    const cached = getCachedLocalListings();
+    return cached && cached.length > 0 ? cached : FALLBACK_LISTINGS;
+  });
+  const [loading, setLoading] = useState<boolean>(() => {
+    const cached = getCachedLocalListings();
+    return !cached || cached.length === 0;
+  });
 
   useEffect(() => {
     let active = true;
@@ -130,10 +134,14 @@ export function useLocalListings() {
 }
 
 export function useBlogArticles() {
-  const [articles, setArticles] = useState<BlogArticle[]>(
-    () => getCachedBlogArticles() ?? FALLBACK_BLOG,
-  );
-  const [loading, setLoading] = useState<boolean>(() => !getCachedBlogArticles());
+  const [articles, setArticles] = useState<BlogArticle[]>(() => {
+    const cached = getCachedBlogArticles();
+    return cached && cached.length > 0 ? cached : FALLBACK_BLOG;
+  });
+  const [loading, setLoading] = useState<boolean>(() => {
+    const cached = getCachedBlogArticles();
+    return !cached || cached.length === 0;
+  });
 
   useEffect(() => {
     let active = true;
@@ -156,8 +164,14 @@ export function useBlogArticles() {
 export function useBrandsAZ() {
   const [brands, setBrands] = useState<
     Record<string, { name: string; discount: string; slug: string }[]>
-  >(() => getCachedBrandsAZ() ?? FALLBACK_BRANDS);
-  const [loading, setLoading] = useState<boolean>(() => !getCachedBrandsAZ());
+  >(() => {
+    const cached = getCachedBrandsAZ();
+    return cached && Object.keys(cached).length > 0 ? cached : FALLBACK_BRANDS;
+  });
+  const [loading, setLoading] = useState<boolean>(() => {
+    const cached = getCachedBrandsAZ();
+    return !cached || Object.keys(cached).length === 0;
+  });
 
   useEffect(() => {
     let active = true;
@@ -178,10 +192,14 @@ export function useBrandsAZ() {
 }
 
 export function useCountries() {
-  const [countries, setCountries] = useState<CountryItem[]>(
-    () => getCachedCountries() ?? FALLBACK_COUNTRIES,
-  );
-  const [loading, setLoading] = useState<boolean>(() => !getCachedCountries());
+  const [countries, setCountries] = useState<CountryItem[]>(() => {
+    const cached = getCachedCountries();
+    return cached && cached.length > 0 ? cached : FALLBACK_COUNTRIES;
+  });
+  const [loading, setLoading] = useState<boolean>(() => {
+    const cached = getCachedCountries();
+    return !cached || cached.length === 0;
+  });
 
   useEffect(() => {
     let active = true;

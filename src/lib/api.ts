@@ -310,11 +310,11 @@ export async function fetchDeals(force = false): Promise<Deal[]> {
 }
 
 export function getCachedLocalListings() {
-  return listingsCache;
+  return listingsCache && listingsCache.length > 0 ? listingsCache : null;
 }
 
 export async function fetchLocalListings(force = false): Promise<LocalListing[]> {
-  if (!force && listingsCache) return listingsCache;
+  if (!force && listingsCache && listingsCache.length > 0) return listingsCache;
   if (!force && listingsPromise) return listingsPromise;
 
   listingsPromise = (async () => {
@@ -323,8 +323,11 @@ export async function fetchLocalListings(force = false): Promise<LocalListing[]>
       .select('*')
       .order('created_at', { ascending: false });
     if (error) throw error;
-    listingsCache = (data as LocalListingRow[]).map(mapLocalListing);
-    return listingsCache;
+    const mapped = (data as LocalListingRow[]).map(mapLocalListing);
+    if (mapped.length > 0) {
+      listingsCache = mapped;
+    }
+    return mapped;
   })();
 
   try {
@@ -335,11 +338,11 @@ export async function fetchLocalListings(force = false): Promise<LocalListing[]>
 }
 
 export function getCachedBlogArticles() {
-  return blogCache;
+  return blogCache && blogCache.length > 0 ? blogCache : null;
 }
 
 export async function fetchBlogArticles(force = false): Promise<BlogArticle[]> {
-  if (!force && blogCache) return blogCache;
+  if (!force && blogCache && blogCache.length > 0) return blogCache;
   if (!force && blogPromise) return blogPromise;
 
   blogPromise = (async () => {
@@ -348,8 +351,11 @@ export async function fetchBlogArticles(force = false): Promise<BlogArticle[]> {
       .select('*')
       .order('featured', { ascending: false });
     if (error) throw error;
-    blogCache = (data as BlogArticleRow[]).map(mapBlogArticle);
-    return blogCache;
+    const mapped = (data as BlogArticleRow[]).map(mapBlogArticle);
+    if (mapped.length > 0) {
+      blogCache = mapped;
+    }
+    return mapped;
   })();
 
   try {
@@ -360,13 +366,13 @@ export async function fetchBlogArticles(force = false): Promise<BlogArticle[]> {
 }
 
 export function getCachedBrandsAZ() {
-  return brandsCache;
+  return brandsCache && Object.keys(brandsCache).length > 0 ? brandsCache : null;
 }
 
 export async function fetchBrandsAZ(
   force = false,
 ): Promise<Record<string, { name: string; discount: string; slug: string }[]>> {
-  if (!force && brandsCache) return brandsCache;
+  if (!force && brandsCache && Object.keys(brandsCache).length > 0) return brandsCache;
   if (!force && brandsPromise) return brandsPromise;
 
   brandsPromise = (async () => {
@@ -386,7 +392,9 @@ export async function fetchBrandsAZ(
         slug: row.deal_slug,
       });
     }
-    brandsCache = grouped;
+    if (Object.keys(grouped).length > 0) {
+      brandsCache = grouped;
+    }
     return grouped;
   })();
 
@@ -398,11 +406,11 @@ export async function fetchBrandsAZ(
 }
 
 export function getCachedCountries() {
-  return countriesCache;
+  return countriesCache && countriesCache.length > 0 ? countriesCache : null;
 }
 
 export async function fetchCountries(force = false): Promise<CountryItem[]> {
-  if (!force && countriesCache) return countriesCache;
+  if (!force && countriesCache && countriesCache.length > 0) return countriesCache;
   if (!force && countriesPromise) return countriesPromise;
 
   countriesPromise = (async () => {
@@ -411,8 +419,11 @@ export async function fetchCountries(force = false): Promise<CountryItem[]> {
       .select('*')
       .order('sort_order', { ascending: true });
     if (error) throw error;
-    countriesCache = (data as CountryRow[]).map(mapCountry);
-    return countriesCache;
+    const mapped = (data as CountryRow[]).map(mapCountry);
+    if (mapped.length > 0) {
+      countriesCache = mapped;
+    }
+    return mapped;
   })();
 
   try {
