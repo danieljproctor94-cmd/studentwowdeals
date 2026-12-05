@@ -372,7 +372,7 @@ export function catalogEntryToAdminRecord(entry: SitemapDealEntry): AdminDealRec
 export function getDealPathForKind(kind: DealKind, slug: string): string {
   const clean = slug.toLowerCase().replace(/^\/+|\/+$/g, '');
   const section = getDealSectionMeta(kind);
-  return `${section.prefix}${clean}`;
+  return `${section.prefix}${clean}/`;
 }
 
 export function applyOverridesToDeals(baseDeals: Deal[]): Deal[] {

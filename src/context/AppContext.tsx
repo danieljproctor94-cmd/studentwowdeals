@@ -680,7 +680,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { error: eduCheck.error ?? 'Please enter a valid education email address.' };
       }
 
-      const redirectUrl = `${getAuthRedirectOrigin()}/verify-student-email?edu=${encodeURIComponent(eduCheck.normalized)}`;
+      const redirectUrl = `${getAuthRedirectOrigin()}/verify-student-email/?edu=${encodeURIComponent(eduCheck.normalized)}`;
       const { error } = await studentVerifySupabase.auth.signInWithOtp({
         email: eduCheck.normalized,
         options: {
@@ -846,7 +846,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const normalized = email.trim().toLowerCase();
       const { error } = await supabase.auth.signInWithOtp({
         email: normalized,
-        options: { emailRedirectTo: `${getAuthRedirectOrigin()}/student-portal` },
+        options: { emailRedirectTo: `${getAuthRedirectOrigin()}/student-portal/` },
       });
       if (error) return { error: error.message };
       pushToast({
@@ -863,7 +863,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async (email: string) => {
       const normalized = email.trim().toLowerCase();
       const { error } = await supabase.auth.resetPasswordForEmail(normalized, {
-        redirectTo: `${getAuthRedirectOrigin()}/login`,
+        redirectTo: `${getAuthRedirectOrigin()}/login/`,
       });
       if (error) return { error: error.message };
       pushToast({

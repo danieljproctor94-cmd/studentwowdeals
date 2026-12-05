@@ -15,7 +15,7 @@ import {
   type SitemapDealEntry,
 } from '../data/sitemapCatalog';
 import { resolveDealCover } from './media';
-import { CANONICAL_COUNTRY_PATHS, CATEGORY_ROUTE_SLUGS } from './routes';
+import { CANONICAL_COUNTRY_PATHS, CATEGORY_ROUTE_SLUGS, ensureTrailingSlash } from './routes';
 
 export interface HreflangAlternate {
   hreflang: string;
@@ -506,6 +506,11 @@ function toAbsoluteUrl(origin: string, urlOrPath: string): string {
   return `${origin}${clean}`;
 }
 
+function toAbsolutePageUrl(origin: string, urlOrPath: string): string {
+  if (/^https?:\/\//i.test(urlOrPath)) return urlOrPath;
+  return `${origin}${ensureTrailingSlash(urlOrPath)}`;
+}
+
 function buildOrgAndWebsiteNodes(origin: string) {
   const logoUrl = `${origin}/student-wow-deals-logo.svg`;
   return [
@@ -555,7 +560,7 @@ function buildOrgAndWebsiteNodes(origin: string) {
         '@type': 'SearchAction',
         target: {
           '@type': 'EntryPoint',
-          urlTemplate: `${origin}/discounts?q={search_term_string}`,
+          urlTemplate: `${origin}/discounts/?q={search_term_string}`,
         },
         'query-input': 'required name=search_term_string',
       },
@@ -575,7 +580,7 @@ function buildBreadcrumbNode(
       '@type': 'ListItem',
       position: idx + 1,
       name: item.name,
-      item: toAbsoluteUrl(origin, item.path),
+      item: toAbsolutePageUrl(origin, item.path),
     })),
   };
 }
@@ -585,7 +590,7 @@ function buildDealSeo(
   kind: 'online' | 'local' | 'uk' | 'jasper',
   entry: SitemapDealEntry,
 ): PageSeoMetadata {
-  const canonical = `${origin}${entry.path}`;
+  const canonical = toAbsolutePageUrl(origin, entry.path);
   const isLocal = kind === 'local';
   const featured = DEALS.find((d) => d.slug.toLowerCase() === entry.slug.toLowerCase());
   const categoryInfo =
@@ -772,7 +777,7 @@ function buildCountryHreflangs(origin: string): HreflangAlternate[] {
   for (const [code, meta] of Object.entries(COUNTRY_SEO)) {
     const path = CANONICAL_COUNTRY_PATHS[code];
     if (path) {
-      list.push({ hreflang: meta.lang, href: `${origin}${path}` });
+      list.push({ hreflang: meta.lang, href: toAbsolutePageUrl(origin, path) });
     }
   }
   return list;
@@ -790,7 +795,7 @@ export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN):
     const seo = COUNTRY_SEO[code];
     const country = COUNTRIES.find((c) => c.code === code);
     const detail = getCountryDetail(code);
-    const canonical = `${normalizedOrigin}${lowerPath}`;
+    const canonical = toAbsolutePageUrl(normalizedOrigin, lowerPath);
     const ogImage = toAbsoluteUrl(normalizedOrigin, country?.image ?? '/images/country-au.jpg');
     const graph: Record<string, unknown>[] = [
       ...buildOrgAndWebsiteNodes(normalizedOrigin),
@@ -865,7 +870,7 @@ export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN):
     if (CATEGORY_ROUTE_SLUGS.has(slug)) {
       const catSeo = CATEGORY_SEO[slug];
       const catInfo = CATEGORIES.find((c) => c.id === slug)!;
-      const canonical = `${normalizedOrigin}/discounts/${slug}`;
+      const canonical = toAbsolutePageUrl(normalizedOrigin, `/discounts/${slug}`);
       const ogImage = toAbsoluteUrl(normalizedOrigin, catSeo.image);
       const topItems = getAllOnlineDeals()
         .filter((d) => d.category === slug)
@@ -908,7 +913,7 @@ export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN):
                 '@type': 'ListItem',
                 position: idx + 1,
                 name: item.title,
-                url: `${normalizedOrigin}${item.path}`,
+                url: toAbsolutePageUrl(normalizedOrigin, item.path),
               })),
             },
             {
@@ -959,7 +964,7 @@ export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN):
 
   // 5b. Blog Our Authors (/blog/our-authors), Blog Categories (/blog/category/:cat), & All 136 Blog Posts (/blog/:slug)
   if (segs[0] === 'blog' && segs.length === 2 && segs[1] === 'our-authors') {
-    const canonical = `${normalizedOrigin}/blog/our-authors`;
+    const canonical = toAbsolutePageUrl(normalizedOrigin, '/blog/our-authors');
     const ogImage = toAbsoluteUrl(normalizedOrigin, '/images/why-wow-deals.jpg');
     return {
       title: 'Our Authors — Student Wow Deals Blog',
@@ -1004,7 +1009,10 @@ export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN):
       const catName =
         catInfo?.name ??
         catSlug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-      const canonical = `${normalizedOrigin}/blog/category/${catInfo?.slug ?? catSlug}`;
+      const canonical = toAbsolutePageUrl(
+        normalizedOrigin,
+        `/blog/category/${catInfo?.slug ?? catSlug}`,
+      );
       const description =
         catInfo?.description ??
         `Browse ${catPosts.length} ${catName} student guides and money-saving tips on the Student Wow Deals Blog.`;
@@ -1049,7 +1057,7 @@ export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN):
                 '@type': 'ListItem',
                 position: idx + 1,
                 name: p.title,
-                url: `${normalizedOrigin}/blog/${p.slug}`,
+                url: toAbsolutePageUrl(normalizedOrigin, `/blog/${p.slug}`),
               })),
             },
           ],
@@ -1061,7 +1069,7 @@ export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN):
   if (segs[0] === 'blog' && segs.length === 2) {
     const blogPost = getBlogPostBySlug(segs[1]);
     if (blogPost) {
-      const canonical = `${normalizedOrigin}/blog/${blogPost.slug}`;
+      const canonical = toAbsolutePageUrl(normalizedOrigin, `/blog/${blogPost.slug}`);
       const ogImage = toAbsoluteUrl(normalizedOrigin, blogPost.image);
       const seoTitle = blogPost.title.includes(SITE_NAME)
         ? blogPost.title
@@ -1113,7 +1121,7 @@ export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN):
               author: {
                 '@type': 'Person',
                 name: blogPost.author,
-                url: `${normalizedOrigin}/blog/our-authors`,
+                url: toAbsolutePageUrl(normalizedOrigin, '/blog/our-authors'),
               },
               publisher: { '@id': `${normalizedOrigin}/#organization` },
               inLanguage: 'en-US',
@@ -1127,7 +1135,7 @@ export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN):
   // 6. Static Core, Legal, Tour, Blog & Utility Pages
   const staticMeta = STATIC_PAGE_SEO[lowerPath];
   if (staticMeta) {
-    const canonical = `${normalizedOrigin}${lowerPath === '/' ? '/' : lowerPath}`;
+    const canonical = toAbsolutePageUrl(normalizedOrigin, lowerPath);
     const ogImage = toAbsoluteUrl(normalizedOrigin, staticMeta.image ?? '/images/hero-grilld.jpg');
     const graph: Record<string, unknown>[] = [
       ...buildOrgAndWebsiteNodes(normalizedOrigin),
@@ -1176,12 +1184,12 @@ export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN):
         itemListElement: BLOG_POSTS.slice(0, 12).map((post, idx) => ({
           '@type': 'ListItem',
           position: idx + 1,
-          url: `${normalizedOrigin}/blog/${post.slug}`,
+          url: toAbsolutePageUrl(normalizedOrigin, `/blog/${post.slug}`),
           item: {
             '@type': 'BlogPosting',
             headline: post.title,
             description: post.excerpt,
-            url: `${normalizedOrigin}/blog/${post.slug}`,
+            url: toAbsolutePageUrl(normalizedOrigin, `/blog/${post.slug}`),
             datePublished: post.isoDate,
             dateModified: post.isoModified,
             image: toAbsoluteUrl(normalizedOrigin, post.image),
@@ -1227,7 +1235,7 @@ export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN):
           '@type': 'ListItem',
           position: idx + 1,
           name: item.title,
-          url: `${normalizedOrigin}${item.path}`,
+          url: toAbsolutePageUrl(normalizedOrigin, item.path),
         })),
       });
     }
@@ -1252,7 +1260,7 @@ export function resolveSeoForPath(rawPathname: string, origin = DEFAULT_ORIGIN):
   }
 
   // 7. True 404 Not Found
-  const canonical = `${normalizedOrigin}${cleanPath}`;
+  const canonical = toAbsolutePageUrl(normalizedOrigin, cleanPath);
   return {
     title: 'Page Not Found | Student Wow Deals',
     description:

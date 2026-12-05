@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { GeoCountryBanner } from './components/GeoCountryBanner';
@@ -66,6 +66,17 @@ function ScrollToTop() {
   return null;
 }
 
+function TrailingSlashEnforcer() {
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (pathname !== '/' && !pathname.endsWith('/') && !/\.[a-z0-9]{1,8}$/i.test(pathname)) {
+      navigate(`${pathname}/${search}${hash}`, { replace: true });
+    }
+  }, [pathname, search, hash, navigate]);
+  return null;
+}
+
 // Dispatches /discounts/:slug between category pages (/discounts/fashion, /discounts/food-drink, etc.)
 // and all 809 individual online brand deal pages (/discounts/asos-student-discount-code, etc.)
 function DiscountsSlugRoute() {
@@ -107,6 +118,7 @@ export default function App() {
   return (
     <AppProvider>
       <BrowserRouter>
+        <TrailingSlashEnforcer />
         <ScrollToTop />
         <RouteSeo />
         <div className="flex min-h-screen flex-col">

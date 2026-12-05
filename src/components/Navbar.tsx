@@ -175,13 +175,15 @@ export function Navbar() {
 
   const currentCountryName = getCountryDisplayName(countryCode);
   const detectedCountryName = getCountryDisplayName(detectedCountryCode);
+  const normalizedPathname =
+    location.pathname === '/' ? '/' : location.pathname.replace(/\/+$/, '');
   const hideCategoriesBar =
-    location.pathname === '/login' ||
-    location.pathname === '/join-now' ||
-    location.pathname === '/verify' ||
-    location.pathname === '/verify-student-email' ||
-    location.pathname.startsWith('/admin') ||
-    location.pathname.startsWith('/business');
+    normalizedPathname === '/login' ||
+    normalizedPathname === '/join-now' ||
+    normalizedPathname === '/verify' ||
+    normalizedPathname === '/verify-student-email' ||
+    normalizedPathname.startsWith('/admin') ||
+    normalizedPathname.startsWith('/business');
 
   const metaFirst = (user?.user_metadata as { first_name?: string } | undefined)?.first_name?.trim();
   const metaLast = (user?.user_metadata as { last_name?: string } | undefined)?.last_name?.trim();
@@ -887,8 +889,8 @@ export function Navbar() {
             {SUBBAR_ITEMS.map(({ label, to, icon: Icon, hasChevron }) => {
               const active =
                 to === '/discounts'
-                  ? location.pathname === '/discounts'
-                  : location.pathname.startsWith(to);
+                  ? normalizedPathname === '/discounts'
+                  : normalizedPathname.startsWith(to);
               return (
                 <Link
                   key={label}

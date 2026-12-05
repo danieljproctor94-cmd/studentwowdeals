@@ -1,5 +1,9 @@
 import { PRODUCTION_ORIGIN, resolveSeoForPath } from '../src/lib/seo';
-import { CANONICAL_COUNTRY_PATHS, LEGACY_CATEGORY_REDIRECTS } from '../src/lib/routes';
+import {
+  CANONICAL_COUNTRY_PATHS,
+  ensureTrailingSlash,
+  LEGACY_CATEGORY_REDIRECTS,
+} from '../src/lib/routes';
 
 interface AssetsFetcher {
   fetch(request: Request | string): Promise<Response>;
@@ -43,12 +47,12 @@ function resolveLegacyRedirect(pathname: string): string | null {
   const clean = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
   const lower = clean.toLowerCase();
 
-  if (lower === '/deals') return '/discounts';
-  if (lower === '/blog/category/budgeting') return '/blog/category/student-banking';
-  if (lower === '/blog/student-budget-guide') return '/blog/budget-tips-for-students';
+  if (lower === '/deals') return '/discounts/';
+  if (lower === '/blog/category/budgeting') return '/blog/category/student-banking/';
+  if (lower === '/blog/student-budget-guide') return '/blog/budget-tips-for-students/';
   if (lower.startsWith('/deals/')) {
     const slug = lower.slice('/deals/'.length);
-    return LEGACY_CATEGORY_REDIRECTS[slug] ?? `/discounts/${slug}`;
+    return LEGACY_CATEGORY_REDIRECTS[slug] ?? `/discounts/${slug}/`;
   }
   if (lower.startsWith('/discounts/')) {
     const slug = lower.slice('/discounts/'.length);
@@ -56,7 +60,7 @@ function resolveLegacyRedirect(pathname: string): string | null {
   }
   if (lower.startsWith('/country/')) {
     const code = lower.slice('/country/'.length);
-    return CANONICAL_COUNTRY_PATHS[code] ?? '/country-list';
+    return CANONICAL_COUNTRY_PATHS[code] ?? '/country-list/';
   }
   return null;
 }
@@ -65,26 +69,40 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const hostname = url.hostname.toLowerCase();
+    const isStaticAsset =
+      url.pathname.startsWith('/assets/') ||
+      url.pathname.startsWith('/images/') ||
+      url.pathname.startsWith('/cdn-cgi/') ||
+      STATIC_FILE_RE.test(url.pathname);
 
     // 0. Canonical apex redirect: www.studentwowdeals.com -> https://studentwowdeals.com
     if (hostname === 'www.studentwowdeals.com') {
-      const target = `${PRODUCTION_ORIGIN}${url.pathname}${url.search}`;
-      return Response.redirect(target, 301);
+      const targetPath = isStaticAsset
+        ? `${url.pathname}${url.search}`
+        : `${ensureTrailingSlash(resolveLegacyRedirect(url.pathname) ?? url.pathname)}${url.search}`;
+      return Response.redirect(`${PRODUCTION_ORIGIN}${targetPath}`, 301);
     }
 
     // 1. Fast-path static files (JS, CSS, images, XML sitemaps, robots.txt, manifest)
-    if (
-      url.pathname.startsWith('/assets/') ||
-      url.pathname.startsWith('/images/') ||
-      STATIC_FILE_RE.test(url.pathname)
-    ) {
+    if (isStaticAsset) {
       return env.ASSETS.fetch(request);
     }
 
-    // 2. Permanent 301 redirects for legacy/mismatched slugs
+    const isStagingHost = hostname.endsWith('.workers.dev');
+    const redirectOrigin = isStagingHost ? url.origin : PRODUCTION_ORIGIN;
+
+    // 2. Permanent 301 redirects for legacy/mismatched slugs (straight to trailing-slash URL)
     const redirectTarget = resolveLegacyRedirect(url.pathname);
     if (redirectTarget) {
-      return Response.redirect(new URL(redirectTarget, PRODUCTION_ORIGIN).toString(), 301);
+      return Response.redirect(new URL(redirectTarget, redirectOrigin).toString(), 301);
+    }
+
+    // 2b. Permanent 301 redirect enforcing trailing slash on all non-root page URLs
+    if (url.pathname !== '/' && !url.pathname.endsWith('/')) {
+      return Response.redirect(
+        `${redirectOrigin}${url.pathname}/${url.search}`,
+        301,
+      );
     }
 
     // 3. Fetch SPA HTML shell and inject exact per-route SEO meta + Schema.org JSON-LD @graph
@@ -93,7 +111,6 @@ export default {
       headers: request.headers,
     });
     const assetResponse = await env.ASSETS.fetch(htmlRequest);
-    const isStagingHost = hostname.endsWith('.workers.dev');
     const seo = resolveSeoForPath(url.pathname, PRODUCTION_ORIGIN);
     const effectiveRobots = isStagingHost ? 'noindex, nofollow' : seo.robots;
     const safeJsonLd = JSON.stringify(seo.jsonLd).replace(/<\/script/gi, '<\\/script');
